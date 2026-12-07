@@ -5,13 +5,14 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import zlib from "node:zlib";
 import crypto from "node:crypto";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
 const up = require("../electron/updater.cjs");
-const ROOT = path.join(path.dirname(new URL(import.meta.url).pathname), "..");
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 // A minimal ustar archive, like `git archive --prefix=openwick/` writes.
 function tar(files) {
@@ -137,7 +138,7 @@ test("updater: package.json's desktop.electron matches the Electron the installe
   const yml = fs.readFileSync(path.join(ROOT, "electron", "builder.yml"), "utf8");
   const built = parseInt(/electronVersion:\s*(\d+)/.exec(yml)[1], 10);
   assert.equal(pkg.desktop.electron, built, "update package.json desktop.electron when Electron changes");
-  assert.match(pkg.scripts.desktop, new RegExp(`electron@${built}\\.`));
+  assert.match(pkg.scripts.desktop, new RegExp(`electron@${built}\.`));
 });
 
 // The update package is `git archive` of the repo (scripts/package.js). It must hold everything the
