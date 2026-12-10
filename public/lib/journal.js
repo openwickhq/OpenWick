@@ -12,7 +12,7 @@ import { fromExchangeTicker } from "../js/watchlist-io.js";
 import { EXCHANGES, exchangeOf, localTime } from "./markets.js";
 
 export const BROKERS = {
-  zerodha: "Zerodha", ibkr: "Interactive Brokers", binance: "Binance", bybit: "Bybit", coinbase: "Coinbase", robinhood: "Robinhood",
+  zerodha: "Zerodha", ibkr: "Interactive Brokers", binance: "Binance", bybit: "Bybit", coinbase: "Coinbase", kraken: "Kraken", robinhood: "Robinhood",
   schwab: "Charles Schwab", webull: "Webull", trading212: "Trading 212", groww: "Groww", generic: "CSV",
 };
 export const DEFAULT_SETTINGS = {
@@ -340,6 +340,22 @@ const usStock = (code) => {
   return `US:${c.replace(/\./g, "-")}`;
 };
 const QUOTES = ["USDT", "USDC", "FDUSD", "BUSD", "TUSD", "USD", "EUR", "BTC", "ETH", "BNB"];
+const KRAKEN_QUOTES = new Map([
+  ["ZUSD", "USD"], ["ZEUR", "EUR"], ["ZGBP", "GBP"], ["ZJPY", "JPY"], ["ZCAD", "CAD"], ["ZAUD", "AUD"], ["ZCHF", "CHF"],
+  ["USD", "USD"], ["EUR", "EUR"], ["GBP", "GBP"], ["JPY", "JPY"], ["CAD", "CAD"], ["AUD", "AUD"], ["CHF", "CHF"],
+  ["USDT", "USDT"], ["USDC", "USDC"], ["XBT", "BTC"], ["XXBT", "BTC"], ["ETH", "ETH"],
+]);
+const KRAKEN_ASSETS = { XBT: "BTC", XXBT: "BTC", XDG: "DOGE", XXDG: "DOGE" };
+function krakenPair(pair) {
+  const code = String(pair || "").trim().toUpperCase().replace(/[\s\-/_]/g, "");
+  const quoteCode = [...KRAKEN_QUOTES.keys()].sort((a, b) => b.length - a.length).find((q) => code.endsWith(q));
+  if (!quoteCode || code.length === quoteCode.length) return null;
+  const baseCode = code.slice(0, -quoteCode.length);
+  const base = KRAKEN_ASSETS[baseCode] || baseCode.replace(/^X/, "");
+  const quote = KRAKEN_QUOTES.get(quoteCode);
+  if (!base || !quote) return null;
+  return { symbol: `KRAKEN:${base}${quote}`, currency: /^USD/.test(quote) ? "USD" : quote };
+}
 export const FILES = {
   // Binance → Orders → Trade History → Export (spot). Times are UTC; the fee is in the coin it names.
   binance: {
@@ -379,6 +395,21 @@ export const FILES = {
       if (!side) return "transfers and other rows";
       const cur = String(at("spotpricecurrency", "pricecurrency") || "USD").toUpperCase();
       return { sym: `COINBASE:${String(at("asset")).toUpperCase()}-${cur}`, when: parseWhen(at("timestamp"), "UTC"), side, qty: Math.abs(num(at("quantitytransacted"))), price: num(at("spotpriceattransaction", "priceattransaction")), fee: num(at("feesandorspread", "fees")) || 0, cur, src: "coinbase", id: at("id") };
+    },
+  },
+  // Kraken → History → Export → Trades (CSV). Times and fees are in UTC and the quote currency.
+  kraken: {
+    test: (h) => ["txid", "ordertxid", "pair", "time", "type", "ordertype", "price", "fee", "vol"].every((name) => h.includes(name)),
+    row: (at) => {
+      const side = sideOf(at("type"));
+      if (!side) return "non-trade rows";
+      const pair = krakenPair(at("pair"));
+      if (!pair) return "unrecognized Kraken pair";
+      return {
+        sym: pair.symbol, when: parseWhen(at("time"), "UTC"), side,
+        qty: Math.abs(num(at("vol"))), price: num(at("price")), fee: Math.abs(num(at("fee"))) || 0,
+        cur: pair.currency, src: "kraken", id: at("txid"),
+      };
     },
   },
   // Robinhood → Account → Reports and statements → Reports (CSV). Dates only, no times.
