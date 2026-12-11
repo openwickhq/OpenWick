@@ -110,6 +110,20 @@ test('the template and the bundled example follow the custom indicator format', 
   assert.deepEqual(I.indicatorProblems(tpl), []);
   const ex = (await import('../custom/ema-ribbon-squeeze.js')).default;
   assert.deepEqual(I.indicatorProblems(ex), []);
+  const wvf = (await import('../custom/williams-vix-fix.js')).default;
+  assert.deepEqual(I.indicatorProblems(wvf), []);
+  I.registerIndicator({ ...wvf, id: 'custom:williams-vix-fix' });
+  const out = I.compute('custom:williams-vix-fix', bars);
+  assert.equal(out.wvf.length, bars.length);
+  assert.equal(out.upper.length, bars.length);
+  assert.equal(out.basis.length, bars.length);
+  assert.equal(out.colors.length, bars.length);
+  // Hand-check bar 21 (first valid 22-bar window: bars 0..21)
+  const hc21 = Math.max(...bars.slice(0, 22).map((b) => b.close));
+  const expected21 = (100 * (hc21 - bars[21].low)) / hc21;
+  assert.ok(near(out.wvf[21], expected21), `expected ${expected21}, got ${out.wvf[21]}`);
+  assert.ok(Number.isNaN(out.wvf[20]));
+  assert.ok(Number.isFinite(out.upper[50]) && out.upper[50] >= out.basis[50]);
 });
 
 test('the alert example indicator follows the format and an alert on its output fires on its signal bars', async () => {
