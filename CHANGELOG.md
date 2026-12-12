@@ -3,6 +3,12 @@
 What changed in each version of OpenWick. The section for a version is also the text of its
 release on GitHub.
 
+## Unreleased
+
+### Fixed
+
+- **Indicator panes keep their height.** A pane such as RSI or MACD dragged to a new height went back to the default within a second or two on a live chart, and on any change of symbol or timeframe. It now keeps its height, which is saved with the layout.
+
 ## v0.6.0
 
 ### Added

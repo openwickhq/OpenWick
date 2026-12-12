@@ -753,6 +753,7 @@ export class ChartPane {
     this.indSeries.clear();
     for (const vp of this.vpPrims || []) { try { this.main.detachPrimitive(vp); } catch { /* gone with the series */ } }
     this.vpPrims = [];
+    this.notePaneHeights();
     while (this.chart.panes().length > 1) this.chart.removePane(this.chart.panes().length - 1);
     this.indResults = {};
     this.mtf ||= {};
@@ -851,7 +852,14 @@ export class ChartPane {
       this.barColorAt = recolor;
       this.main.setData(bars.map((b) => this.pointFor(b)));
     }
-    this.chart.panes().forEach((p, i) => p.setStretchFactor(i === 0 ? 1 : 0.28));
+    // Each pane keeps the height it was dragged to (saved per indicator, so it survives live
+    // updates, a new symbol or timeframe, panes being added or removed, and a reload).
+    const heights = this.cfg.paneHeights || {};
+    const live = new Set(this.cfg.indicators.map((x) => x.uid));
+    for (const uid of Object.keys(heights)) if (!live.has(uid)) delete heights[uid];
+    const heightOf = {};
+    for (const [uid, k] of Object.entries(paneOf)) if (k > 0 && heights[uid] > 0) heightOf[k] ??= heights[uid];
+    this.chart.panes().forEach((p, i) => p.setStretchFactor(i === 0 ? 1 : heightOf[i] ?? 0.28));
     // Indicators in a pane of their own are listed in that pane, not over the price chart.
     this.paneOf = paneOf;
     this.updatePaneLegends();
@@ -1097,9 +1105,30 @@ export class ChartPane {
       if (r) div.style.top = `${Math.round(r.top - host.top) - 3}px`;
     }
   }
+  // Reads the panes' heights, relative to the price chart, into cfg.paneHeights under the indicators
+  // shown in each. Returns whether any height changed since the last read.
+  notePaneHeights() {
+    const panes = this.chart.panes();
+    if (panes.length < 2 || !this.paneOf) return false;
+    const main = panes[0].getStretchFactor() || 1;
+    const heights = (this.cfg.paneHeights ||= {});
+    let changed = false;
+    for (const [uid, k] of Object.entries(this.paneOf)) {
+      if (!(k > 0) || !panes[k]) continue;
+      const h = Math.round((panes[k].getStretchFactor() / main) * 1000) / 1000;
+      const was = heights[uid] ?? 0.28;
+      if (Math.abs(h - was) > 0.002) { heights[uid] = h; changed = true; }
+    }
+    return changed;
+  }
   // Panes change size when the window does or a divider is dragged: the names follow.
   watchPaneSizes() {
-    this.paneSizes ||= new ResizeObserver(() => this.placePaneLegends());
+    this.paneSizes ||= new ResizeObserver(() => {
+      this.placePaneLegends();
+      // A dragged divider is saved with the layout once the drag settles.
+      clearTimeout(this.paneSaveTimer);
+      this.paneSaveTimer = setTimeout(() => { if (this.notePaneHeights()) this.app.persist(); }, 400);
+    });
     this.paneSizes.disconnect();
     for (const p of this.chart.panes()) {
       const el = p.getHTMLElement();
