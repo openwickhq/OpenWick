@@ -821,6 +821,7 @@ export class ChartPane {
         const opts = {
           // "Scale price chart only" (on by default): lines on the price chart don't stretch its scale.
           ...(def.noAutoscale || (pane === 0 && !bottom && this.app.settings.scalePriceOnly !== false) ? { autoscaleInfoProvider: () => null } : {}),
+          ...(def.scaleRange ? { autoscaleInfoProvider: () => ({ priceRange: { minValue: def.scaleRange[0], maxValue: def.scaleRange[1] } }) } : {}),
           ...(def.volumeFormat ? { priceFormat: { type: "volume" } } : {}),
           ...(def.priceFormat ? { priceFormat: def.fundamental ? { ...def.priceFormat, formatter: (v) => def.fmt(v, this.app.figures?.[this.cfg.symbol]) } : def.priceFormat } : {}),
           color,
