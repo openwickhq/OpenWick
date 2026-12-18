@@ -654,6 +654,7 @@ export function initPanels(app) {
 
   function describeAlert(a) {
     if (a.message) return a.message;
+    if (a.op === "entersZone") return loc("Close enters fixed zone {low}–{high}", a.right);
     const name = (x) => {
       if (typeof x === "number") return fmtPrice(x);
       if (PRICE.includes(x)) return x === "close" ? loc("Price") : x;
