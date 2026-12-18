@@ -1352,7 +1352,7 @@ class App {
       // on a 15-minute chart). Not for company figures or volume profiles, which have their own.
       const chartSec = parseTf(pane.cfg.tf).seconds;
       const tfs = MTF_CHOICES.filter((t) => parseTf(t).seconds > chartSec || t === ind.tf);
-      const tfRow = def.fundamental || NO_MTF.has(def.id)
+      const tfRow = def.fundamental || def.chartOnly || NO_MTF.has(def.id)
         ? ""
         : row(loc("Timeframe"), `<select class="st-select" data-tf><option value="">${loc("Same as chart ({tf})", { tf: esc(pane.cfg.tf) })}</option>${tfs.map((t) => `<option value="${t}" ${ind.tf === t ? "selected" : ""}>${esc(tfName(t))}</option>`).join("")}</select>`) +
           `<p class="st-note">${loc("On a higher timeframe each value shows once that timeframe's bar has closed, so history never peeks ahead; the newest bar updates live.")}</p>`;

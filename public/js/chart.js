@@ -699,6 +699,11 @@ export class ChartPane {
     const src = String(ind.params?.source || "");
     // Indicators that start again each day read a US intraday bar's day in New York.
     const shift = (tf) => dayShift(this.cfg.symbol, isIntraday(tf));
+    if (ind.id === "openingrange") {
+      if (!this.isIntradayChart() || this.cfg.type === "heikin" || (ind.tf && ind.tf !== this.cfg.tf))
+        return { error: "Use regular minute bars on the chart timeframe" };
+      return compute(ind.id, bars, { ...ind.params, _exchange: exchangeOf(this.cfg.symbol), _tf: this.cfg.tf });
+    }
     if (BY_ID[ind.id]?.fundamental) {
       // Company figures (Fundamentals): fetched once per symbol, then drawn.
       const f = this.app.companyFigures(this.cfg.symbol, () => this.render(false));
