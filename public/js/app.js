@@ -17,7 +17,7 @@ import {
   compute,
 } from "../lib/indicators.js";
 import { parseTf, toCsv } from "../lib/series.js";
-import { initPanels } from "./panels.js";
+import { alertMarketDataText, initPanels } from "./panels.js";
 import { History, chartSnapshot, UI_ONLY_SETTINGS } from "./history.js";
 import { UNNAMED, cleanName, layoutEntry, describeLayout } from "./layouts.js";
 import { parseIntervalInput, shortcutSections } from "./keys.js";
@@ -2077,10 +2077,11 @@ class App {
     });
     es.addEventListener("alert", (m) => {
       const e = JSON.parse(m.data);
-      this.toast(`<b>${loc("Alert")}</b><br>${esc(e.text)}`, "alert", 12000);
+      const marketData = alertMarketDataText(e.marketData);
+      this.toast(`<b>${loc("Alert")}</b><br>${esc(e.text)}${marketData ? `<br>${esc(marketData)}` : ""}`, "alert", 12000);
       this.beep();
       if ("Notification" in window && Notification.permission === "granted")
-        new Notification(loc("OpenWick alert"), { body: e.text });
+        new Notification(loc("OpenWick alert"), { body: marketData ? `${e.text}\n${marketData}` : e.text });
       this.panels?.onAlertFired?.(e);
     });
   }
