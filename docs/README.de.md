@@ -81,7 +81,7 @@ Es gibt kein OpenWick-Konto und keinen OpenWick-Server. Kurse und Nachrichten ko
 ## Gut zu wissen
 
 - Alarme funktionieren nur, solange OpenWick geöffnet ist.
-- Börsenfeiertage kennt es noch nicht, daher erscheint der Markt an einem Feiertag als geöffnet.
+- Marktstatus und Bar-Countdown kennen die Feiertage und verkürzten Handelstage der Börsen in den USA und London für 2026 und 2027 sowie von NSE und BSE für 2026. Andere Börsen, etwa Tokio, Frankfurt und Hongkong, erscheinen an ihren Feiertagen als geöffnet.
 - Es gibt noch keine Handy-App und keine Cloud-Synchronisierung.
 - Nichts in OpenWick ist eine Anlageberatung.
 

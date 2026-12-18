@@ -81,7 +81,7 @@ No hay cuenta de OpenWick ni servidor de OpenWick. Los precios y las noticias vi
 ## Conviene saber
 
 - Las alertas solo funcionan mientras OpenWick está abierto.
-- Todavía no conoce los festivos de los mercados, así que en un festivo el mercado aparece como abierto.
+- El estado del mercado y la cuenta atrás de la vela conocen los festivos y los cierres anticipados de las bolsas de EE. UU. y Londres para 2026 y 2027, y de NSE y BSE para 2026. Otras bolsas, como Tokio, Fráncfort y Hong Kong, aparecen abiertas en sus festivos.
 - Aún no hay app para el teléfono ni sincronización en la nube.
 - Nada en OpenWick es asesoramiento de inversión.
 

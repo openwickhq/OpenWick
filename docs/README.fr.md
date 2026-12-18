@@ -81,7 +81,7 @@ Il n'y a ni compte OpenWick ni serveur OpenWick. Les prix et les actualités vie
 ## Bon à savoir
 
 - Les alertes ne fonctionnent que lorsque OpenWick est ouvert.
-- Il ne connaît pas encore les jours fériés des marchés, donc un jour férié le marché apparaît comme ouvert.
+- L'état du marché et le compte à rebours de la bougie connaissent les jours fériés et les clôtures anticipées des bourses américaines et de Londres pour 2026 et 2027, et de NSE et BSE pour 2026. Les autres bourses, comme Tokyo, Francfort et Hong Kong, apparaissent ouvertes pendant leurs jours fériés.
 - Il n'y a pas encore d'application mobile ni de synchronisation dans le cloud.
 - Rien dans OpenWick ne constitue un conseil en investissement.
 

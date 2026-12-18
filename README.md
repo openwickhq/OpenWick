@@ -79,7 +79,7 @@ There's no OpenWick account and no OpenWick server. Prices and news come from fr
 ## Good to know
 
 - Alerts only run while OpenWick is open.
-- Market holidays aren't known yet, so on a holiday a market shows as open.
+- Market status and bar countdowns know the holidays and early closes of the US and London exchanges for 2026 and 2027, and of NSE and BSE for 2026. Other exchanges, such as Tokyo, Frankfurt and Hong Kong, show as open on their holidays.
 - No phone app or cloud sync, yet.
 - Nothing in OpenWick is investment advice.
 

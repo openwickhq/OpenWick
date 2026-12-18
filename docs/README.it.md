@@ -81,7 +81,7 @@ Non c'è un account OpenWick né un server OpenWick. Prezzi e notizie arrivano d
 ## Buono a sapersi
 
 - Gli avvisi funzionano solo mentre OpenWick è aperto.
-- Non conosce ancora le festività dei mercati, quindi in un giorno festivo il mercato appare aperto.
+- Lo stato del mercato e il conto alla rovescia della candela conoscono le festività e le chiusure anticipate delle borse statunitensi e di Londra per il 2026 e il 2027, e di NSE e BSE per il 2026. Le altre borse, come Tokyo, Francoforte e Hong Kong, risultano aperte nei loro giorni festivi.
 - Non c'è ancora un'app per il telefono né la sincronizzazione nel cloud.
 - Niente in OpenWick è un consiglio d'investimento.
 
