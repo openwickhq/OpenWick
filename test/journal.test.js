@@ -50,6 +50,9 @@ test("Journal import shows success, duplicate-only, and skipped-row messages", a
     ["info", "1 were already in the journal. Left out: 1 unreadable rows."]);
   assert.deepEqual(await importCsv("invalid.csv", invalid),
     ["bad", "No trades found in this CSV file. Left out: 1 unreadable rows."]);
+  assert.deepEqual(await importCsv("bad-time.csv", valid.replace("09:20", "27:81")),
+    ["bad", "No trades found in this CSV file. Left out: 1 unreadable rows."]);
+  assert.equal(doc.fills.length, 1);
 });
 
 // Zerodha Console → Reports → Tradebook → Equity, as downloaded.
@@ -135,6 +138,41 @@ test("Generic CSV: day-first dates, exchange-local time, shorts", () => {
   assert.equal(r.fills[2].t, Date.UTC(2025, 2, 17, 10, 0) / 1000); // crypto: UTC
   assert.equal(r.fills[4].sym, "YAHOO:HDFCBANK.NS");
   assert.equal(r.fills[4].cur, "INR");
+});
+
+test("invalid CSV dates and times are skipped, never rolled over or treated as midnight", () => {
+  const r = readFills(csv(`Date,Time,Symbol,Side,Quantity,Price
+    2026-02-30,10:00,NASDAQ:AAPL,Buy,1,100
+    2026-12-02,27:81,NASDAQ:AAPL,Buy,1,100
+    2026-12-02,bogus,NASDAQ:AAPL,Buy,1,100
+    2026-12-02,09:45,NASDAQ:AAPL,Buy,1,110`));
+  assert.deepEqual(r.skipped, Array(3).fill("unreadable rows"));
+  assert.deepEqual(r.fills.map((f) => f.t), [Date.UTC(2026, 11, 2, 14, 45) / 1000]);
+  const mixed = readFills(csv(`Date,Symbol,Side,Quantity,Price
+    02/30/2026,NASDAQ:AAPL,Buy,1,100
+    04/06/2026,NASDAQ:AAPL,Buy,1,110`), { tz: "UTC" });
+  assert.equal(mixed.fills[0].t, Date.UTC(2026, 5, 4) / 1000); // invalid month-first row cannot change date order
+  assert.throws(() => readFills(csv(`Date,Symbol,Side,Quantity,Price
+    2025-02-29,NASDAQ:AAPL,Buy,1,100`)), /No trades found.*1 unreadable/);
+});
+
+test("validate the whole timestamp before timezone conversion", () => {
+  for (const raw of [
+    "31/04/2026", "29-Feb-2100", "20260230;093512", "2026-02-30T12:00Z", "2026-02-29T10:00:00+05:30",
+    "2026-12-02 24:00", "2026-12-02T24:00Z", "2026-12-02 10:60", "2026-12-02 10:15:60",
+    "2026-12-02 0:30 PM", "2026-12-02 13:30 AM", "2026-12-02 10:00 trailing", "2026-12-02 09:3",
+    "2026-12-02T10:00+05:60", "2026-12-02T10:00+25:00", "2026-12-02T10:00-08:",
+  ]) assert.equal(parseWhen(raw), null, raw);
+  const midnight = Date.UTC(2024, 1, 29) / 1000;
+  assert.deepEqual(parseWhen("29-Feb-2024"), { t: midnight, dateOnly: true });
+  assert.deepEqual(parseWhen("29/02/24 12:00 AM"), { t: midnight, dateOnly: false });
+  assert.equal(parseWhen("2024-02-29 12:00 PM").t, midnight + 43200);
+  assert.equal(parseWhen("2024-02-29T00:15:00+05:30", "America/New_York").t, midnight - 18900);
+  assert.equal(parseWhen("2024-02-29T00:00:00.750-0400").t, midnight + 14401);
+  assert.equal(parseWhen("2024-02-29T00:00Z", "Asia/Kolkata").t, midnight);
+  assert.equal(parseWhen("2024-02-29 00:00 UTC", "America/New_York").t, midnight);
+  assert.equal(parseWhen("20240229;000000").t, midnight);
+  assert.equal(parseWhen("45351.5").t, midnight + 43200);
 });
 
 test("dates and symbols in the forms files use", () => {
