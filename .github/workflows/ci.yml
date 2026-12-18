@@ -2,7 +2,8 @@ name: ci
 on: [push, pull_request, workflow_dispatch]
 jobs:
   # Every Node.js version on Linux and Windows; one on macOS, because GitHub's Mac machines are
-  # scarce and jobs waiting for one can be cancelled.
+  # scarce. macOS jobs are pinned to macos-15 and are best-effort: when GitHub can't find a Mac
+  # for them ("not acquired by Runner"), the run isn't marked failed. Re-run them by hand.
   test:
     strategy:
       fail-fast: false
@@ -10,9 +11,10 @@ jobs:
         os: [ubuntu-latest, windows-latest]
         node: [20, 22, 24]
         include:
-          - os: macos-latest
+          - os: macos-15
             node: 22
     runs-on: ${{ matrix.os }}
+    continue-on-error: ${{ matrix.os == 'macos-15' }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
@@ -32,8 +34,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest, ubuntu-latest]
+        os: [windows-latest, macos-15, ubuntu-latest]
     runs-on: ${{ matrix.os }}
+    continue-on-error: ${{ matrix.os == 'macos-15' }}
     env:
       OW_NO_OPEN: "1"
       OPENWICK_NO_SHORTCUTS: "1"
@@ -88,10 +91,11 @@ jobs:
           - os: windows-latest
             build: --win
             exe: dist/desktop/win-unpacked/OpenWick.exe
-          - os: macos-latest
+          - os: macos-15
             build: --mac
             exe: dist/desktop/mac-arm64/OpenWick.app/Contents/MacOS/OpenWick
     runs-on: ${{ matrix.os }}
+    continue-on-error: ${{ matrix.os == 'macos-15' }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

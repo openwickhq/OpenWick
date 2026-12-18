@@ -43,7 +43,7 @@ jobs:
             build: --linux
           - os: windows-latest
             build: --win
-          - os: macos-latest
+          - os: macos-15
             build: --mac
     runs-on: ${{ matrix.os }}
     steps:
