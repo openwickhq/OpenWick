@@ -165,6 +165,35 @@ test("importing the same file twice adds nothing; equal fills without ids both c
 
 const fill = (sym, t, side, qty, price, fee = 0) => ({ sym, t, side, qty, price, fee, cur: "USD", src: "generic" });
 
+test("a sale at another broker cannot close a position in the same symbol", () => {
+  const buy = readFills(csv(`Activity Date,Trans Code,Instrument,Quantity,Price
+    12/01/2026,Buy,AAPL,1,100`)).fills;
+  const sell = readFills(csv(`Name,Symbol,Side,Status,Filled,Avg Price,Filled Time
+    Apple,AAPL,Sell,Filled,1,120,12/02/2026 10:00:00`)).fills;
+  const both = mergeFills(buy, sell).fills;
+  const trades = matchTrades(both);
+  assert.deepEqual(trades.map((t) => [t.src, t.side, t.open, t.net]), [
+    ["robinhood", 1, true, 0], ["webull", -1, true, 0],
+  ]);
+  assert.equal(trades[0].id, matchTrades(buy)[0].id); // a saved note still belongs to the first buy
+  const closed = matchTrades([...both, { ...buy[0], t: sell[0].t + 1, side: -1, price: 104 }]);
+  assert.deepEqual(closed.map((t) => [t.src, t.open, t.net]), [["robinhood", false, 4], ["webull", true, 0]]);
+});
+
+test("matching and deduplication separate brokers and currencies, with or without execution IDs", () => {
+  for (const id of [undefined, "123"]) {
+    const a = { ...fill("US:A", 100, 1, 1, 50), src: "ibkr", id };
+    const b = { ...a, src: "generic" }, c = { ...a, cur: "EUR" };
+    const merged = mergeFills([a], [a, b, c]);
+    assert.equal(merged.added, 2);
+    assert.equal(mergeFills(merged.fills, [c, b, a]).added, 0);
+    const trades = matchTrades(merged.fills);
+    assert.equal(new Set(trades.map((t) => t.id)).size, 3);
+    assert.equal(trades[0].id, "US:A@100@L");
+    assert.ok(matchTrades([a, { ...c, t: 200, side: -1 }]).every((t) => t.open));
+  }
+});
+
 test("fills match into flat-to-flat trades: scale in, scale out, flip, still open", () => {
   const trades = matchTrades([
     fill("US:A", 100, 1, 10, 50, 1),

@@ -474,12 +474,18 @@ export const FILES = {
 };
 
 // ---------- merging an import into what's saved ----------
-const fillKey = (f) => (f.id ? `${f.src}|${f.id}` : `${f.sym}|${f.t}|${f.side}|${f.qty}|${f.price}`);
+// Match and deduplicate within the same broker, symbol and currency. Source identifies
+// the importer, not an account: generic CSVs all share one source.
+const bookKey = (f) => JSON.stringify([f.src || "generic", f.sym, f.cur || "USD"]);
+const fillKey = (f) => bookKey(f) + (f.id ? `#${f.id}` : `|${f.t}|${f.side}|${f.qty}|${f.price}`);
 // New fills not already saved. Identical fills without a broker id count as a multiset, so a file
 // with two equal executions keeps both, and importing the same file twice adds nothing.
 export function mergeFills(saved, incoming) {
   const have = new Map();
-  for (const f of saved) have.set(fillKey(f), (have.get(fillKey(f)) || 0) + 1);
+  for (const f of saved) {
+    const k = fillKey(f);
+    have.set(k, (have.get(k) || 0) + 1);
+  }
   const added = [];
   for (const f of incoming) {
     const k = fillKey(f), n = have.get(k) || 0;
@@ -491,17 +497,18 @@ export function mergeFills(saved, incoming) {
 
 // ---------- fills -> trades ----------
 export function matchTrades(fills) {
-  const bySym = new Map();
+  const books = new Map();
   fills.forEach((f, k) => {
-    if (!bySym.has(f.sym)) bySym.set(f.sym, []);
-    bySym.get(f.sym).push({ ...f, k });
+    const key = bookKey(f);
+    if (!books.has(key)) books.set(key, []);
+    books.get(key).push({ ...f, k });
   });
   const trades = [];
-  for (const [sym, list] of bySym) {
+  for (const list of books.values()) {
     list.sort((a, b) => a.t - b.t || a.k - b.k);
     let pos = 0, cur = null;
     const open = (f, qty) => {
-      cur = { sym, side: f.side, cur: f.cur, src: f.src, ...(f.kind ? { kind: f.kind } : {}), entries: [], exits: [], dateOnly: false };
+      cur = { sym: f.sym, side: f.side, cur: f.cur, src: f.src, ...(f.kind ? { kind: f.kind } : {}), entries: [], exits: [], dateOnly: false };
       add(f, qty, "entries");
     };
     const add = (f, qty, kind) => {
