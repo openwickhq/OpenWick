@@ -7,9 +7,11 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const tests = ['indicators', 'series', 'backtest', 'server', 'reference', 'providers', 'feeds', 'imports', 'quant', 'news', 'fundamentals', 'company', 'holdings', 'india-calendar', 'watchlist-io', 'news-filter', 'screener-alerts', 'std-channel', 'logos', 'drawings', 'market-info', 'resize', 'history', 'layouts', 'fund-metrics', 'tech-rating', 'journal', 'replay-orders', 'proxy', 'draw-styles', 'fav-tools', 'point-edit', 'position-size', 'drawing-fx', 'theme', 'markets', 'extended-hours', 'updater', 'quick-measure', 'quote-freshness', 'paper-live-orders', 'chart-matching-data', 'alert-freshness', 'releases', 'hosts', 'custom-trust', 'crypto-market', 'news-tickers', 'auto-tools', 'world-calendar', 'i18n'].map((t) => path.join(root, 'test', `${t}.test.js`));
-// Node 20.14+ and 22+: a stuck test fails after 2 minutes, and a test file exits once its tests finish.
+// Node 20.14+ and 22+: a stuck test fails after 2 minutes. No --test-force-exit: with many files
+// running at once it sometimes ended a file early (drawings and reference lost up to 80 tests) while
+// still reporting no failures. A hang is caught by the step's time limit below instead.
 const [major, minor] = process.versions.node.split('.').map(Number);
-const guard = major >= 22 || (major === 20 && minor >= 14) ? ['--test-timeout=120000', '--test-force-exit'] : [];
+const guard = major >= 22 || (major === 20 && minor >= 14) ? ['--test-timeout=120000'] : [];
 // Each step also has a time limit, so a hang anywhere becomes a FAIL instead of waiting forever.
 const steps = [
   ['Offline tests', [process.execPath, '--test', ...guard, ...tests], 15],
