@@ -232,6 +232,26 @@ export function rectangleBounds(a, b, d, width) {
   return right < left ? null : { left, right, top: Math.min(a.y, b.y), bottom: Math.max(a.y, b.y) };
 }
 
+// Long and short position tools: the first point is the entry, the second sets the stop (its price)
+// and the width (its time). The target is `rr` times the risk beyond the entry (2 when unset); it has
+// a handle of its own, given index TARGET_HANDLE (past the two stored points).
+export const POSITION_TOOLS = new Set(["long", "short"]);
+export const TARGET_HANDLE = 2;
+export function positionLevels(d) {
+  const dir = d.type === "short" ? -1 : 1;
+  const entry = d.points[0].price;
+  const risk = Math.abs(entry - d.points[1].price) || Math.abs(entry) * 0.01;
+  const rr = Number(d.rr) > 0 ? Number(d.rr) : 2;
+  return { dir, entry, risk, rr, stop: entry - dir * risk, target: entry + dir * risk * rr };
+}
+// The reward-to-risk ratio for a target dragged to `price`: at least 0.1, in steps of 0.01.
+export function rrForTarget(d, price) {
+  const { dir, entry, risk } = positionLevels(d);
+  return Math.max(0.1, Math.round(((dir * (price - entry)) / risk) * 100) / 100);
+}
+// 2 shows as "2.0", 2.37 as "2.37".
+export const fmtRR = (rr) => (Math.round(rr * 10) === rr * 10 ? rr.toFixed(1) : rr.toFixed(2));
+
 // Shift: the end point `b` locked to the nearest 45° step from `a` (pixels). axis says when the
 // result is flat ("h") or upright ("v"), so callers can copy the anchor's price or time exactly.
 export function constrain45(a, b) {
@@ -505,11 +525,8 @@ export class DrawingLayer {
       }
       case "long":
       case "short": {
-        // first point = entry, second point sets the stop (its price) and the width (its time); target = 2R
-        const dir = d.type === "long" ? 1 : -1;
-        const risk = Math.abs(a.price - b.price) || a.price * 0.01;
-        const stop = a.price - dir * risk,
-          target = a.price + dir * risk * (d.rr || 2);
+        // See positionLevels: first point = entry, second = stop and width, target = rr × risk.
+        const { dir, stop, target, rr } = positionLevels(d);
         const ys = this.y(stop),
           yt = this.y(target);
         const x1 = Math.min(a.x, b.x),
@@ -537,10 +554,11 @@ export class DrawingLayer {
         );
         ctx.fillStyle = "#787b86";
         label(
-          `Entry ${price(a.price)}  R:R ${(d.rr || 2).toFixed(1)}`,
+          `Entry ${price(a.price)}  R:R ${fmtRR(rr)}`,
           x1 + 4,
           a.y - 9,
         );
+        if (active) pts.push({ x: a.x, y: yt });
         break;
       }
       case "text": {
@@ -732,9 +750,12 @@ export class DrawingLayer {
   // Index of the drawing's point under (x, y), or -1, for resizing by its handles.
   handleAt(d, x, y) {
     if (d.type === "brush") return -1;
-    return d.points.findIndex(
+    const i = d.points.findIndex(
       (p) => Math.hypot(this.x(p.time) - x, this.y(p.price) - y) <= 7,
     );
+    if (i >= 0 || !POSITION_TOOLS.has(d.type)) return i;
+    const tx = this.x(d.points[0].time), ty = this.y(positionLevels(d).target);
+    return tx != null && ty != null && Math.hypot(tx - x, ty - y) <= 7 ? TARGET_HANDLE : -1;
   }
 
   // Middle button (chart.js startSweep): adds to `marked` the drawing under (x, y), or with `all`
@@ -803,7 +824,14 @@ export class DrawingLayer {
         const box = rectangleBounds(a, b, d, width);
         dist = box && x >= 0 && x <= width && x >= box.left - 4 && x <= box.right + 4 &&
           y >= box.top - 4 && y <= box.bottom + 4 ? 3 : Infinity;
-      } else if (["fib", "measure", "long", "short", "pricerange", "daterange"].includes(d.type)) {
+      } else if (POSITION_TOOLS.has(d.type) && b) {
+        // The whole box, from the stop to the target, and its labels just outside it.
+        const yt = this.y(positionLevels(d).target), ys = this.y(positionLevels(d).stop);
+        const x1 = Math.min(a.x, b.x), x2 = x1 + Math.max(Math.abs(b.x - a.x), 40);
+        const inside = yt != null && ys != null && x >= x1 - 4 && x <= x2 + 4 &&
+          y >= Math.min(a.y, ys, yt) - 20 && y <= Math.max(a.y, ys, yt) + 20;
+        dist = inside ? 3 : Infinity;
+      } else if (["fib", "measure", "pricerange", "daterange"].includes(d.type)) {
         const inside =
           x >= Math.min(a.x, b.x) - 4 &&
           x <= Math.max(a.x, b.x, a.x + 40) + 4 &&

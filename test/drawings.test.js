@@ -178,6 +178,42 @@ test("A drawing's points can be grabbed by their handles", () => {
   assert.equal(layer.hitTest(30, 50), d);
 });
 
+import { positionLevels, rrForTarget, fmtRR, TARGET_HANDLE } from "../public/js/drawings.js";
+
+test("position tools: the target follows rr, and its handle sets rr", () => {
+  // y = price on this fake chart, so prices are screen pixels.
+  const layer = new DrawingLayer({ timeToX: (t) => t });
+  layer.attached({ series: { priceToCoordinate: (p) => p }, requestUpdate() {} });
+  const long = { type: "long", points: [{ time: 100, price: 200 }, { time: 200, price: 180 }] };
+  const short = { type: "short", points: [{ time: 100, price: 200 }, { time: 200, price: 210 }], rr: 3 };
+  layer.setItems([long, short]);
+  assert.deepEqual(positionLevels(long), { dir: 1, entry: 200, risk: 20, rr: 2, stop: 180, target: 240 });
+  assert.equal(positionLevels(short).target, 170);
+  assert.equal(positionLevels(short).stop, 210);
+  // The target handle sits above the entry for a long, below it for a short.
+  assert.equal(layer.handleAt(long, 100, 240), TARGET_HANDLE);
+  assert.equal(layer.handleAt(long, 101, 201), 0);
+  assert.equal(layer.handleAt(short, 100, 170), TARGET_HANDLE);
+  assert.equal(layer.handleAt({ type: "trend", points: long.points }, 100, 240), -1);
+  // Dragging it: rr in steps of 0.01, never below 0.1 even past the entry.
+  assert.equal(rrForTarget(long, 251.3), 2.57);
+  assert.equal(rrForTarget(long, 150), 0.1);
+  assert.equal(rrForTarget(short, 150), 5);
+  assert.equal(fmtRR(2), "2.0");
+  assert.equal(fmtRR(2.57), "2.57");
+});
+
+test("position tools: a click anywhere on the target zone selects the drawing", () => {
+  const layer = new DrawingLayer({ timeToX: (t) => t });
+  layer.attached({ series: { priceToCoordinate: (p) => p }, requestUpdate() {} });
+  const long = { type: "long", points: [{ time: 100, price: 200 }, { time: 200, price: 180 }], rr: 4 };
+  layer.setItems([long]);
+  assert.equal(layer.hitTest(150, 270), long); // inside the target box, 70 px above the entry
+  assert.equal(layer.hitTest(150, 190), long); // inside the stop box
+  assert.equal(layer.hitTest(150, 330), null); // past the target (280) and its label
+  assert.equal(layer.hitTest(260, 250), null); // right of the box
+});
+
 import { fibExtPrice, pitchforkLines, inTriangle, fmtSpan, TOOLS, TOOL_GROUPS, TOOL_BY_ID } from "../public/js/drawings.js";
 
 test("fib extension repeats the a→b move from c", () => {

@@ -11,7 +11,7 @@ import {
   kagi,
   pointFigure,
 } from "../lib/series.js";
-import { DrawingLayer, TOOL_BY_ID, constrain45, magnetPrice, sweepPoints } from "./drawings.js";
+import { DrawingLayer, TOOL_BY_ID, constrain45, magnetPrice, sweepPoints, POSITION_TOOLS, TARGET_HANDLE, rrForTarget } from "./drawings.js";
 import { MeasureLayer } from "./quick-measure.js";
 import { DrawToolbar } from "./draw-toolbar.js";
 import { alpha } from "./theme.js";
@@ -1415,11 +1415,17 @@ export class ChartPane {
     this.dragging = true;
     d.update();
     const orig = item.points.map((p) => ({ ...p }));
+    const origRR = item.rr;
+    // The position tools' target handle sets the reward-to-risk ratio, not a stored point.
+    const target = handle === TARGET_HANDLE && POSITION_TOOLS.has(item.type);
     const ts = this.chart.timeScale();
     const move = (ev) => {
       const x = ev.clientX - r.left,
         y = ev.clientY - r.top;
-      if (handle >= 0) {
+      if (target) {
+        const price = this.main.coordinateToPrice(y);
+        if (price != null) item.rr = rrForTarget(item, price);
+      } else if (handle >= 0) {
         const pt = this.pointAt({ point: { x, y }, logical: ts.coordinateToLogical(x) });
         const anchor = orig[handle === 0 ? 1 : 0];
         if (pt) item.points[handle] = this.adjustPoint(pt, anchor, ev);
@@ -1436,7 +1442,7 @@ export class ChartPane {
       window.removeEventListener("mousemove", move);
       window.removeEventListener("mouseup", up);
       this.dragging = false;
-      if (item.points.some((p, i) => p.time !== orig[i].time || p.price !== orig[i].price))
+      if (item.rr !== origRR || item.points.some((p, i) => p.time !== orig[i].time || p.price !== orig[i].price))
         this.app.saveDrawings(this.cfg.symbol, d.items);
       d.update();
     };

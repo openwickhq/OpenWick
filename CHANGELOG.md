@@ -3,6 +3,12 @@
 What changed in each version of OpenWick. The section for a version is also the text of its
 release on GitHub.
 
+## Unreleased
+
+### Changed
+
+- **A movable target on the long and short position tools.** Drag the target's handle, above the entry on a long and below it on a short, to set the reward-to-risk ratio, which used to stay at 2. Double-clicking the drawing lets you type the target price, and clicking anywhere on the target zone now selects the drawing.
+
 ## v0.6.1
 
 ### Added

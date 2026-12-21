@@ -4,10 +4,10 @@ import { marketStatus, exchangeStatus, forexOpen, tzText } from "./market-status
 import { firstRun, openSetup } from "./first-run.js";
 import { api, download, esc, fmtPrice, ticker, exchange, TAB_ID } from "./api.js";
 import { ChartPane, CHART_TYPES, newUid } from "./chart.js";
-import { TOOLS, TOOL_BY_ID, TOOL_GROUPS, MAGNET_MODES, cleanLevelColors } from "./drawings.js";
+import { TOOLS, TOOL_BY_ID, TOOL_GROUPS, MAGNET_MODES, cleanLevelColors, POSITION_TOOLS, positionLevels, rrForTarget } from "./drawings.js";
 import { defaultFor } from "./draw-styles.js";
 import { favList, toggleFav, placeBar, favTfList } from "./fav-tools.js";
-import { pointFields, timeMode, timeToInput, priceToInput, applyInputs } from "./point-edit.js";
+import { pointFields, timeMode, timeToInput, priceToInput, inputToPrice, applyInputs } from "./point-edit.js";
 import { isIntraday } from "../lib/series.js";
 import { adoptOld, onThemeChange, toggleTheme, loadChoice, saveChoice, applyChoice, currentPreset, pick, setEdit, resetEdits, paletteOf, solid, PRESETS, PRESET_BY_ID, TOKEN_GROUPS } from "./theme.js";
 import {
@@ -1027,6 +1027,7 @@ class App {
     const timeHead = mode === "date" ? loc("Date") : mode === "utc" ? loc("Date and time (UTC)") : loc("Date and time");
     const tType = mode === "date" ? "date" : "datetime-local";
     const label = (f) => esc(loc(f.label, { n: f.n }));
+    const targetText = POSITION_TOOLS.has(d.type) ? priceToInput(positionLevels(d).target, ref) : null;
     const cols = `${fields.length > 1 ? "auto " : ""}${hasTime ? "minmax(0, 1.4fr) " : ""}${hasPrice ? "minmax(0, 1fr)" : ""}`;
     const body =
       `<div class="pe-grid" style="grid-template-columns: ${cols}">` +
@@ -1037,6 +1038,8 @@ class App {
           (f.time ? `<input type="${tType}" data-t="${f.i}" ${seconds ? 'step="1"' : ""} value="${timeToInput(p.time, mode, seconds)}" aria-label="${label(f)}: ${esc(timeHead)}">` : "") +
           (f.price ? `<input type="number" step="any" data-p="${f.i}" value="${priceToInput(p.price, ref)}" aria-label="${label(f)}: ${esc(loc("Price"))}">` : "");
       }).join("") +
+      // The position tools' target isn't a stored point: typing it sets the reward-to-risk ratio.
+      (targetText != null ? `<span class="pe-l">${esc(loc("Target"))}</span>${hasTime ? "<span></span>" : ""}<input type="number" step="any" data-target value="${targetText}" aria-label="${esc(loc("Target"))}: ${esc(loc("Price"))}">` : "") +
       "</div>" +
       (d.type === "text" ? `<label class="field pe-text">${esc(loc("Note text:"))}<input data-text maxlength="500" value="${esc(d.text || "")}"></label>` : "") +
       `<div class="pe-err"></div>`;
@@ -1059,6 +1062,17 @@ class App {
         el?.focus();
         card.querySelector(".pe-err").textContent = r.error.field === "time" ? loc("That date isn't complete or doesn't exist.") : loc("Type the price as a number, like 1234.5.");
         return;
+      }
+      const tIn = card.querySelector("[data-target]");
+      if (tIn && tIn.value !== targetText) {
+        const v = inputToPrice(tIn.value);
+        if (v == null) {
+          tIn.classList.add("bad");
+          tIn.focus();
+          card.querySelector(".pe-err").textContent = loc("Type the price as a number, like 1234.5.");
+          return;
+        }
+        d.rr = rrForTarget({ ...d, points: r.points }, v);
       }
       d.points = r.points;
       const text = card.querySelector("[data-text]")?.value.trim();
