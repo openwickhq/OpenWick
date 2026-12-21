@@ -263,19 +263,20 @@ export function drawingSizing(d, symbol, currency) {
   const r = positionSize({ entry, stop, target, ...s, digits, unit });
   return r && { ...r, code, digits };
 }
-// Where a sized position drawing's labels go: the y of each label's middle, for the entry line and
-// the target and stop lines at yEntry, yTarget and yStop. Each level's label sits inside the box by
-// its line, as on a drawing without sizing, unless its zone is too short to hold it beside the entry
-// label; then it moves outside, past its line (and past the entry label). The entry label goes above
-// the entry line unless the zone above is the shorter one and too short to hold it.
-const LABEL_H = 19;
+// Where a position drawing's labels go: the y of each label's middle, for the entry line and the
+// target and stop lines at yEntry, yTarget and yStop. Labels are 18 px tall. Each level's label sits
+// inside the box by its line unless its zone is too short to hold it beside the entry label; then it
+// moves outside, past its line (and past the entry label). The entry label sits above the entry line
+// unless the zone above is the shorter one and too short to hold it. With room to spare this is the
+// layout the position tools always had: entry label 9 px above its line, level labels 10 px inside.
+export const LABEL_H = 18;
 export function positionLabelYs(yEntry, yTarget, yStop) {
   const top = Math.min(yTarget, yStop), bottom = Math.max(yTarget, yStop);
   const up = yEntry - top, down = bottom - yEntry;
-  const above = up >= 2 * LABEL_H + 2 || up >= down;
-  const entry = above ? yEntry - 10 : yEntry + 10;
-  const topY = (above ? up >= 2 * LABEL_H + 1 : up >= LABEL_H) ? top + 10 : Math.min(top, above ? yEntry - LABEL_H : yEntry) - 10;
-  const bottomY = (above ? down >= LABEL_H : down >= 2 * LABEL_H + 1) ? bottom - 10 : Math.max(bottom, above ? yEntry : yEntry + LABEL_H) + 10;
+  const above = up >= 2 * LABEL_H + 1 || up >= down;
+  const entry = above ? yEntry - 9 : yEntry + 9;
+  const topY = (above ? up >= 2 * LABEL_H + 1 : up >= LABEL_H + 1) ? top + 10 : Math.min(top, above ? yEntry - LABEL_H : yEntry) - 10;
+  const bottomY = (above ? down >= LABEL_H + 1 : down >= 2 * LABEL_H + 1) ? bottom - 10 : Math.max(bottom, above ? yEntry : yEntry + LABEL_H) + 10;
   return yTarget <= yStop ? { entry, target: topY, stop: bottomY } : { entry, target: bottomY, stop: topY };
 }
 // 2 shows as "2.0", 2.37 as "2.37".
@@ -572,8 +573,8 @@ export class DrawingLayer {
         const money = (v, sign) => (v > 0 ? sign : "") + fmtMoney(v, sz.code);
         const tPct = (((target - a.price) / a.price) * 100 * dir).toFixed(2),
           sPct = (((a.price - stop) / a.price) * 100 * dir).toFixed(2);
-        // Sized labels are longer and may need to move out of a short zone (positionLabelYs).
-        const at = sz ? positionLabelYs(a.y, yt, ys) : { target: yt + (dir > 0 ? 10 : -10), stop: ys + (dir > 0 ? -10 : 10), entry: a.y - 9 };
+        // Labels move out of a zone too short to hold them (positionLabelYs).
+        const at = positionLabelYs(a.y, yt, ys);
         ctx.fillStyle = COLORS.up + "1)";
         label(
           sz ? loc("Target {price} ({pct}%)  {money}", { price: price(target), pct: tPct, money: money(sz.atTarget, "+") })
@@ -863,13 +864,14 @@ export class DrawingLayer {
         dist = box && x >= 0 && x <= width && x >= box.left - 4 && x <= box.right + 4 &&
           y >= box.top - 4 && y <= box.bottom + 4 ? 3 : Infinity;
       } else if (POSITION_TOOLS.has(d.type) && b) {
-        // The whole box, from the stop to the target, and its labels just outside it (sized labels can
-        // sit further out: positionLabelYs).
+        // The whole box, from the stop to the target, and its labels: just outside it, or further
+        // out where positionLabelYs moved them.
         const yt = this.y(positionLevels(d).target), ys = this.y(positionLevels(d).stop);
         const x1 = Math.min(a.x, b.x), x2 = x1 + Math.max(Math.abs(b.x - a.x), 40);
-        const pad = cleanSizing(d) ? 40 : 20;
-        const inside = yt != null && ys != null && x >= x1 - 4 && x <= x2 + 4 &&
-          y >= Math.min(a.y, ys, yt) - pad && y <= Math.max(a.y, ys, yt) + pad;
+        const at = yt != null && ys != null ? Object.values(positionLabelYs(a.y, yt, ys)) : [];
+        const inside = at.length && x >= x1 - 4 && x <= x2 + 4 &&
+          y >= Math.min(a.y - 20, ys - 20, yt - 20, ...at.map((v) => v - 10)) &&
+          y <= Math.max(a.y + 20, ys + 20, yt + 20, ...at.map((v) => v + 10));
         dist = inside ? 3 : Infinity;
       } else if (["fib", "measure", "pricerange", "daterange"].includes(d.type)) {
         const inside =

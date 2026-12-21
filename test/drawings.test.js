@@ -260,19 +260,43 @@ test("position tools with sizing show the quantity and the money at the stop and
   assert.equal(drawingSizing({ type: "long", points: [btc.points[0]], account: 1000, risk: 1 }, "US:AAPL", "USD"), null);
 });
 
-test("sized position labels stay apart, moving out of zones too short to hold them", () => {
-  // Roomy zones: each label inside the box by its line, as without sizing.
-  assert.deepEqual(positionLabelYs(400, 200, 500), { entry: 390, target: 210, stop: 490 }); // long
-  assert.deepEqual(positionLabelYs(400, 600, 300), { entry: 390, target: 590, stop: 310 }); // short
+test("position labels stay apart, moving out of zones too short to hold them", () => {
+  // Roomy zones: each label inside the box by its line, as the tools always drew them.
+  assert.deepEqual(positionLabelYs(400, 200, 500), { entry: 391, target: 210, stop: 490 }); // long
+  assert.deepEqual(positionLabelYs(400, 600, 300), { entry: 391, target: 590, stop: 310 }); // short
   // A stop 3 px above a short's entry and a target 6 px below: the entry label goes below its line
   // and both level labels move outside, past it.
-  assert.deepEqual(positionLabelYs(300, 306, 297), { entry: 310, target: 329, stop: 287 });
-  // No two labels (19 px tall) overlap, whatever the zone sizes.
+  assert.deepEqual(positionLabelYs(300, 306, 297), { entry: 309, target: 328, stop: 287 });
+  // No two labels (18 px tall) overlap, whatever the zone sizes.
   for (let up = 0; up <= 120; up += 1) for (let down = 0; down <= 120; down += 1) for (const long of [true, false]) {
     const [yt, ys] = long ? [300 - up, 300 + down] : [300 + down, 300 - up];
     const ys3 = Object.values(positionLabelYs(300, yt, ys)).sort((a, b) => a - b);
-    assert.ok(ys3[1] - ys3[0] >= 19 && ys3[2] - ys3[1] >= 19, `${long ? "long" : "short"} up=${up} down=${down}: ${ys3}`);
+    assert.ok(ys3[1] - ys3[0] >= 18 && ys3[2] - ys3[1] >= 18, `${long ? "long" : "short"} up=${up} down=${down}: ${ys3}`);
   }
+});
+
+test("position labels stay where they always were when the zones have room", () => {
+  // The old fixed layout: target 10 px inside its line, stop 10 px inside its line, entry 9 px above.
+  const old = (yE, yT, yS, dir) => ({ entry: yE - 9, target: yT + (dir > 0 ? 10 : -10), stop: yS + (dir > 0 ? -10 : 10) });
+  for (let above = 37; above <= 300; above += 7) for (let below = 19; below <= 300; below += 7) {
+    // Long: target above the entry, stop below. Short: stop above, target below.
+    assert.deepEqual(positionLabelYs(400, 400 - above, 400 + below), old(400, 400 - above, 400 + below, 1), `long ${above}/${below}`);
+    assert.deepEqual(positionLabelYs(400, 400 + below, 400 - above), old(400, 400 + below, 400 - above, -1), `short ${above}/${below}`);
+  }
+});
+
+test("a click on a label moved outside the box still selects the drawing", () => {
+  const layer = new DrawingLayer({ timeToX: (t) => t });
+  layer.attached({ series: { priceToCoordinate: (p) => p }, requestUpdate() {} });
+  // A short with a 3-unit stop and a 6-unit target (y = price here): every label moves outside.
+  const short = { type: "short", points: [{ time: 100, price: 300 }, { time: 200, price: 297 }] };
+  layer.setItems([short]);
+  const { stop, target } = positionLevels(short);
+  const at = Object.values(positionLabelYs(300, target, stop)).sort((p, q) => p - q);
+  assert.ok(at[0] < Math.min(stop, target) - 20 || at[2] > Math.max(stop, target) + 20); // past the old margin
+  for (const y of at) for (const dy of [-8, 0, 8]) assert.equal(layer.hitTest(150, y + dy), short, `y ${y + dy}`);
+  assert.equal(layer.hitTest(150, at[2] + 25), null);
+  assert.equal(layer.hitTest(150, at[0] - 25), null);
 });
 
 test("sizing is saved on long and short drawings only, checked, and old drawings stay as they were", () => {
