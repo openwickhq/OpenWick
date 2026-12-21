@@ -16,8 +16,9 @@ import { MeasureLayer } from "./quick-measure.js";
 import { DrawToolbar } from "./draw-toolbar.js";
 import { alpha } from "./theme.js";
 import { currencyOf } from "./currency.js";
-import { CURRENCIES, fiatOf, canConvert, convertBars } from "./fx.js";
+import { CURRENCIES, fiatOf, canConvert, convertBars, crossRate } from "./fx.js";
 import { drawingsToShown, drawingsToOwn, ownPrice, rateTime } from "./drawing-fx.js";
+import { moneyOf } from "./position-size.js";
 import { VolumeProfile, SessionVolumeProfile } from "./volume-profile.js";
 import { SessionLayer } from "./sessions.js";
 import { StdDevChannel } from "./std-channel.js";
@@ -1656,6 +1657,20 @@ export class ChartPane {
     this.drawings.temp = null;
     this.drawFx = this.fx || null;
     this.drawings.update();
+  }
+  // Shown-currency money per unit of `code` at time t, for a position's account size
+  // (position-size.js). A null code is the symbol's own currency (sized drawings saved before the
+  // currency was kept). NaN while the rates load (the labels wait, then redraw) or when there are none.
+  ownMoneyCode() {
+    return moneyOf(currencyOf(this.cfg.symbol)).code;
+  }
+  moneyRate(code, t) {
+    const from = code || moneyOf(currencyOf(this.cfg.symbol)).code;
+    const to = moneyOf(this.shownCurrency()).code;
+    if (!from || !to || fiatOf(from) === fiatOf(to)) return 1;
+    if (!canConvert(from) || !canConvert(to)) return NaN;
+    const a = this.app.rateSeries(fiatOf(from)), b = this.app.rateSeries(fiatOf(to));
+    return a === undefined || b === undefined ? NaN : crossRate(a, b, t);
   }
 
   openCurrencyMenu(anchor) {

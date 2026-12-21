@@ -282,6 +282,21 @@ class App {
     p.chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, i - 60), to: i + 60 });
   }
 
+  // The same rates, for code that can't wait (drawing a chart): null for USD, undefined while they
+  // load. Asking starts the load, and the charts redraw their drawings once the rates are in.
+  rateSeries(code) {
+    if (code === "USD") return null;
+    const s = this.fxSeries?.[code];
+    if (s === undefined && !(this.fxWanted ||= new Set()).has(code)) {
+      this.fxWanted.add(code);
+      this.usdRates(code)
+        .then(() => this.panes.forEach((p) => p.drawings.update()))
+        .catch(() => {})
+        .finally(() => this.fxWanted.delete(code));
+    }
+    return s;
+  }
+
   // ---------- persistence ----------
   persist() {
     this.state.panes = this.panes.map((p) => p.cfg);
@@ -402,7 +417,9 @@ class App {
     const p = api.candles(`FX:USD${code}`, "1D", 4000).then((r) => {
       const c = (r.candles || []).filter((b) => Number.isFinite(b.close) && b.close > 0);
       if (!c.length) throw new Error(`no ${code} rates`);
-      return { times: c.map((b) => b.time), closes: c.map((b) => b.close) };
+      const series = { times: c.map((b) => b.time), closes: c.map((b) => b.close) };
+      (this.fxSeries ||= {})[code] = series;
+      return series;
     });
     this.fxRates[code] = { at: Date.now(), p };
     p.catch(() => delete this.fxRates[code]);
@@ -571,7 +588,9 @@ class App {
     return book && typeof book === "object" && !Array.isArray(book) ? cleanSizing(book[moneyOf(currency).code || "none"]) : null;
   }
   newDrawingSizing(tool, currency) {
-    return (POSITION_TOOLS.has(tool) && this.rememberedSizing(currency)) || {};
+    const s = POSITION_TOOLS.has(tool) && this.rememberedSizing(currency);
+    const code = moneyOf(currency).code;
+    return s ? { ...s, ...(code ? { accountCurrency: code } : {}) } : {};
   }
   rememberSizing(sizing, currency) {
     const book = this.state.sizing && typeof this.state.sizing === "object" && !Array.isArray(this.state.sizing) ? this.state.sizing : {};
@@ -589,7 +608,7 @@ class App {
     const from = this.panes.find((p) => p.drawings.items === items);
     const own = from ? from.ownDrawings(items) : items;
     this.state.drawings[symbol] = own.map(
-      ({ id, type, points, text, color, rr, width, dash, levels, levelColors, hidden, locked, extendLeft, extendRight, account, risk, riskUnit }) => ({
+      ({ id, type, points, text, color, rr, width, dash, levels, levelColors, hidden, locked, extendLeft, extendRight, account, risk, riskUnit, accountCurrency }) => ({
         id,
         type,
         points,
@@ -601,7 +620,9 @@ class App {
         ...(dash && dash !== "solid" ? { dash } : {}),
         ...(Array.isArray(levels) && levels.length ? { levels: [...levels] } : {}),
         ...(["fib", "fibext"].includes(type) && Object.keys(cleanLevelColors(levelColors)).length ? { levelColors: cleanLevelColors(levelColors) } : {}),
-        ...(POSITION_TOOLS.has(type) ? cleanSizing({ account, risk, riskUnit }) || {} : {}),
+        ...(POSITION_TOOLS.has(type) && cleanSizing({ account, risk, riskUnit })
+          ? { ...cleanSizing({ account, risk, riskUnit }), ...(/^[A-Z]{3,6}$/.test(accountCurrency || "") ? { accountCurrency } : {}) }
+          : {}),
         ...(hidden ? { hidden: true } : {}),
         ...(locked ? { locked: true } : {}),
       }),

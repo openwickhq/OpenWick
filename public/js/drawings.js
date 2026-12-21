@@ -253,14 +253,19 @@ export function rrForTarget(d, price) {
 // Position sizing (position-size.js) for a long or short drawing with an account size and risk on
 // it: the quantity, the money at the stop and at the target, in `currency` (the chart's, as shown),
 // with `code` and `digits` for showing them. null when the drawing has no sizing.
-export function drawingSizing(d, symbol, currency) {
+// The account (and a fixed-amount risk) are in the currency they were typed in, d.accountCurrency
+// (none on older drawings: the symbol's own). moneyRate(code, time) turns that into the shown
+// currency (chart.js); it's used at the entry's rate, so the quantity is the same in any currency.
+export function drawingSizing(d, symbol, currency, moneyRate = null) {
   if (!POSITION_TOOLS.has(d?.type) || !(d.points?.length >= 2)) return null;
   const s = cleanSizing(d);
   if (!s) return null;
+  const k = moneyRate ? moneyRate(d.accountCurrency || null, d.points[0].time) : 1;
+  if (!Number.isFinite(k) || k <= 0) return null; // rates still loading
   const { entry, stop, target } = positionLevels(d);
   const { code, unit } = moneyOf(currency);
   const digits = qtyDigits(symbol, entry);
-  const r = positionSize({ entry, stop, target, ...s, digits, unit });
+  const r = positionSize({ entry, stop, target, account: s.account * k, risk: s.riskUnit === "amount" ? s.risk * k : s.risk, riskUnit: s.riskUnit, digits, unit });
   return r && { ...r, code, digits };
 }
 // Where a position drawing's labels go: the y of each label's middle, for the entry line and the
@@ -569,7 +574,7 @@ export class DrawingLayer {
         ctx.strokeStyle = "#787b86";
         line(x1, a.y, x1 + w, a.y);
         // With sizing on (drawingSizing), the labels add the quantity and the money at each level.
-        const sz = drawingSizing(d, this.pane.cfg?.symbol, this.pane.shownCurrency?.());
+        const sz = drawingSizing(d, this.pane.cfg?.symbol, this.pane.shownCurrency?.(), this.pane.moneyRate ? (c, t) => this.pane.moneyRate(c, t) : null);
         const money = (v, sign) => (v > 0 ? sign : "") + fmtMoney(v, sz.code);
         const tPct = (((target - a.price) / a.price) * 100 * dir).toFixed(2),
           sPct = (((a.price - stop) / a.price) * 100 * dir).toFixed(2);

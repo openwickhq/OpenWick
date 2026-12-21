@@ -163,3 +163,30 @@ test("alerts made on a converted chart hold prices in the symbol's own currency"
   assert.match(app.alertCurrencyNote(usd), /in INR, the currency RELIANCE.NS is priced in\. The chart shows USD/);
   assert.equal(app.alertCurrencyNote(app.panes[0]), "");
 });
+
+test("sizing: the account keeps the currency it was typed in, and the quantity stays the same", () => {
+  const { app, panes: [inr, usd, eur] } = setup();
+  // A long at 1,600 INR with a 1,520 stop, sized with 100,000 INR at 1%: 12 shares.
+  const own = { id: "l", type: "long", points: [{ time: 150, price: 1600 }, { time: 250, price: 1520 }], account: 100000, risk: 1, riskUnit: "percent", accountCurrency: "INR" };
+  const sized = (p) => drawingSizing(drawingsToShown([own], p.fx)[0], p.cfg.symbol, p.shownCurrency(), (c, t) => p.moneyRate(c, t));
+  const a = sized(inr), b = sized(usd), c = sized(eur);
+  assert.deepEqual([a.qty, b.qty, c.qty], [12, 12, 12]);
+  assert.equal(a.code, "INR");
+  assert.equal(b.code, "USD");
+  assert.ok(Math.abs(b.atStop - 12) < 1e-9); // 960 INR at 80
+  assert.ok(Math.abs(c.atStop - 10.8) < 1e-9);
+  // Older sized drawings have no currency: the symbol's own.
+  const { accountCurrency, ...old } = own;
+  assert.equal(drawingSizing(drawingsToShown([old], toUsd)[0], usd.cfg.symbol, "USD", (c2, t) => usd.moneyRate(c2, t)).qty, 12);
+  // An account typed in USD on a chart now shown in INR (and a fixed amount): converted at the entry's rate.
+  const typedUsd = { ...own, account: 1250, risk: 12.5, riskUnit: "amount", accountCurrency: "USD" };
+  assert.equal(drawingSizing(typedUsd, inr.cfg.symbol, "INR", (c2, t) => inr.moneyRate(c2, t)).qty, 12);
+  // Rates not loaded yet: no sizing for now, never a wrong one.
+  app.rateSeries = () => undefined;
+  assert.equal(drawingSizing(typedUsd, inr.cfg.symbol, "INR", (c2, t) => inr.moneyRate(c2, t)), null);
+  // Saved with the drawing; an odd value is dropped.
+  app.saveDrawings("X", [own, { ...own, id: "m", accountCurrency: "usd!" }]);
+  assert.equal(app.state.drawings.X[0].accountCurrency, "INR");
+  assert.ok(!("accountCurrency" in app.state.drawings.X[1]));
+  assert.equal(app.state.drawings.X[1].account, 100000);
+});

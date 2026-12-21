@@ -71,7 +71,7 @@ export class DrawToolbar {
     if (!d || d.hidden || p.drawings.temp || p.dragging || p.app.tool !== "cursor" || !p.drawings.items.includes(d)) return this.hide();
     const box = p.drawings.boxOf(d);
     if (!box) return this.hide();
-    const key = `${d.id}|${colorOf(d)}|${d.width || ""}|${d.dash || ""}|${d.levels || ""}|${d.locked ? 1 : 0}|${d.extendLeft === true}|${d.extendRight === true}|${d.account ?? ""}|${d.risk ?? ""}|${d.riskUnit ?? ""}`;
+    const key = `${d.id}|${colorOf(d)}|${d.width || ""}|${d.dash || ""}|${d.levels || ""}|${d.locked ? 1 : 0}|${d.extendLeft === true}|${d.extendRight === true}|${d.account ?? ""}|${d.risk ?? ""}|${d.riskUnit ?? ""}|${d.accountCurrency ?? ""}`;
     if (key !== this.key || this.item !== d) {
       this.item = d;
       this.key = key;
@@ -192,6 +192,7 @@ export class DrawToolbar {
     if (kind === "size") pop.innerHTML = this.sizeMenu(d);
     this.el.appendChild(pop);
     pop.style.left = `${anchor.offsetLeft}px`;
+    this.pop = pop; // before initSizeMenu, which shows the result for the values already in it
     if (kind === "size") this.initSizeMenu(pop);
     const lv = pop.querySelector(".dtb-lv");
     if (lv) {
@@ -284,10 +285,14 @@ export class DrawToolbar {
   // account or a fixed amount, with the result worked out as you type. Nothing is saved until Apply,
   // and only when both numbers are good; an empty account size turns sizing off.
   sizeMenu(d) {
-    // A drawing without sizing offers the last values entered in this currency, or 1% risk.
+    // A drawing without sizing offers the last values entered in the chart's currency, or 1% risk.
+    // A sized one keeps the currency its account was typed in (the symbol's own on older drawings),
+    // whatever the chart shows now; the labels show its amounts converted.
     const cur = this.pane.shownCurrency?.();
-    const s = cleanSizing(d) || this.pane.app.rememberedSizing?.(cur);
-    const { code } = moneyOf(cur);
+    const on = cleanSizing(d);
+    const s = on || this.pane.app.rememberedSizing?.(cur);
+    this.sizeCode = on ? d.accountCurrency || this.pane.ownMoneyCode?.() || moneyOf(cur).code : moneyOf(cur).code;
+    const code = this.sizeCode;
     this.sizeUnit = s?.riskUnit || "percent";
     const input = (key, value, label) =>
       `<input class="dtb-num" data-sz="${key}" inputmode="decimal" autocomplete="off" spellcheck="false" value="${esc(value)}" aria-label="${esc(label)}">`;
@@ -333,7 +338,8 @@ export class DrawToolbar {
     const out = this.pop?.querySelector(".dtb-sz-out");
     if (!out) return;
     const r = readSizing(this.sizeInputs());
-    const sz = r.sizing && drawingSizing({ ...this.item, ...r.sizing }, this.pane.cfg?.symbol, this.pane.shownCurrency?.());
+    const sz = r.sizing && drawingSizing({ ...this.item, ...r.sizing, accountCurrency: this.sizeCode || undefined }, this.pane.cfg?.symbol,
+      this.pane.shownCurrency?.(), this.pane.moneyRate ? (c, t) => this.pane.moneyRate(c, t) : null);
     if (!sz) return (out.innerHTML = "");
     const row = (label, value) => `<span>${esc(label)}</span><b>${esc(value)}</b>`;
     out.innerHTML = `<div class="dtb-sz-grid">` +
@@ -362,7 +368,9 @@ export class DrawToolbar {
     }
     if (r.off) return this.sizeOff();
     Object.assign(d, r.sizing);
-    this.pane.app.rememberSizing(r.sizing, this.pane.shownCurrency?.());
+    if (this.sizeCode) d.accountCurrency = this.sizeCode;
+    else delete d.accountCurrency;
+    this.pane.app.rememberSizing(r.sizing, this.sizeCode);
     this.closePop();
     this.save();
   }
@@ -372,7 +380,8 @@ export class DrawToolbar {
     delete d.account;
     delete d.risk;
     delete d.riskUnit;
-    this.pane.app.rememberSizing(null, this.pane.shownCurrency?.());
+    delete d.accountCurrency;
+    this.pane.app.rememberSizing(null, this.sizeCode);
     this.closePop();
     this.save();
   }

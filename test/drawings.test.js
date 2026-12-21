@@ -328,9 +328,10 @@ test("the last sizing is remembered per currency, outside undo", () => {
   app.rememberSizing({ account: 10000, risk: 1, riskUnit: "percent" }, "USD");
   app.rememberSizing({ account: 500000, risk: 2000, riskUnit: "amount" }, "INR");
   app.rememberSizing({ account: 8000, risk: 1, riskUnit: "percent" }, "GBX"); // London: pounds
-  assert.deepEqual(app.newDrawingSizing("long", "USD"), { account: 10000, risk: 1, riskUnit: "percent" });
-  assert.deepEqual(app.newDrawingSizing("short", "INR"), { account: 500000, risk: 2000, riskUnit: "amount" });
-  assert.deepEqual(app.newDrawingSizing("long", "GBP"), { account: 8000, risk: 1, riskUnit: "percent" });
+  // A new drawing also records the currency its account is in.
+  assert.deepEqual(app.newDrawingSizing("long", "USD"), { account: 10000, risk: 1, riskUnit: "percent", accountCurrency: "USD" });
+  assert.deepEqual(app.newDrawingSizing("short", "INR"), { account: 500000, risk: 2000, riskUnit: "amount", accountCurrency: "INR" });
+  assert.deepEqual(app.newDrawingSizing("long", "GBX"), { account: 8000, risk: 1, riskUnit: "percent", accountCurrency: "GBP" });
   assert.deepEqual(app.newDrawingSizing("long", "JPY"), {});
   assert.deepEqual(app.newDrawingSizing("rect", "USD"), {});
   app.rememberSizing(null, "USD");
