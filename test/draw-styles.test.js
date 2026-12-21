@@ -3,7 +3,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { styleOf, applyStyle, resetStyle, sameStyle, parseLevels, levelsOf, levelsText, templatesFor, saveTemplate, deleteTemplate, defaultFor, setDefault } from "../public/js/draw-styles.js";
-import { DrawingLayer, FIB_LEVELS, FIBEXT_LEVELS, levelColorOf, cleanLevelColors } from "../public/js/drawings.js";
+import { DrawingLayer, FIB_LEVELS, FIBEXT_LEVELS, levelColorOf, cleanLevelColors, POSITION_TOOLS } from "../public/js/drawings.js";
+import { cleanSizing } from "../public/js/position-size.js";
 import { readFileSync } from "node:fs";
 
 for (const type of ["fib", "fibext"]) {
@@ -54,7 +55,7 @@ test("invalid level colors are discarded and non-Fibonacci templates omit them",
 test("actual drawing save whitelist retains Fibonacci colors after reload and isolates panes", () => {
   const source = readFileSync(new URL("../public/js/app.js", import.meta.url), "utf8");
   const methods = source.slice(source.indexOf("  getDrawings(symbol) {"), source.indexOf("  // ---------- custom indicators"));
-  const AppMethods = Function("cleanLevelColors", `return class { ${methods} }`)(cleanLevelColors);
+  const AppMethods = Function("cleanLevelColors", "POSITION_TOOLS", "cleanSizing", `return class { ${methods} }`)(cleanLevelColors, POSITION_TOOLS, cleanSizing);
   const app = new AppMethods();
   app.state = { drawings: {} }; app.panes = []; app.persist = () => {};
   const items = ["fib", "fibext", "rect"].map((type) => ({ type, points: [{ time: 1, price: 10 }], levelColors: { "0.618": "#089981" } }));

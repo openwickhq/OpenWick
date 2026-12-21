@@ -1,7 +1,8 @@
 // Drawing tools, rendered as a Lightweight Charts series primitive. Points are stored as
 // { time (UTC seconds), price } so drawings stay put when you change timeframe.
 
-import { locx } from "./i18n.js";
+import { loc, locx } from "./i18n.js";
+import { cleanSizing, positionSize, qtyDigits, moneyOf, fmtQty, fmtMoney } from "./position-size.js";
 export const TOOLS = [
   { id: "cursor", label: locx("Cursor"), icon: '<path d="M5 3l14 7-6 2-2 6z"/>' },
   {
@@ -249,6 +250,34 @@ export function rrForTarget(d, price) {
   const { dir, entry, risk } = positionLevels(d);
   return Math.max(0.1, Math.round(((dir * (price - entry)) / risk) * 100) / 100);
 }
+// Position sizing (position-size.js) for a long or short drawing with an account size and risk on
+// it: the quantity, the money at the stop and at the target, in `currency` (the chart's, as shown),
+// with `code` and `digits` for showing them. null when the drawing has no sizing.
+export function drawingSizing(d, symbol, currency) {
+  if (!POSITION_TOOLS.has(d?.type) || !(d.points?.length >= 2)) return null;
+  const s = cleanSizing(d);
+  if (!s) return null;
+  const { entry, stop, target } = positionLevels(d);
+  const { code, unit } = moneyOf(currency);
+  const digits = qtyDigits(symbol, entry);
+  const r = positionSize({ entry, stop, target, ...s, digits, unit });
+  return r && { ...r, code, digits };
+}
+// Where a sized position drawing's labels go: the y of each label's middle, for the entry line and
+// the target and stop lines at yEntry, yTarget and yStop. Each level's label sits inside the box by
+// its line, as on a drawing without sizing, unless its zone is too short to hold it beside the entry
+// label; then it moves outside, past its line (and past the entry label). The entry label goes above
+// the entry line unless the zone above is the shorter one and too short to hold it.
+const LABEL_H = 19;
+export function positionLabelYs(yEntry, yTarget, yStop) {
+  const top = Math.min(yTarget, yStop), bottom = Math.max(yTarget, yStop);
+  const up = yEntry - top, down = bottom - yEntry;
+  const above = up >= 2 * LABEL_H + 2 || up >= down;
+  const entry = above ? yEntry - 10 : yEntry + 10;
+  const topY = (above ? up >= 2 * LABEL_H + 1 : up >= LABEL_H) ? top + 10 : Math.min(top, above ? yEntry - LABEL_H : yEntry) - 10;
+  const bottomY = (above ? down >= LABEL_H : down >= 2 * LABEL_H + 1) ? bottom - 10 : Math.max(bottom, above ? yEntry : yEntry + LABEL_H) + 10;
+  return yTarget <= yStop ? { entry, target: topY, stop: bottomY } : { entry, target: bottomY, stop: topY };
+}
 // 2 shows as "2.0", 2.37 as "2.37".
 export const fmtRR = (rr) => (Math.round(rr * 10) === rr * 10 ? rr.toFixed(1) : rr.toFixed(2));
 
@@ -300,6 +329,7 @@ const COLORS = {
   fib: "#787b86",
   up: "rgba(8,153,129,",
   down: "rgba(242,54,69,",
+  warn: "#a86b00",
 };
 // The colour a drawing is shown in when it has none of its own.
 export const colorOf = (d) =>
@@ -537,27 +567,35 @@ export class DrawingLayer {
         ctx.fillRect(x1, a.y, w, ys - a.y);
         ctx.strokeStyle = "#787b86";
         line(x1, a.y, x1 + w, a.y);
+        // With sizing on (drawingSizing), the labels add the quantity and the money at each level.
+        const sz = drawingSizing(d, this.pane.cfg?.symbol, this.pane.shownCurrency?.());
+        const money = (v, sign) => (v > 0 ? sign : "") + fmtMoney(v, sz.code);
+        const tPct = (((target - a.price) / a.price) * 100 * dir).toFixed(2),
+          sPct = (((a.price - stop) / a.price) * 100 * dir).toFixed(2);
+        // Sized labels are longer and may need to move out of a short zone (positionLabelYs).
+        const at = sz ? positionLabelYs(a.y, yt, ys) : { target: yt + (dir > 0 ? 10 : -10), stop: ys + (dir > 0 ? -10 : 10), entry: a.y - 9 };
         ctx.fillStyle = COLORS.up + "1)";
         label(
-          `Target ${price(target)} (${(((target - a.price) / a.price) * 100 * dir).toFixed(2)}%)`,
+          sz ? loc("Target {price} ({pct}%)  {money}", { price: price(target), pct: tPct, money: money(sz.atTarget, "+") })
+            : loc("Target {price} ({pct}%)", { price: price(target), pct: tPct }),
           x1 + w / 2,
-          yt + (dir > 0 ? 10 : -10),
+          at.target,
           "center",
           COLORS.up + "0.9)",
         );
         label(
-          `Stop ${price(stop)} (${(((a.price - stop) / a.price) * 100 * dir).toFixed(2)}%)`,
+          sz ? loc("Stop {price} ({pct}%)  {money}", { price: price(stop), pct: sPct, money: money(sz.atStop, "-") })
+            : loc("Stop {price} ({pct}%)", { price: price(stop), pct: sPct }),
           x1 + w / 2,
-          ys + (dir > 0 ? -10 : 10),
+          at.stop,
           "center",
           COLORS.down + "0.9)",
         );
         ctx.fillStyle = "#787b86";
-        label(
-          `Entry ${price(a.price)}  R:R ${fmtRR(rr)}`,
-          x1 + 4,
-          a.y - 9,
-        );
+        const entryVars = { price: price(a.price), ratio: fmtRR(rr), qty: sz ? fmtQty(sz.qty, sz.digits) : "" };
+        // A position that would cost more than the account is still shown, on an amber tag.
+        if (sz?.exceeds) label(loc("Entry {price}  Qty {qty} (exceeds account)  R:R {ratio}", entryVars), x1, at.entry, "left", COLORS.warn);
+        else label(sz ? loc("Entry {price}  Qty {qty}  R:R {ratio}", entryVars) : loc("Entry {price}  R:R {ratio}", entryVars), x1 + 4, at.entry);
         if (active) pts.push({ x: a.x, y: yt });
         break;
       }
@@ -825,11 +863,13 @@ export class DrawingLayer {
         dist = box && x >= 0 && x <= width && x >= box.left - 4 && x <= box.right + 4 &&
           y >= box.top - 4 && y <= box.bottom + 4 ? 3 : Infinity;
       } else if (POSITION_TOOLS.has(d.type) && b) {
-        // The whole box, from the stop to the target, and its labels just outside it.
+        // The whole box, from the stop to the target, and its labels just outside it (sized labels can
+        // sit further out: positionLabelYs).
         const yt = this.y(positionLevels(d).target), ys = this.y(positionLevels(d).stop);
         const x1 = Math.min(a.x, b.x), x2 = x1 + Math.max(Math.abs(b.x - a.x), 40);
+        const pad = cleanSizing(d) ? 40 : 20;
         const inside = yt != null && ys != null && x >= x1 - 4 && x <= x2 + 4 &&
-          y >= Math.min(a.y, ys, yt) - 20 && y <= Math.max(a.y, ys, yt) + 20;
+          y >= Math.min(a.y, ys, yt) - pad && y <= Math.max(a.y, ys, yt) + pad;
         dist = inside ? 3 : Infinity;
       } else if (["fib", "measure", "pricerange", "daterange"].includes(d.type)) {
         const inside =

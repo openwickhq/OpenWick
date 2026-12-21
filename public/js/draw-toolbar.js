@@ -1,8 +1,9 @@
 // The small toolbar that floats above a selected drawing: colour, line thickness, line style,
-// Fibonacci levels, style templates (draw-styles.js), edit text (notes), alert (lines and rectangles), lock, clone
-// and delete. One per chart; it follows the drawing
+// Fibonacci levels, position size (long and short), style templates (draw-styles.js), edit text (notes), alert
+// (lines and rectangles), lock, clone and delete. One per chart; it follows the drawing
 // as the chart scrolls and hides while a drawing is being made or dragged.
-import { colorOf, DASHES, TOOL_BY_ID, levelColorOf, cleanLevelColors } from "./drawings.js";
+import { colorOf, DASHES, TOOL_BY_ID, levelColorOf, cleanLevelColors, POSITION_TOOLS, drawingSizing } from "./drawings.js";
+import { cleanSizing, readSizing, moneyOf, fmtQty, fmtMoney } from "./position-size.js";
 import { LEVEL_TOOLS, levelsOf, levelsText, parseLevels, styleOf, applyStyle, resetStyle, sameStyle, templatesFor, saveTemplate, deleteTemplate, defaultFor, setDefault } from "./draw-styles.js";
 import { askText } from "./dialog.js";
 import { esc } from "./api.js";
@@ -34,6 +35,7 @@ const ICONS = {
   check: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
   extendLeft: svg('<path d="M21 6H3m0 12h18M7 2L3 6l4 4M7 14l-4 4 4 4"/>'),
   extendRight: svg('<path d="M3 6h18M3 18h18M17 2l4 4-4 4M17 14l4 4-4 4"/>'),
+  size: svg('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8.5 11.5h0M12 11.5h0M15.5 11.5h0M8.5 15h0M12 15h0M15.5 15h0M8.5 18h0M12 18h0M15.5 18h0"/>'),
 };
 const lineIcon = (w, dash) =>
   `<svg viewBox="0 0 24 24" class="dtb-line"><path d="M3 12h18" style="stroke-width:${w}" stroke-dasharray="${(DASHES[dash] || []).map((v) => v * 1.3).join(" ")}" stroke-linecap="butt"/></svg>`;
@@ -69,7 +71,7 @@ export class DrawToolbar {
     if (!d || d.hidden || p.drawings.temp || p.dragging || p.app.tool !== "cursor" || !p.drawings.items.includes(d)) return this.hide();
     const box = p.drawings.boxOf(d);
     if (!box) return this.hide();
-    const key = `${d.id}|${colorOf(d)}|${d.width || ""}|${d.dash || ""}|${d.levels || ""}|${d.locked ? 1 : 0}|${d.extendLeft === true}|${d.extendRight === true}`;
+    const key = `${d.id}|${colorOf(d)}|${d.width || ""}|${d.dash || ""}|${d.levels || ""}|${d.locked ? 1 : 0}|${d.extendLeft === true}|${d.extendRight === true}|${d.account ?? ""}|${d.risk ?? ""}|${d.riskUnit ?? ""}`;
     if (key !== this.key || this.item !== d) {
       this.item = d;
       this.key = key;
@@ -94,6 +96,7 @@ export class DrawToolbar {
       btn("color", `<span class="dtb-swatch" style="background:${colorOf(d)}"></span>`, loc("Colour")) +
       (stroke ? btn("width", lineIcon(d.width || 1.5, "solid"), loc("Line thickness")) + btn("dash", lineIcon(2, d.dash || "solid"), loc("Line style")) : "") +
       (LEVEL_TOOLS.has(d.type) ? btn("levels", ICONS.levels, loc("Fibonacci levels")) : "") +
+      (POSITION_TOOLS.has(d.type) ? btn("size", ICONS.size, loc("Position size"), cleanSizing(d) ? "on" : "") : "") +
       (d.type === "rect" ? [["extendLeft", loc("Extend left")], ["extendRight", loc("Extend right")]].map(([key, label]) =>
         `<button data-act="${key}" class="${d[key] === true ? "on" : ""}" title="${esc(label)}" aria-label="${esc(label)}" aria-pressed="${d[key] === true}">${ICONS[key]}</button>`).join("") : "") +
       btn("style", ICONS.style, loc("Style templates")) +
@@ -118,6 +121,7 @@ export class DrawToolbar {
     const p = this.pane;
     if (e.target.closest(".dtb-pop[data-kind=style]")) return this.onStyleClick(e);
     if (e.target.closest(".dtb-pop[data-kind=levels]")) return this.onLevelsClick(e);
+    if (e.target.closest(".dtb-pop[data-kind=size]")) return this.onSizeClick(e);
     const b = e.target.closest("[data-act],[data-set]");
     if (!b) return;
     if (b.dataset.set) {
@@ -129,7 +133,7 @@ export class DrawToolbar {
       return this.save();
     }
     const act = b.dataset.act;
-    if (["color", "width", "dash", "levels", "style"].includes(act)) return this.togglePop(act, b);
+    if (["color", "width", "dash", "levels", "size", "style"].includes(act)) return this.togglePop(act, b);
     this.closePop();
     if (d.type === "rect" && ["extendLeft", "extendRight"].includes(act)) {
       d[act] = d[act] !== true;
@@ -185,8 +189,10 @@ export class DrawToolbar {
         }).join("")}</div>` +
         `<div class="dtb-btns"><button data-lv="std">${esc(loc("Standard levels"))}</button><button data-lv="ok" class="primary">${esc(loc("Apply"))}</button></div>`;
     if (kind === "style") pop.innerHTML = this.styleMenu(d);
+    if (kind === "size") pop.innerHTML = this.sizeMenu(d);
     this.el.appendChild(pop);
     pop.style.left = `${anchor.offsetLeft}px`;
+    if (kind === "size") this.initSizeMenu(pop);
     const lv = pop.querySelector(".dtb-lv");
     if (lv) {
       lv.focus();
@@ -272,6 +278,119 @@ export class DrawToolbar {
       resetStyle(d);
       return this.save();
     }
+  }
+
+  // The position size menu (long and short): account size and risk per trade, as a percentage of the
+  // account or a fixed amount, with the result worked out as you type. Nothing is saved until Apply,
+  // and only when both numbers are good; an empty account size turns sizing off.
+  sizeMenu(d) {
+    // A drawing without sizing offers the last values entered in this currency, or 1% risk.
+    const cur = this.pane.shownCurrency?.();
+    const s = cleanSizing(d) || this.pane.app.rememberedSizing?.(cur);
+    const { code } = moneyOf(cur);
+    this.sizeUnit = s?.riskUnit || "percent";
+    const input = (key, value, label) =>
+      `<input class="dtb-num" data-sz="${key}" inputmode="decimal" autocomplete="off" spellcheck="false" value="${esc(value)}" aria-label="${esc(label)}">`;
+    const unitBtn = (unit, text, title) =>
+      `<button data-unit="${unit}" class="${this.sizeUnit === unit ? "on" : ""}" title="${esc(title)}" aria-pressed="${this.sizeUnit === unit}">${esc(text)}</button>`;
+    return `<div class="dtb-h">${esc(loc("Position size"))}</div>` +
+      `<div class="dtb-size">` +
+      `<span>${esc(loc("Account size"))}</span><span class="dtb-in">${input("account", s ? String(s.account) : "", loc("Account size"))}${code ? `<span class="dtb-cur">${esc(code)}</span>` : ""}</span>` +
+      `<span>${esc(loc("Risk per trade"))}</span><span class="dtb-in">${input("risk", s ? String(s.risk) : "1", loc("Risk per trade"))}` +
+      `<span class="dtb-seg">${unitBtn("percent", "%", loc("Percentage of the account"))}${unitBtn("amount", code || loc("Fixed amount"), loc("Fixed amount"))}</span></span>` +
+      `</div>` +
+      `<div class="dtb-hint">${esc(loc("Clear the account size to turn sizing off."))}</div><div class="dtb-err"></div>` +
+      `<div class="dtb-sz-out"></div>` +
+      `<div class="dtb-btns">${cleanSizing(d) ? `<button data-szact="off">${esc(loc("Turn off"))}</button>` : ""}<button data-szact="ok" class="primary">${esc(loc("Apply"))}</button></div>`;
+  }
+
+  initSizeMenu(pop) {
+    const first = pop.querySelector('[data-sz="account"]');
+    first.focus();
+    first.select();
+    for (const el of pop.querySelectorAll(".dtb-num")) {
+      el.oninput = () => {
+        el.classList.remove("bad");
+        pop.querySelector(".dtb-err").textContent = "";
+        this.showSize();
+      };
+      el.onkeydown = (ev) => {
+        if (ev.key === "Enter") this.applySize();
+        if (ev.key === "Escape") this.closePop();
+        ev.stopPropagation(); // keeps letters and Delete away from the chart's shortcuts
+      };
+    }
+    this.showSize();
+  }
+
+  sizeInputs() {
+    const v = (k) => this.pop.querySelector(`[data-sz="${k}"]`).value;
+    return { account: v("account"), risk: v("risk"), riskUnit: this.sizeUnit };
+  }
+
+  // The result for what's typed so far, under the inputs (empty until both numbers are good).
+  showSize() {
+    const out = this.pop?.querySelector(".dtb-sz-out");
+    if (!out) return;
+    const r = readSizing(this.sizeInputs());
+    const sz = r.sizing && drawingSizing({ ...this.item, ...r.sizing }, this.pane.cfg?.symbol, this.pane.shownCurrency?.());
+    if (!sz) return (out.innerHTML = "");
+    const row = (label, value) => `<span>${esc(label)}</span><b>${esc(value)}</b>`;
+    out.innerHTML = `<div class="dtb-sz-grid">` +
+      row(loc("Quantity"), fmtQty(sz.qty, sz.digits)) +
+      row(loc("Loss at stop"), fmtMoney(sz.atStop, sz.code)) +
+      row(loc("Profit at target"), fmtMoney(sz.atTarget, sz.code)) +
+      row(loc("Position value"), fmtMoney(sz.cost, sz.code)) +
+      `</div>` +
+      (sz.exceeds ? `<div class="dtb-warn">${esc(loc("The position costs more than the account."))}</div>` : "");
+  }
+
+  applySize() {
+    const d = this.item, pop = this.pop;
+    if (!d || !pop) return;
+    const r = readSizing(this.sizeInputs());
+    if (r.error) {
+      const el = pop.querySelector(`[data-sz="${r.error}"]`);
+      el.classList.add("bad");
+      el.focus();
+      pop.querySelector(".dtb-err").textContent = r.error === "account"
+        ? loc("Type the account size as a positive number, like 10000.")
+        : this.sizeUnit === "percent"
+          ? loc("Type the risk as a percentage above 0 and up to 100, like 1.")
+          : loc("Type the risk as a positive amount, no larger than the account.");
+      return;
+    }
+    if (r.off) return this.sizeOff();
+    Object.assign(d, r.sizing);
+    this.pane.app.rememberSizing(r.sizing, this.pane.shownCurrency?.());
+    this.closePop();
+    this.save();
+  }
+
+  sizeOff() {
+    const d = this.item;
+    delete d.account;
+    delete d.risk;
+    delete d.riskUnit;
+    this.pane.app.rememberSizing(null, this.pane.shownCurrency?.());
+    this.closePop();
+    this.save();
+  }
+
+  onSizeClick(e) {
+    const unit = e.target.closest("[data-unit]")?.dataset.unit;
+    if (unit) {
+      this.sizeUnit = unit;
+      for (const b of this.pop.querySelectorAll("[data-unit]")) {
+        b.classList.toggle("on", b.dataset.unit === unit);
+        b.setAttribute("aria-pressed", String(b.dataset.unit === unit));
+      }
+      this.pop.querySelector('[data-sz="risk"]').focus();
+      return this.showSize();
+    }
+    const act = e.target.closest("[data-szact]")?.dataset.szact;
+    if (act === "ok") return this.applySize();
+    if (act === "off") return this.sizeOff();
   }
 
   onLevelsClick(e) {

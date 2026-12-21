@@ -1,16 +1,24 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DrawingLayer, constrain45, snapToOHLC } from "../public/js/drawings.js";
-import { colorOf, DASHES, TOOL_BY_ID as toolbarTools, LEVEL_TOOLS } from "../public/js/drawings.js";
+import { colorOf, DASHES, TOOL_BY_ID as toolbarTools, LEVEL_TOOLS, POSITION_TOOLS, drawingSizing, cleanLevelColors, positionLabelYs } from "../public/js/drawings.js";
+import { cleanSizing, readSizing, moneyOf, fmtQty, fmtMoney } from "../public/js/position-size.js";
+import { chartSnapshot } from "../public/js/history.js";
 import { readFileSync } from "node:fs";
 
 // Browser-only api.js imports server-generated assets. Exercise the actual toolbar with just
 // its text/formatting dependencies supplied, without starting the app in these offline tests.
 const toolbarSource = readFileSync(new URL("../public/js/draw-toolbar.js", import.meta.url), "utf8");
 const DrawToolbar = Function("colorOf", "DASHES", "TOOL_BY_ID", "LEVEL_TOOLS", "loc", "locx", "esc",
+  "POSITION_TOOLS", "drawingSizing", "cleanSizing", "readSizing", "moneyOf", "fmtQty", "fmtMoney",
   toolbarSource.replace(/^import .*;$/gm, "").replace("export class DrawToolbar", "class DrawToolbar") + "; return DrawToolbar;")(
   colorOf, DASHES, toolbarTools, LEVEL_TOOLS, (s) => s, (s) => s, (s) => s,
+  POSITION_TOOLS, drawingSizing, cleanSizing, readSizing, moneyOf, fmtQty, fmtMoney,
 );
+// app.js's saveDrawings and getDrawings, loaded from the source with the names they import.
+const appSource = readFileSync(new URL("../public/js/app.js", import.meta.url), "utf8");
+const drawingMethods = appSource.slice(appSource.indexOf("  getDrawings(symbol) {"), appSource.indexOf("  // ---------- custom indicators"));
+const DrawingApp = Function("POSITION_TOOLS", "cleanSizing", "cleanLevelColors", `return class { ${drawingMethods} }`)(POSITION_TOOLS, cleanSizing, cleanLevelColors);
 
 function rectangleFixture() {
   const view = { width: 500, offset: 0, scale: 1 };
@@ -111,9 +119,7 @@ test("Rectangle toggles are independent, per drawing, accessible and save throug
 
 test("Rectangle flags survive the actual App save/get whitelist and JSON reload; old drawings default off", () => {
   // Load the real methods without booting the browser app and its network/UI side effects.
-  const source = readFileSync(new URL("../public/js/app.js", import.meta.url), "utf8");
-  const methods = source.slice(source.indexOf("  getDrawings(symbol) {"), source.indexOf("  // ---------- custom indicators"));
-  const app = new (Function(`return class { ${methods} }`)())();
+  const app = new DrawingApp();
   app.state = { drawings: {} }; app.panes = [];
   let saved;
   app.persist = () => { saved = JSON.stringify(app.state); };
@@ -212,6 +218,157 @@ test("position tools: a click anywhere on the target zone selects the drawing", 
   assert.equal(layer.hitTest(150, 190), long); // inside the stop box
   assert.equal(layer.hitTest(150, 330), null); // past the target (280) and its label
   assert.equal(layer.hitTest(260, 250), null); // right of the box
+});
+
+// A fake 2D context that records the text drawn and the colour of each label's background.
+function textFixture(pane = {}) {
+  const layer = new DrawingLayer({ timeToX: (t) => t, formatPrice: (v) => v.toFixed(2), ...pane });
+  layer.attached({ series: { priceToCoordinate: (p) => p }, requestUpdate() {} });
+  const texts = [];
+  const ctx = { setLineDash() {}, beginPath() {}, stroke() {}, fill() {}, moveTo() {}, lineTo() {}, fillRect() {}, arc() {},
+    measureText: (t) => ({ width: t.length * 6 }), fillText: (t) => texts.push(t) };
+  return { layer, texts, draw: (d) => { texts.length = 0; layer.drawOne(ctx, { width: 800, height: 600 }, d, false); return [...texts]; } };
+}
+
+test("position tools without sizing keep their labels", () => {
+  const { draw } = textFixture();
+  const long = { type: "long", points: [{ time: 100, price: 200 }, { time: 200, price: 180 }] };
+  assert.deepEqual(draw(long), ["Target 240.00 (20.00%)", "Stop 180.00 (10.00%)", "Entry 200.00  R:R 2.0"]);
+  // Half-filled or bad sizing (from an old or hand-edited file) is ignored.
+  assert.deepEqual(draw({ ...long, account: 0, risk: 1 }), draw(long));
+  assert.deepEqual(draw({ ...long, account: 1000, risk: "x" }), draw(long));
+});
+
+test("position tools with sizing show the quantity and the money at the stop and the target", () => {
+  const { draw } = textFixture({ cfg: { symbol: "US:AAPL" }, shownCurrency: () => "USD" });
+  const long = { type: "long", points: [{ time: 100, price: 200 }, { time: 200, price: 190 }], account: 10000, risk: 1, riskUnit: "percent" };
+  const [target, stop, entry] = draw(long);
+  assert.match(target, /^Target 220\.00 \(10\.00%\) {2}\+200\.00 USD$/);
+  assert.match(stop, /^Stop 190\.00 \(5\.00%\) {2}-100\.00 USD$/);
+  assert.equal(entry, "Entry 200.00  Qty 10  R:R 2.0");
+  // A short with a fixed amount; London pence turn into pounds.
+  const { draw: drawLse } = textFixture({ cfg: { symbol: "YAHOO:SHEL.L" }, shownCurrency: () => "GBX" });
+  const short = { type: "short", points: [{ time: 100, price: 2500 }, { time: 200, price: 2550 }], account: 20000, risk: 100, riskUnit: "amount" };
+  assert.deepEqual(drawLse(short).map((t) => t.replace(/\s+/g, " ")),
+    ["Target 2400.00 (4.00%) +200.00 GBP", "Stop 2550.00 (2.00%) -100.00 GBP", "Entry 2500.00 Qty 200 R:R 2.0"]);
+  // Crypto in fractions; a stop this close makes the position cost more than the account.
+  const { draw: drawBtc } = textFixture({ cfg: { symbol: "BINANCE:BTCUSDT" }, shownCurrency: () => "USDT" });
+  const btc = { type: "long", points: [{ time: 100, price: 90000 }, { time: 200, price: 89950 }], account: 1000, risk: 1, riskUnit: "percent" };
+  assert.equal(drawBtc(btc)[2], "Entry 90000.00  Qty 0.2 (exceeds account)  R:R 2.0");
+  assert.equal(drawingSizing(btc, "BINANCE:BTCUSDT", "USDT").exceeds, true);
+  assert.equal(drawingSizing({ type: "rect", points: btc.points, account: 1000, risk: 1 }, "US:AAPL", "USD"), null);
+  assert.equal(drawingSizing({ type: "long", points: [btc.points[0]], account: 1000, risk: 1 }, "US:AAPL", "USD"), null);
+});
+
+test("sized position labels stay apart, moving out of zones too short to hold them", () => {
+  // Roomy zones: each label inside the box by its line, as without sizing.
+  assert.deepEqual(positionLabelYs(400, 200, 500), { entry: 390, target: 210, stop: 490 }); // long
+  assert.deepEqual(positionLabelYs(400, 600, 300), { entry: 390, target: 590, stop: 310 }); // short
+  // A stop 3 px above a short's entry and a target 6 px below: the entry label goes below its line
+  // and both level labels move outside, past it.
+  assert.deepEqual(positionLabelYs(300, 306, 297), { entry: 310, target: 329, stop: 287 });
+  // No two labels (19 px tall) overlap, whatever the zone sizes.
+  for (let up = 0; up <= 120; up += 1) for (let down = 0; down <= 120; down += 1) for (const long of [true, false]) {
+    const [yt, ys] = long ? [300 - up, 300 + down] : [300 + down, 300 - up];
+    const ys3 = Object.values(positionLabelYs(300, yt, ys)).sort((a, b) => a - b);
+    assert.ok(ys3[1] - ys3[0] >= 19 && ys3[2] - ys3[1] >= 19, `${long ? "long" : "short"} up=${up} down=${down}: ${ys3}`);
+  }
+});
+
+test("sizing is saved on long and short drawings only, checked, and old drawings stay as they were", () => {
+  const app = new DrawingApp();
+  let saved;
+  app.state = { drawings: {} };
+  app.panes = [];
+  app.persist = () => { saved = JSON.stringify(app.state); };
+  const points = [{ time: 100, price: 200 }, { time: 200, price: 190 }];
+  app.saveDrawings("TEST", [
+    { id: "a", type: "long", points, account: 10000, risk: 1, riskUnit: "percent" },
+    { id: "b", type: "short", points, account: "5000", risk: "50", riskUnit: "amount" },
+    { id: "c", type: "long", points, account: -1, risk: 1, riskUnit: "percent" },
+    { id: "d", type: "long", points },
+    { id: "e", type: "rect", points, account: 10000, risk: 1, riskUnit: "percent" },
+  ]);
+  app.state = JSON.parse(saved);
+  const [a, b, c, d, e] = app.getDrawings("TEST");
+  assert.deepEqual([a.account, a.risk, a.riskUnit], [10000, 1, "percent"]);
+  assert.deepEqual([b.account, b.risk, b.riskUnit], [5000, 50, "amount"]);
+  for (const x of [c, d, e]) assert.ok(!("account" in x) && !("risk" in x) && !("riskUnit" in x), x.id);
+});
+
+test("the last sizing is remembered per currency, outside undo", () => {
+  const methods = appSource.slice(appSource.indexOf("  rememberedSizing(currency) {"), appSource.indexOf("  getDrawings(symbol) {"));
+  const app = new (Function("POSITION_TOOLS", "cleanSizing", "moneyOf", `return class { ${methods} }`)(POSITION_TOOLS, cleanSizing, moneyOf))();
+  app.state = { drawings: {} };
+  assert.deepEqual(app.newDrawingSizing("long", "USD"), {});
+  app.rememberSizing({ account: 10000, risk: 1, riskUnit: "percent" }, "USD");
+  app.rememberSizing({ account: 500000, risk: 2000, riskUnit: "amount" }, "INR");
+  app.rememberSizing({ account: 8000, risk: 1, riskUnit: "percent" }, "GBX"); // London: pounds
+  assert.deepEqual(app.newDrawingSizing("long", "USD"), { account: 10000, risk: 1, riskUnit: "percent" });
+  assert.deepEqual(app.newDrawingSizing("short", "INR"), { account: 500000, risk: 2000, riskUnit: "amount" });
+  assert.deepEqual(app.newDrawingSizing("long", "GBP"), { account: 8000, risk: 1, riskUnit: "percent" });
+  assert.deepEqual(app.newDrawingSizing("long", "JPY"), {});
+  assert.deepEqual(app.newDrawingSizing("rect", "USD"), {});
+  app.rememberSizing(null, "USD");
+  assert.deepEqual(app.newDrawingSizing("long", "USD"), {});
+  assert.equal(app.state.sizing.USD, null); // kept as null so the server's merge clears it
+  // Not part of the chart snapshot undo steps through.
+  assert.doesNotMatch(chartSnapshot(app.state), /sizing|500000/);
+  // A hand-edited or odd value is ignored.
+  app.state.sizing = [1, 2];
+  assert.equal(app.rememberedSizing("USD"), null);
+  app.rememberSizing({ account: 100, risk: 1 }, null);
+  assert.deepEqual(app.state.sizing, { none: { account: 100, risk: 1, riskUnit: "percent" } });
+});
+
+test("the position size menu saves only good numbers, remembers them, and turns off when cleared", () => {
+  const d = { id: "p", type: "long", points: [{ time: 100, price: 200 }, { time: 200, price: 190 }] };
+  let saves = 0;
+  const app = { state: {}, rememberSizing(s, cur) { this.state.sizing = { [cur]: cleanSizing(s) }; }, rememberedSizing: () => null };
+  const pane = { app, cfg: { symbol: "US:AAPL" }, shownCurrency: () => "USD" };
+  const inputs = { account: { value: "", classList: { add() {}, remove() {} }, focus() {} }, risk: { value: "1", classList: { add() {}, remove() {} }, focus() {} } };
+  const err = { textContent: "" }, out = { innerHTML: "" };
+  const toolbar = Object.assign(Object.create(DrawToolbar.prototype), { item: d, pane, bar: {}, save: () => saves++ });
+  const open = () => {
+    toolbar.pop = { querySelector: (q) => (q === ".dtb-err" ? err : q === ".dtb-sz-out" ? out : inputs[/data-sz="(\w+)"/.exec(q)?.[1]]) };
+    toolbar.closePop = () => { toolbar.pop = null; };
+  };
+  toolbar.render(d);
+  assert.match(toolbar.bar.innerHTML, /data-act="size" class=""/);
+  open();
+  assert.match(toolbar.sizeMenu(d), /data-unit="percent" class="on"[^>]*>%<.*data-unit="amount"[^>]*>USD</);
+  assert.doesNotMatch(toolbar.sizeMenu(d), /data-szact="off"/); // nothing to turn off yet
+  // Bad numbers: an error, nothing saved.
+  for (const [account, risk] of [["-5", "1"], ["abc", "1"], ["10000", "0"], ["10000", "150"]]) {
+    inputs.account.value = account; inputs.risk.value = risk;
+    toolbar.applySize();
+    assert.ok(err.textContent, `${account} / ${risk}`);
+    assert.equal(saves, 0);
+    assert.equal(d.account, undefined);
+  }
+  // Good numbers: the result shows as you type, then Apply saves and remembers them.
+  inputs.account.value = "10,000"; inputs.risk.value = "1";
+  toolbar.showSize();
+  assert.match(out.innerHTML, /Quantity<\/span><b>10<\/b>.*Loss at stop<\/span><b>100\.00 USD/);
+  toolbar.applySize();
+  assert.equal(saves, 1);
+  assert.deepEqual([d.account, d.risk, d.riskUnit], [10000, 1, "percent"]);
+  assert.deepEqual(app.state.sizing, { USD: { account: 10000, risk: 1, riskUnit: "percent" } });
+  toolbar.render(d);
+  assert.match(toolbar.bar.innerHTML, /data-act="size" class="on"/);
+  // A fixed amount larger than the account is refused.
+  open();
+  toolbar.sizeUnit = "amount";
+  inputs.risk.value = "20000";
+  toolbar.applySize();
+  assert.equal(saves, 1);
+  assert.match(err.textContent, /no larger than the account/);
+  // Clearing the account size turns sizing off, here and for new drawings.
+  inputs.account.value = "";
+  toolbar.applySize();
+  assert.equal(saves, 2);
+  assert.ok(!("account" in d) && !("risk" in d) && !("riskUnit" in d));
+  assert.deepEqual(app.state.sizing, { USD: null });
 });
 
 import { fibExtPrice, pitchforkLines, inTriangle, fmtSpan, TOOLS, TOOL_GROUPS, TOOL_BY_ID } from "../public/js/drawings.js";

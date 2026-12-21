@@ -1269,8 +1269,9 @@ export class ChartPane {
       return;
     }
     if (!d.temp) {
-      // A new drawing starts with the tool's default style, if one was set (draw-styles.js).
-      d.temp = { id: newUid(), type: tool, ...this.app.newDrawingStyle(tool), points: [pt] };
+      // A new drawing starts with the tool's default style, if one was set (draw-styles.js), and a
+      // long or short with the last position sizing entered in this chart's currency.
+      d.temp = { id: newUid(), type: tool, ...this.app.newDrawingStyle(tool), ...this.app.newDrawingSizing(tool, this.shownCurrency()), points: [pt] };
       if (def.points > 1) d.temp.points.push({ ...pt });
     } else {
       d.temp.points[d.temp.points.length - 1] = pt;

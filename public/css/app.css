@@ -1501,6 +1501,21 @@ input:focus, select:focus, textarea:focus, .search-in:focus, .st-select:focus, .
 .dtb-btns { display: flex; justify-content: flex-end; gap: 6px; margin-top: 8px; }
 .dtb .dtb-btns button { width: auto; height: 28px; padding: 0 12px; border: 1px solid var(--control); font-size: 12px; }
 .dtb .dtb-btns button.primary { background: var(--btn-primary-bg); border-color: var(--btn-primary-bg); color: var(--btn-primary-fg); }
+/* Position size menu (long and short position tools). */
+.dtb-pop[data-kind="size"] { width: 290px; }
+.dtb-size { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 6px 10px; padding: 0 2px; font-size: 12px; color: var(--muted); }
+.dtb-in { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.dtb-num { flex: 1; min-width: 0; height: 28px; box-sizing: border-box; padding: 0 8px; border: 1px solid var(--control); border-radius: 6px; background: transparent; color: var(--text); font-size: 12px; font-variant-numeric: tabular-nums; }
+.dtb-num:focus { outline: none; border-color: var(--accent); }
+.dtb-num.bad { border-color: var(--down); }
+.dtb-cur { flex: none; font-size: 11.5px; color: var(--muted); }
+.dtb-seg { display: flex; flex: none; border: 1px solid var(--control); border-radius: 6px; overflow: hidden; }
+.dtb .dtb-seg button { width: auto; min-width: 30px; height: 26px; padding: 0 8px; border-radius: 0; font-size: 12px; color: var(--muted); }
+.dtb .dtb-seg button.on { color: var(--text); }
+.dtb-sz-out:empty { display: none; }
+.dtb-sz-grid { display: grid; grid-template-columns: 1fr auto; gap: 3px 10px; margin: 8px 2px 0; padding-top: 8px; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted); }
+.dtb-sz-grid b { font-weight: 600; color: var(--text); text-align: right; font-variant-numeric: tabular-nums; }
+.dtb-warn { margin: 6px 2px 0; font-size: 11.5px; color: var(--gold); }
 
 /* ===== Left toolbar groups and their menus ===== */
 .dgrp { position: relative; }

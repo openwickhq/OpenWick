@@ -6,6 +6,7 @@ import { api, download, esc, fmtPrice, ticker, exchange, TAB_ID } from "./api.js
 import { ChartPane, CHART_TYPES, newUid } from "./chart.js";
 import { TOOLS, TOOL_BY_ID, TOOL_GROUPS, MAGNET_MODES, cleanLevelColors, POSITION_TOOLS, positionLevels, rrForTarget } from "./drawings.js";
 import { defaultFor } from "./draw-styles.js";
+import { cleanSizing, moneyOf } from "./position-size.js";
 import { favList, toggleFav, placeBar, favTfList } from "./fav-tools.js";
 import { pointFields, timeMode, timeToInput, priceToInput, inputToPrice, applyInputs } from "./point-edit.js";
 import { isIntraday } from "../lib/series.js";
@@ -560,13 +561,29 @@ class App {
   newDrawingStyle(tool) {
     return defaultFor(this.drawStyles(), tool);
   }
+  // Position sizing (position-size.js): new long and short drawings start with the account size and
+  // risk last entered on a chart in the same currency, kept in state.sizing as { [currency]: sizing }
+  // (amounts are in the chart's currency, so 10,000 entered on a USD chart isn't 10,000 on an INR one).
+  // state.sizing sits outside the chart snapshot (history.js), so remembering is never an undo step.
+  rememberedSizing(currency) {
+    const book = this.state.sizing;
+    return book && typeof book === "object" && !Array.isArray(book) ? cleanSizing(book[moneyOf(currency).code || "none"]) : null;
+  }
+  newDrawingSizing(tool, currency) {
+    return (POSITION_TOOLS.has(tool) && this.rememberedSizing(currency)) || {};
+  }
+  rememberSizing(sizing, currency) {
+    const book = this.state.sizing && typeof this.state.sizing === "object" && !Array.isArray(this.state.sizing) ? this.state.sizing : {};
+    // null rather than deleted when turned off: the server merges the saved state key by key.
+    this.state.sizing = { ...book, [moneyOf(currency).code || "none"]: cleanSizing(sizing) };
+  }
 
   getDrawings(symbol) {
     return structuredClone(this.state.drawings[symbol] || []);
   }
   saveDrawings(symbol, items) {
     this.state.drawings[symbol] = items.map(
-      ({ id, type, points, text, color, rr, width, dash, levels, levelColors, hidden, locked, extendLeft, extendRight }) => ({
+      ({ id, type, points, text, color, rr, width, dash, levels, levelColors, hidden, locked, extendLeft, extendRight, account, risk, riskUnit }) => ({
         id,
         type,
         points,
@@ -578,6 +595,7 @@ class App {
         ...(dash && dash !== "solid" ? { dash } : {}),
         ...(Array.isArray(levels) && levels.length ? { levels: [...levels] } : {}),
         ...(["fib", "fibext"].includes(type) && Object.keys(cleanLevelColors(levelColors)).length ? { levelColors: cleanLevelColors(levelColors) } : {}),
+        ...(POSITION_TOOLS.has(type) ? cleanSizing({ account, risk, riskUnit }) || {} : {}),
         ...(hidden ? { hidden: true } : {}),
         ...(locked ? { locked: true } : {}),
       }),
