@@ -7,11 +7,18 @@ release on GitHub.
 
 ### Added
 
-- **Position size on the long and short position tools.** Enter your account size and the risk per trade, as a percentage or a fixed amount, and the drawing shows how many shares or coins to trade and what you would lose at the stop and make at the target, in the chart's currency.
+- **Position size on the long and short position tools.** Enter your account size and the risk per trade, as a percentage or a fixed amount, and the drawing shows how many shares or coins to trade and what you would lose at the stop and make at the target, in the chart's currency, with the same quantity whichever currency the chart is shown in.
 
 ### Changed
 
 - **A movable target on the long and short position tools.** Drag the target's handle, above the entry on a long and below it on a short, to set the reward-to-risk ratio, which used to stay at 2. Double-clicking the drawing lets you type the target price, and clicking anywhere on the target zone now selects the drawing.
+- **Position tool labels stay apart on tight stops.** When the stop or target is very close to the entry, their labels move just outside the drawing instead of covering each other.
+- **Drawings are saved in the symbol's own currency.** Drawings made on a chart shown in another currency with an older version were saved at the converted prices, so they are now read as prices in the symbol's own currency and may need to be moved.
+
+### Fixed
+
+- **Drawings on a chart shown in another currency.** Drawings now convert with the candles, each point at its own bar's rate, so they stay on the candles they were drawn on in any currency.
+- **Alerts made on a chart shown in another currency.** Alerts from a drawing, a zone or the chart's menu now use prices in the symbol's own currency, which alerts are checked in, and the alert dialog and the alerts list say which currency that is.
 
 ## v0.6.1
 
