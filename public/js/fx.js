@@ -37,10 +37,14 @@ export function rateAt(series, t) {
   return series.closes[lo];
 }
 
+// Units of the `to` currency one unit of the `from` currency is worth at time t (from/to are the
+// USD rate series of each, null for USD). Candles, drawings and amounts all convert with this.
+export const crossRate = (from, to, t) => rateAt(to, t) / rateAt(from, t);
+
 // Bars priced in one currency, priced in another: from/to are the USD rate series of each.
 export function convertBars(bars, from, to) {
   return bars.map((b) => {
-    const k = rateAt(to, b.time) / rateAt(from, b.time);
+    const k = crossRate(from, to, b.time);
     return { ...b, open: b.open * k, high: b.high * k, low: b.low * k, close: b.close * k };
   });
 }

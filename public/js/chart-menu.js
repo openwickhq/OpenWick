@@ -145,7 +145,7 @@ async function run(pane, act, { item, price }) {
     // ----- on a drawing -----
     case "d-alert": return app.alertOnSelectedDrawing(pane);
     case "d-clone": return pane.cloneDrawing(item);
-    case "d-copy": app.drawingClipboard = structuredClone(item); return app.toast(loc("Drawing copied. Right-click a chart (or press Ctrl+V) to paste it."));
+    case "d-copy": app.drawingClipboard = pane.ownCopy(item); return app.toast(loc("Drawing copied. Right-click a chart (or press Ctrl+V) to paste it."));
     case "d-lock": item.locked = !item.locked; return save();
     case "d-hide": item.hidden = true; d.selected = null; return save();
     case "d-front": d.items = [...d.items.filter((x) => x !== item), item]; return save();

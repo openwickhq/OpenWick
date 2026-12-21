@@ -351,7 +351,7 @@ class App {
           const reload = reloadAll || ["symbol", "tf", "compare", "currency"].some((k) => !same(p.cfg[k], next[k]));
           const changed = !same(p.cfg, next);
           p.cfg = next;
-          p.drawings.setItems(this.getDrawings(next.symbol));
+          p.setDrawingItems(this.getDrawings(next.symbol));
           if (settingsChanged) p.applyTheme();
           if (reload) p.load({ keepView: true });
           else if (changed && !settingsChanged) p.render(false);
@@ -581,8 +581,13 @@ class App {
   getDrawings(symbol) {
     return structuredClone(this.state.drawings[symbol] || []);
   }
+  // `items` is usually a chart's own list (its drawing layer's items), in the currency that chart
+  // shows; that chart turns them back into the symbol's own currency for saving (drawing-fx.js).
+  // Every other chart on the symbol then reloads them in its own shown currency.
   saveDrawings(symbol, items) {
-    this.state.drawings[symbol] = items.map(
+    const from = this.panes.find((p) => p.drawings.items === items);
+    const own = from ? from.ownDrawings(items) : items;
+    this.state.drawings[symbol] = own.map(
       ({ id, type, points, text, color, rr, width, dash, levels, levelColors, hidden, locked, extendLeft, extendRight, account, risk, riskUnit }) => ({
         id,
         type,
@@ -602,7 +607,7 @@ class App {
     );
     for (const p of this.panes)
       if (p.cfg.symbol === symbol && p.drawings.items !== items)
-        p.drawings.setItems(this.getDrawings(symbol));
+        p.setDrawingItems(this.getDrawings(symbol));
     this.persist();
   }
 
@@ -1040,7 +1045,7 @@ class App {
     const intraday = isIntraday(pane.cfg.tf);
     const mode = timeMode(intraday, !!this.settings.utc);
     const seconds = intraday && pane.step < 60;
-    const ref = pane.bars?.at(-1)?.close ?? d.points[0].price;
+    const ref = pane.shown?.at(-1)?.close ?? d.points[0].price; // prices as shown on the chart
     const hasTime = fields.some((f) => f.time), hasPrice = fields.some((f) => f.price);
     const timeHead = mode === "date" ? loc("Date") : mode === "utc" ? loc("Date and time (UTC)") : loc("Date and time");
     const tType = mode === "date" ? "date" : "datetime-local";
@@ -1906,7 +1911,7 @@ class App {
         }
         if (e.code === "KeyC" && sel && !String(getSelection?.() || "")) {
           e.preventDefault();
-          this.drawingClipboard = structuredClone(sel);
+          this.drawingClipboard = this.active.ownCopy(sel);
           return this.toast(loc("{name} copied. Ctrl+V pastes it on any chart.", { name: esc(loc(TOOL_BY_ID[sel.type]?.label || "Drawing")) }));
         }
         if (e.code === "KeyV" && this.drawingClipboard) {

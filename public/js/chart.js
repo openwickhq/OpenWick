@@ -17,6 +17,7 @@ import { DrawToolbar } from "./draw-toolbar.js";
 import { alpha } from "./theme.js";
 import { currencyOf } from "./currency.js";
 import { CURRENCIES, fiatOf, canConvert, convertBars } from "./fx.js";
+import { drawingsToShown, drawingsToOwn, rateTime } from "./drawing-fx.js";
 import { VolumeProfile, SessionVolumeProfile } from "./volume-profile.js";
 import { SessionLayer } from "./sessions.js";
 import { StdDevChannel } from "./std-channel.js";
@@ -517,13 +518,16 @@ export class ChartPane {
       this.mtf = {};
       this.replay = null;
       this.el.querySelector(".replay-bar")?.remove();
-      this.drawings.setItems(this.app.getDrawings(r.symbol));
+      // Shown unconverted until this symbol's exchange rates are in (loadFx), then converted.
+      this.fx = null;
+      this.setDrawingItems(this.app.getDrawings(r.symbol));
       this.showMsg(
         this.bars.length ? "" : loc("No data for this symbol and timeframe."),
       );
       await this.loadCompare();
       await this.loadFx();
       if (token !== this.loadToken) return;
+      this.syncDrawingCurrency();
       this.render(!keepView);
       this.loadedChart = { symbol: r.symbol, tf };
       this.chartEl.style.visibility = "";
@@ -1614,10 +1618,42 @@ export class ChartPane {
     if (!code || code === native) delete this.cfg.currency;
     else this.cfg.currency = code;
     await this.loadFx();
+    this.syncDrawingCurrency();
     this.render(false);
     this.chart.priceScale("right").applyOptions({ autoScale: true });
     this.app.persist();
   }
+  // ---------- drawings in the shown currency (drawing-fx.js) ----------
+  // Drawings are saved in the symbol's own currency. The layer's items are in the currency on
+  // screen, converted with `drawFx` (the rates they were converted with, null for none), which
+  // syncDrawingCurrency brings up to date after a switch.
+  setDrawingItems(own) {
+    this.drawFx = this.fx || null;
+    this.drawings.setItems(drawingsToShown(own, this.drawFx));
+  }
+  // The layer's items (or some of them) in the symbol's own currency, for saving. The shown points
+  // remember the prices saved for them, so the next save starts from exactly those.
+  ownDrawings(items = this.drawings.items) {
+    const own = drawingsToOwn(items, this.drawFx);
+    if (this.drawFx)
+      items.forEach((d, i) => d.points?.forEach((pt, j) => {
+        if (Number.isFinite(pt.price)) pt._own = [rateTime(d, j), pt.price, own[i].points[j].price];
+      }));
+    return own;
+  }
+  // One drawing in the symbol's own currency, without touching the shown one (alerts, copying).
+  ownCopy(d) {
+    return drawingsToOwn([structuredClone(d)], this.drawFx)[0];
+  }
+  syncDrawingCurrency() {
+    if ((this.drawFx || null) === (this.fx || null)) return;
+    const shown = drawingsToShown(drawingsToOwn(this.drawings.items, this.drawFx), this.fx);
+    this.drawings.items.forEach((d, i) => (d.points = shown[i].points)); // same objects: selection stays
+    this.drawings.temp = null;
+    this.drawFx = this.fx || null;
+    this.drawings.update();
+  }
+
   openCurrencyMenu(anchor) {
     document.querySelector(".cur-menu")?.remove();
     const native = currencyOf(this.cfg.symbol);
@@ -1803,11 +1839,12 @@ export class ChartPane {
   pasteDrawing() {
     const src = this.app.drawingClipboard;
     if (!src) return false;
-    const copy = structuredClone(src);
+    // The clipboard holds the drawing in its symbol's own currency (ownCopy).
+    const copy = drawingsToShown([structuredClone(src)], this.drawFx)[0];
     copy.id = newUid();
     delete copy.locked;
     delete copy.hidden;
-    if (this.drawings.items.some((x) => x.id === src.id)) copy.points = src.points.map((pt) => this.shiftPoint(pt, 24, 24));
+    if (this.drawings.items.some((x) => x.id === src.id)) copy.points = copy.points.map((pt) => this.shiftPoint(pt, 24, 24));
     this.drawings.items.push(copy);
     this.saveDrawingsNow(copy);
     return true;

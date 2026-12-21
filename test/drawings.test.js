@@ -129,7 +129,7 @@ test("Rectangle flags survive the actual App save/get whitelist and JSON reload;
   drawings.push({ type: "rect", points: drawings[0].points });
   drawings.push({ type: "ellipse", extendLeft: true, extendRight: true, points: drawings[0].points });
   let synced;
-  app.panes = [{ cfg: { symbol: "TEST" }, drawings: { items: [], setItems: (items) => { synced = items; } } }];
+  app.panes = [{ cfg: { symbol: "TEST" }, drawings: { items: [], setItems: (items) => { synced = items; } }, setDrawingItems: (items) => { synced = items; } }];
   app.saveDrawings("TEST", drawings);
   app.state = JSON.parse(saved);
   const loaded = app.getDrawings("TEST");

@@ -33,7 +33,7 @@ const harness = () => {
     loadedChart: { symbol: "YAHOO:OLD.NS", tf: "1D" },
     bars: aBars, shown: aBars, indResults: {},
     chartEl: { style: {} }, legendEl: { style: {} },
-    el: { querySelector: () => null }, drawings: { setItems() {} },
+    el: { querySelector: () => null }, drawings: { setItems() {} }, setDrawingItems() {}, syncDrawingCurrency() {},
     stopLive() {}, startLive() {}, refreshQuoteBadge() {}, clearMeasure() {}, showMsg() {},
     extOn() { return false; }, loadCompare() {}, loadFx() {}, loadJournalMarkers() {},
     render() { this.shown = this.bars; },
