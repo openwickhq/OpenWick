@@ -160,8 +160,11 @@ async function run(pane, act, { item, price }) {
       } catch {
         return app.toast(loc("The clipboard isn't available here."), "err");
       }
-    case "alert-price":
-      return app.panels.openAlertDialog({ rules: [{ left: { kind: "price", field: "close" }, op: "crosses", right: { kind: "value", v: +price.toPrecision(10) } }] });
+    case "alert-price": {
+      // The price under the mouse is as shown; alerts are in the symbol's own currency.
+      const v = pane.ownPriceNow(price);
+      return app.panels.openAlertDialog({ rules: [{ left: { kind: "price", field: "close" }, op: "crosses", right: { kind: "value", v: +v.toPrecision(10) } }] });
+    }
     case "hline-price": return pane.addHLine(price);
     case "paste": return pane.pasteDrawing();
     case "indicators": return app.openIndicatorPicker();

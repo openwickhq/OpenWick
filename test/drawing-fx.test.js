@@ -82,7 +82,7 @@ const Pane = Function("drawingsToShown", "drawingsToOwn", "ownPrice", "rateTime"
 const appSrc = readFileSync(new URL("../public/js/app.js", import.meta.url), "utf8");
 const slice = (from, to) => appSrc.slice(appSrc.indexOf(from), appSrc.indexOf(to));
 const App = Function("POSITION_TOOLS", "cleanSizing", "cleanLevelColors", "moneyOf", "currencyOf", "ticker", "loc", "api", "ask",
-  `return class { ${slice("  getDrawings(symbol) {", "  // ---------- custom indicators")} }`);
+  `return class { ${slice("  getDrawings(symbol) {", "  // ---------- custom indicators")} ${slice("  alertCurrencyNote(", "  // ---------- replay across charts")} }`);
 
 function setup() {
   const posts = [];
@@ -144,4 +144,22 @@ test("switching currency redraws the drawings in place, and a clone or paste lan
   inr.syncDrawingCurrency();
   assert.equal(item.points[0].price, 1600);
   assert.equal(app.state.drawings["YAHOO:RELIANCE.NS"], undefined); // switching saves nothing
+});
+
+test("alerts made on a converted chart hold prices in the symbol's own currency", async () => {
+  const { app, posts, panes: [, usd] } = setup();
+  usd.setDrawingItems([
+    { id: "h", type: "hline", points: [{ time: 150, price: 1600 }] },
+    { id: "t", type: "trend", points: [{ time: 150, price: 1600 }, { time: 250, price: 1800 }] },
+    { id: "r", type: "rect", points: [{ time: 150, price: 1600 }, { time: 250, price: 1710 }] },
+  ]);
+  const [h, t, r] = usd.drawings.items;
+  assert.deepEqual(app.lineOperandFor(h, usd), { kind: "value", v: 1600 });
+  assert.deepEqual(app.lineOperandFor(t, usd).line, { t1: 150, p1: 1600, t2: 250, p2: 1800, extend: "none" });
+  await app.alertOnRectangle(usd, r);
+  assert.deepEqual(posts.at(-1).right, { low: 1600, high: 1710 });
+  // The right-click "alert at this price": 20 USD at the last bar's rate (90) is 1,800 INR.
+  assert.equal(usd.ownPriceNow(20), 1800);
+  assert.match(app.alertCurrencyNote(usd), /in INR, the currency RELIANCE.NS is priced in\. The chart shows USD/);
+  assert.equal(app.alertCurrencyNote(app.panes[0]), "");
 });

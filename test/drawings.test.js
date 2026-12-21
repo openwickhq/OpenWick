@@ -530,7 +530,7 @@ test("the magnet: off leaves the point, weak snaps only when close on screen, st
 
 test("Rectangle bell saves a fixed price snapshot on its own pane, not on cancel or replay", async () => {
   const source = readFileSync(new URL("../public/js/app.js", import.meta.url), "utf8");
-  const methods = source.slice(source.indexOf("  async alertOnRectangle("), source.indexOf("  // ---------- replay across charts"));
+  const methods = source.slice(source.indexOf("  alertCurrencyNote("), source.indexOf("  // ---------- replay across charts"));
   const posts = [], dialogs = [];
   let confirm = true;
   const App = Function("ask", "api", "loc", `return class { ${methods} }`)(

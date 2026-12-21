@@ -7,6 +7,7 @@ import { ChartPane, CHART_TYPES, newUid } from "./chart.js";
 import { TOOLS, TOOL_BY_ID, TOOL_GROUPS, MAGNET_MODES, cleanLevelColors, POSITION_TOOLS, positionLevels, rrForTarget } from "./drawings.js";
 import { defaultFor } from "./draw-styles.js";
 import { cleanSizing, moneyOf } from "./position-size.js";
+import { currencyOf } from "./currency.js";
 import { favList, toggleFav, placeBar, favTfList } from "./fav-tools.js";
 import { pointFields, timeMode, timeToInput, priceToInput, inputToPrice, applyInputs } from "./point-edit.js";
 import { isIntraday } from "../lib/series.js";
@@ -2022,9 +2023,17 @@ class App {
     card.classList.add("sc-card");
   }
 
+  // Alerts are checked on the server in the symbol's own currency, so a chart shown in another
+  // currency says so in its alert dialogs (empty when it shows its own).
+  alertCurrencyNote(pane = this.active) {
+    if (!pane?.fx) return "";
+    return loc("Alert prices are in {own}, the currency {symbol} is priced in. The chart shows {shown}.", { own: currencyOf(pane.cfg.symbol), symbol: ticker(pane.cfg.symbol), shown: pane.fx.code });
+  }
+
   // A drawn line as an alert condition: trend lines and rays are checked at the line's price on
-  // each bar, on the server, so they fire with this tab closed.
-  lineOperandFor(d) {
+  // each bar, on the server, so they fire with this tab closed. Prices in the symbol's own currency.
+  lineOperandFor(d, pane = this.active) {
+    if (pane?.ownCopy && d?.points?.length) d = pane.ownCopy(d);
     const [a, b] = d.points;
     const line = (extend, label) => ({ kind: "line", label, line: { t1: a.time, p1: a.price, t2: b.time, p2: b.price, extend } });
     switch (d.type) {
@@ -2042,14 +2051,16 @@ class App {
 
   async alertOnRectangle(pane, d) {
     if (pane.replay) return this.toast(loc("Exit replay before creating a zone alert."));
-    const x = d.points?.[0]?.price, y = d.points?.[1]?.price;
+    const own = pane.ownCopy && d?.points?.length ? pane.ownCopy(d) : d;
+    const x = own.points?.[0]?.price, y = own.points?.[1]?.price;
     if (!Number.isFinite(x) || !Number.isFinite(y) || x === y)
       return this.toast(loc("Draw a rectangle with two different prices."), "err");
     const { symbol, tf } = pane.cfg;
     const ext = pane.extOn();
     const right = { low: Math.min(x, y), high: Math.max(x, y) };
     const title = `${symbol} · ${tf} · ${loc("Close enters fixed zone {low}–{high}", right)}`;
-    const note = loc("Alert when one bar closes outside and the next closes inside. Only the prices are saved. Moving or deleting the rectangle won’t change the alert.");
+    const cur = this.alertCurrencyNote(pane);
+    const note = loc("Alert when one bar closes outside and the next closes inside. Only the prices are saved. Moving or deleting the rectangle won’t change the alert.") + (cur ? ` ${cur}` : "");
     if (!(await ask(note, { title, ok: loc("Create alert") })) || pane.replay) return;
     try {
       await api.post("/api/alerts", { symbol, tf, ext, left: "close", op: "entersZone", right, trigger: "oncePerBarClose" });
@@ -2064,7 +2075,7 @@ class App {
     const d = pane?.drawings.selected;
     if (!d) return this.toast(loc("Select a line or rectangle first."));
     if (d.type === "rect") return this.alertOnRectangle(pane, d);
-    const right = this.lineOperandFor(d);
+    const right = this.lineOperandFor(d, pane);
     if (!right) return this.toast(loc("Select a line or rectangle first."));
     this.panels.openAlertDialog({ rules: [{ left: { kind: "price", field: "close" }, op: "crosses", right }] });
   }

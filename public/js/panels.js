@@ -684,9 +684,11 @@ export function initPanels(app) {
 
   function describeAlert(a) {
     if (a.message) return a.message;
-    if (a.op === "entersZone") return loc("Close enters fixed zone {low}–{high}", a.right);
+    // Alert prices are in the symbol's own currency; say which (one symbol only: a watchlist mixes).
+    const code = (!a.watchlist && currencyOf(a.symbol)) || "";
+    if (a.op === "entersZone") return loc("Close enters fixed zone {low}–{high}", { low: fmtPrice(a.right?.low), high: `${fmtPrice(a.right?.high)}${code ? ` ${code}` : ""}` });
     const name = (x) => {
-      if (typeof x === "number") return fmtPrice(x);
+      if (typeof x === "number") return code ? `${fmtPrice(x)} ${code}` : fmtPrice(x);
       if (PRICE.includes(x)) return x === "close" ? loc("Price") : x;
       const [k, out] = String(x).split(".");
       const s = a.indicators?.[k];
@@ -701,7 +703,11 @@ export function initPanels(app) {
   }
   function openAlertDialog(preset = {}) {
     const p = app.active;
-    const price = p?.shown.at(-1)?.close ?? 0;
+    // Alerts are checked in the symbol's own currency: on a converted chart, start from the last
+    // close in that currency (the replay bar in replay), not the converted one on screen.
+    const own = p?.fx && (p.replay ? p.bars[p.replay.index] : p.bars.at(-1));
+    const price = (own ? own.close : p?.shown.at(-1)?.close) ?? 0;
+    const curNote = app.alertCurrencyNote(p);
     const rules = preset.rules || [preset.rule || {
       left: { kind: "price", field: "close" },
       op: "crossesAbove",
@@ -710,7 +716,7 @@ export function initPanels(app) {
     const card = app.modal(
       loc("Create alert"),
       `<div class="form-grid"><label class="field">${loc("Symbol")}<input id="aSym" value="${esc(preset.symbol || p?.cfg.symbol || "")}"></label><label class="field">${loc("Check")}<select id="aScope"><option value="">${loc("Just this symbol")}</option>${Object.keys(app.state.watchlists || {}).map((n) => `<option value="${esc(n)}">${loc("Every symbol on {list}", { list: esc(n) })}</option>`).join("")}</select></label><label class="field">${loc("Timeframe")}<input id="aTf" value="${esc(p?.cfg.tf || "1h")}"></label></div>
-      <h4>${loc("Conditions")}</h4><div class="rules" id="aRule">${rules.map(ruleHtml).join("")}</div>
+      <h4>${loc("Conditions")}</h4>${curNote ? `<p class="hint-text">${esc(curNote)}</p>` : ""}<div class="rules" id="aRule">${rules.map(ruleHtml).join("")}</div>
       <div class="row-flex"><button class="btn small" id="aAdd">${loc("+ Condition")}</button><label class="field" style="flex-direction:row;align-items:center;gap:6px">${loc("Fire when")}<select id="aMatch"><option value="all">${loc("all are true")}</option><option value="any">${loc("any is true")}</option></select></label><span class="hint-text">${loc("Up to 5.")}</span></div>
       <div class="form-grid"><label class="field">${loc("Trigger")}<select id="aTrig"><option value="once">${loc("Only once")}</option><option value="oncePerBar">${loc("Once per bar")}</option><option value="oncePerBarClose">${loc("Once per bar close")}</option></select></label><label class="field">${loc("Message (optional)")}<input id="aMsg" placeholder="${loc("BTC broke out")}"></label></div>
       <label class="hint-text"><input type="checkbox" id="aSkipStale"> ${loc("Skip stale quotes")}</label>

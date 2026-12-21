@@ -1,6 +1,7 @@
 // Simplified Chinese interface text: the English line (as in the code) and its translation.
 // public/js/i18n.js explains the scheme; test/i18n.test.js checks this file against the code.
 export default {
+  "Alert prices are in {own}, the currency {symbol} is priced in. The chart shows {shown}.": "提醒价格以 {own} 计，这是 {symbol} 的计价货币。图表显示为 {shown}。",
   "Position size": "仓位大小",
   "Account size": "账户资金",
   "Risk per trade": "每笔风险",

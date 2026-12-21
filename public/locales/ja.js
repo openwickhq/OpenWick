@@ -1,6 +1,7 @@
 // Japanese interface text: the English line (as in the code) and its translation.
 // public/js/i18n.js explains the scheme; test/i18n.test.js checks this file against the code.
 export default {
+  "Alert prices are in {own}, the currency {symbol} is priced in. The chart shows {shown}.": "アラートの価格は {symbol} の値付け通貨である {own} です。チャートは {shown} で表示しています。",
   "Position size": "ポジションサイズ",
   "Account size": "口座資金",
   "Risk per trade": "1回の取引のリスク",

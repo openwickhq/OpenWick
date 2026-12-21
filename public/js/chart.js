@@ -17,7 +17,7 @@ import { DrawToolbar } from "./draw-toolbar.js";
 import { alpha } from "./theme.js";
 import { currencyOf } from "./currency.js";
 import { CURRENCIES, fiatOf, canConvert, convertBars } from "./fx.js";
-import { drawingsToShown, drawingsToOwn, rateTime } from "./drawing-fx.js";
+import { drawingsToShown, drawingsToOwn, ownPrice, rateTime } from "./drawing-fx.js";
 import { VolumeProfile, SessionVolumeProfile } from "./volume-profile.js";
 import { SessionLayer } from "./sessions.js";
 import { StdDevChannel } from "./std-channel.js";
@@ -1644,6 +1644,10 @@ export class ChartPane {
   // One drawing in the symbol's own currency, without touching the shown one (alerts, copying).
   ownCopy(d) {
     return drawingsToOwn([structuredClone(d)], this.drawFx)[0];
+  }
+  // A price on screen at the latest bar, in the symbol's own currency (right-click alerts).
+  ownPriceNow(price) {
+    return ownPrice(price, this.timeOfLogical(this.times.length - 1), this.drawFx);
   }
   syncDrawingCurrency() {
     if ((this.drawFx || null) === (this.fx || null)) return;

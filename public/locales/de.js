@@ -1,6 +1,7 @@
 // German interface text: the English line (as in the code) and its translation.
 // public/js/i18n.js explains the scheme; test/i18n.test.js checks this file against the code.
 export default {
+  "Alert prices are in {own}, the currency {symbol} is priced in. The chart shows {shown}.": "Die Preise des Alarms sind in {own}, der Währung, in der {symbol} notiert. Der Chart zeigt {shown}.",
   "Position size": "Positionsgröße",
   "Account size": "Kontogröße",
   "Risk per trade": "Risiko pro Trade",
