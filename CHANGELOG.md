@@ -5,6 +5,10 @@ release on GitHub.
 
 ## Unreleased
 
+### Added
+
+- **Position size on the long and short position tools.** Enter your account size and the risk per trade, as a percentage or a fixed amount, and the drawing shows how many shares or coins to trade and what you would lose at the stop and make at the target, in the chart's currency.
+
 ### Changed
 
 - **A movable target on the long and short position tools.** Drag the target's handle, above the entry on a long and below it on a short, to set the reward-to-risk ratio, which used to stay at 2. Double-clicking the drawing lets you type the target price, and clicking anywhere on the target zone now selects the drawing.
