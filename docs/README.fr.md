@@ -16,7 +16,8 @@
 
 <p align="center">
   <a href="https://openwick.netlify.app/download"><b>Télécharger</b></a> ·
-  <a href="https://openwick.netlify.app">Site web</a>
+  <a href="https://openwick.netlify.app">Site web</a> ·
+  <a href="../CHANGELOG.md">Nouveautés</a>
 </p>
 
 <p align="center">

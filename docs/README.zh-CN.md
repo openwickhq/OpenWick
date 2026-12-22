@@ -16,7 +16,8 @@
 
 <p align="center">
   <a href="https://openwick.netlify.app/download"><b>下载</b></a> ·
-  <a href="https://openwick.netlify.app">网站</a>
+  <a href="https://openwick.netlify.app">网站</a> ·
+  <a href="../CHANGELOG.md">更新内容</a>
 </p>
 
 <p align="center">
