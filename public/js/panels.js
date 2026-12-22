@@ -524,7 +524,9 @@ export function initPanels(app) {
     if (!box || !p) return;
     const s = p.cfg.symbol;
     const q = quotes[s] || {};
-    const bars = p.shown?.length ? p.shown : p.bars;
+    // The symbol's own bars, like its price and the watchlist: not the chart's shown ones, which can
+    // be in another currency or built bars (Heikin Ashi, Renko…). Cut at the replay bar in replay.
+    const bars = (p.replay ? p.bars?.slice(0, p.replay.index + 1) : p.bars) || [];
     const last = bars.at(-1);
     const price = app.prices[s] ?? q.price ?? last?.close;
     const pct = q.changePct;

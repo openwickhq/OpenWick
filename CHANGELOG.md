@@ -19,6 +19,7 @@ release on GitHub.
 
 - **Drawings on a chart shown in another currency.** Drawings now convert with the candles, each point at its own bar's rate, so they stay on the candles they were drawn on in any currency.
 - **Alerts made on a chart shown in another currency.** Alerts from a drawing, a zone or the chart's menu now use prices in the symbol's own currency, which alerts are checked in, and the alert dialog and the alerts list say which currency that is.
+- **The symbol details under the watchlist on a chart shown in another currency.** The open, previous close and day's range were partly converted while the price was not. They are now all in the symbol's own currency, like the price and the watchlist, and they no longer read Heikin Ashi or Renko bars as prices.
 
 ## v0.6.1
 
