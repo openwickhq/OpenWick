@@ -3,6 +3,8 @@
 export default {
   "Alert prices are in {own}, the currency {symbol} is priced in. The chart shows {shown}.": "アラートの価格は {symbol} の値付け通貨である {own} です。チャートは {shown} で表示しています。",
   "Position size": "ポジションサイズ",
+  "Paper trade this plan": "このプランでペーパートレード",
+  "Order ticket filled from the drawing. Check it, then press {button}.": "描画から注文を入力しました。確認してから{button}を押してください。",
   "Account size": "口座資金",
   "Risk per trade": "1回の取引のリスク",
   "Percentage of the account": "口座に対する割合",

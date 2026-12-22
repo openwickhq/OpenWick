@@ -2,8 +2,8 @@
 // Fibonacci levels, position size (long and short), style templates (draw-styles.js), edit text (notes), alert
 // (lines and rectangles), lock, clone and delete. One per chart; it follows the drawing
 // as the chart scrolls and hides while a drawing is being made or dragged.
-import { colorOf, DASHES, TOOL_BY_ID, levelColorOf, cleanLevelColors, POSITION_TOOLS, drawingSizing } from "./drawings.js";
-import { cleanSizing, readSizing, moneyOf, fmtQty, fmtMoney } from "./position-size.js";
+import { colorOf, DASHES, TOOL_BY_ID, levelColorOf, cleanLevelColors, POSITION_TOOLS, drawingSizing, positionLevels } from "./drawings.js";
+import { cleanSizing, readSizing, moneyOf, fmtQty, fmtMoney, paperTicket } from "./position-size.js";
 import { LEVEL_TOOLS, levelsOf, levelsText, parseLevels, styleOf, applyStyle, resetStyle, sameStyle, templatesFor, saveTemplate, deleteTemplate, defaultFor, setDefault } from "./draw-styles.js";
 import { askText } from "./dialog.js";
 import { esc } from "./api.js";
@@ -35,6 +35,7 @@ const ICONS = {
   check: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
   extendLeft: svg('<path d="M21 6H3m0 12h18M7 2L3 6l4 4M7 14l-4 4 4 4"/>'),
   extendRight: svg('<path d="M3 6h18M3 18h18M17 2l4 4-4 4M17 14l4 4-4 4"/>'),
+  paper: svg('<rect x="3.5" y="6" width="17" height="13" rx="2"/><path d="M3.5 10h17M15 14.5h2.5M7 3.5h10"/>'),
   size: svg('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8.5 11.5h0M12 11.5h0M15.5 11.5h0M8.5 15h0M12 15h0M15.5 15h0M8.5 18h0M12 18h0M15.5 18h0"/>'),
 };
 const lineIcon = (w, dash) =>
@@ -96,7 +97,7 @@ export class DrawToolbar {
       btn("color", `<span class="dtb-swatch" style="background:${colorOf(d)}"></span>`, loc("Colour")) +
       (stroke ? btn("width", lineIcon(d.width || 1.5, "solid"), loc("Line thickness")) + btn("dash", lineIcon(2, d.dash || "solid"), loc("Line style")) : "") +
       (LEVEL_TOOLS.has(d.type) ? btn("levels", ICONS.levels, loc("Fibonacci levels")) : "") +
-      (POSITION_TOOLS.has(d.type) ? btn("size", ICONS.size, loc("Position size"), cleanSizing(d) ? "on" : "") : "") +
+      (POSITION_TOOLS.has(d.type) ? btn("size", ICONS.size, loc("Position size"), cleanSizing(d) ? "on" : "") + btn("paper", ICONS.paper, loc("Paper trade this plan")) : "") +
       (d.type === "rect" ? [["extendLeft", loc("Extend left")], ["extendRight", loc("Extend right")]].map(([key, label]) =>
         `<button data-act="${key}" class="${d[key] === true ? "on" : ""}" title="${esc(label)}" aria-label="${esc(label)}" aria-pressed="${d[key] === true}">${ICONS[key]}</button>`).join("") : "") +
       btn("style", ICONS.style, loc("Style templates")) +
@@ -147,6 +148,7 @@ export class DrawToolbar {
       }
     }
     if (act === "alert") return p.app.alertOnSelectedDrawing(p);
+    if (act === "paper" && POSITION_TOOLS.has(d.type)) return this.paperTrade(d);
     if (act === "lock") {
       d.locked = !d.locked;
       this.save();
@@ -161,6 +163,21 @@ export class DrawToolbar {
       this.save();
     }
     if (act === "delete") p.deleteSelectedDrawing();
+  }
+
+  // Fill the paper order ticket from a long or short plan. Paper trading is in the symbol's own
+  // currency, so the plan's prices are taken from its own-currency copy; the sized quantity is the same
+  // in any currency. "Now" is the replayed bar in replay, else the latest price.
+  paperTrade(d) {
+    const p = this.pane;
+    if (p.app.active !== p) p.app.setActive(p);
+    const own = p.ownCopy ? p.ownCopy(d) : d;
+    const { dir, entry, stop, target } = positionLevels(own);
+    const sz = drawingSizing(d, p.cfg?.symbol, p.shownCurrency?.(), p.moneyRate ? (c, t) => p.moneyRate(c, t) : null);
+    const current = p.replay ? p.bars?.[p.replay.index]?.close : p.app.prices?.[p.cfg.symbol] ?? p.bars?.at(-1)?.close;
+    const t = paperTicket({ dir, entry, stop, target, current, qty: sz?.qty });
+    if (!t) return;
+    p.app.panels?.fillPaperTicket(t);
   }
 
   togglePop(kind, anchor) {

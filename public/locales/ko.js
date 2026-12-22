@@ -3,6 +3,8 @@
 export default {
   "Alert prices are in {own}, the currency {symbol} is priced in. The chart shows {shown}.": "알림 가격은 {symbol}의 거래 통화인 {own} 기준입니다. 차트는 {shown}(으)로 표시됩니다.",
   "Position size": "포지션 크기",
+  "Paper trade this plan": "이 계획으로 모의 거래",
+  "Order ticket filled from the drawing. Check it, then press {button}.": "그림에서 주문 티켓을 채웠습니다. 확인한 후 {button}을(를) 누르세요.",
   "Account size": "계좌 금액",
   "Risk per trade": "거래당 위험",
   "Percentage of the account": "계좌 대비 비율",

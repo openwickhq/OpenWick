@@ -3,6 +3,8 @@
 export default {
   "Alert prices are in {own}, the currency {symbol} is priced in. The chart shows {shown}.": "警示價格以 {own} 計，這是 {symbol} 的計價貨幣。圖表顯示為 {shown}。",
   "Position size": "部位大小",
+  "Paper trade this plan": "模擬交易此計畫",
+  "Order ticket filled from the drawing. Check it, then press {button}.": "已根據繪圖填寫下單資訊。請檢查後按{button}。",
   "Account size": "賬戶資金",
   "Risk per trade": "每筆風險",
   "Percentage of the account": "佔賬戶的百分比",

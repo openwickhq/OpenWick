@@ -3,6 +3,8 @@
 export default {
   "Alert prices are in {own}, the currency {symbol} is priced in. The chart shows {shown}.": "Die Preise des Alarms sind in {own}, der Währung, in der {symbol} notiert. Der Chart zeigt {shown}.",
   "Position size": "Positionsgröße",
+  "Paper trade this plan": "Diesen Plan im Papierhandel handeln",
+  "Order ticket filled from the drawing. Check it, then press {button}.": "Orderticket aus der Zeichnung ausgefüllt. Prüfe es und drücke dann {button}.",
   "Account size": "Kontogröße",
   "Risk per trade": "Risiko pro Trade",
   "Percentage of the account": "Prozent des Kontos",

@@ -107,3 +107,26 @@ export function fmtMoney(v, code = "", locale) {
   const n = v.toLocaleString(locale, opts);
   return code ? `${n} ${code}` : n;
 }
+
+// The paper order ticket for a long or short plan (prices in the symbol's own currency), filled in for
+// the user to check and send: the side; an order type that fills at the plan's entry (a limit when the
+// price has to come back to it, a stop when it has to break through it, a market order when the price
+// is already there, within 0.05%); the amount for the sized quantity (null without sizing, so the
+// ticket keeps its own); and the stop and target as percentages from the entry, as the ticket takes
+// them (it measures them from the fill). null when a price is missing.
+export function paperTicket({ dir, entry, stop, target, current, qty }) {
+  if (![entry, stop, target].every((v) => Number.isFinite(v) && v > 0)) return null;
+  const long = dir > 0;
+  let type = "market";
+  if (Number.isFinite(current) && current > 0 && Math.abs(current - entry) / entry > 0.0005)
+    type = long === entry < current ? "limit" : "stop";
+  const pct = (v) => Math.round((Math.abs(v - entry) / entry) * 1e6) / 1e4;
+  return {
+    side: long ? "buy" : "sell",
+    type,
+    price: entry,
+    sl: pct(stop),
+    tp: pct(target),
+    amount: Number.isFinite(qty) && qty > 0 ? qty * entry : null,
+  };
+}

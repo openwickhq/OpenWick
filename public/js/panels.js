@@ -1492,6 +1492,21 @@ export function initPanels(app) {
   P.showBottom = showBottom;
   P.showSide = (t) => showSide(t);
   P.togglePaper = togglePaper;
+  // From a long or short position drawing (draw-toolbar.js, position-size.js paperTicket): open the
+  // paper panel on the active chart with the ticket filled in. Nothing is sent: the user checks it and
+  // presses Buy or Sell, so live and replay trading place it exactly as a typed ticket.
+  P.fillPaperTicket = (t) => {
+    togglePaper(true);
+    const set = (sel, v) => { const el = $(sel); if (el && v != null && Number.isFinite(v)) el.value = String(Number(v.toPrecision(8))); };
+    $("#ppType").value = t.type;
+    set("#ppPrice", t.price);
+    set("#ppAmt", t.amount);
+    set("#ppSl", t.sl);
+    set("#ppTp", t.tp);
+    const send = $(t.side === "buy" ? "#ppBuy" : "#ppSell");
+    send?.focus();
+    app.toast(loc("Order ticket filled from the drawing. Check it, then press {button}.", { button: send?.textContent || "" }));
+  };
   // From My scripts in the indicator picker: the editor, optionally starting a new indicator.
   P.openEditor = (fresh, opts = {}) => openScriptEditor(app, { fresh, ...opts });
   // From the indicator picker: open the Strategy tester with a strategy ("ex:Name" or "sv:Name") and run it.

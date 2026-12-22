@@ -121,3 +121,29 @@ test("quantities and amounts as text", () => {
   assert.equal(fmtMoney(0, "INR", "en-US"), "0 INR");
   assert.equal(fmtMoney(NaN, "USD"), "—");
 });
+
+import { paperTicket } from "../public/js/position-size.js";
+
+test("paper ticket: the order type fills at the plan's entry from where the price is now", () => {
+  const long = { dir: 1, entry: 100, stop: 95, target: 110 };
+  assert.equal(paperTicket({ ...long, current: 104 }).type, "limit"); // price comes back down to buy
+  assert.equal(paperTicket({ ...long, current: 97 }).type, "stop"); // price breaks up through it
+  assert.equal(paperTicket({ ...long, current: 100.03 }).type, "market"); // already there
+  assert.equal(paperTicket({ ...long }).type, "market"); // no current price known
+  const short = { dir: -1, entry: 100, stop: 105, target: 90 };
+  assert.equal(paperTicket({ ...short, current: 96 }).type, "limit"); // price rallies up to sell
+  assert.equal(paperTicket({ ...short, current: 103 }).type, "stop"); // price breaks down through it
+  assert.equal(paperTicket({ ...short, current: 96 }).side, "sell");
+  assert.equal(paperTicket({ ...long, current: 96 }).side, "buy");
+});
+
+test("paper ticket: stop and target as percentages from the entry, amount from the sized quantity", () => {
+  const t = paperTicket({ dir: 1, entry: 250, stop: 240, target: 275.5, current: 250, qty: 12 });
+  assert.deepEqual(t, { side: "buy", type: "market", price: 250, sl: 4, tp: 10.2, amount: 3000 });
+  const s = paperTicket({ dir: -1, entry: 3, stop: 3.1, target: 2.7, current: 3 });
+  assert.equal(s.sl, 3.3333);
+  assert.equal(s.tp, 10);
+  assert.equal(s.amount, null); // without sizing the ticket keeps its own amount
+  assert.equal(paperTicket({ dir: 1, entry: 100, stop: NaN, target: 110 }), null);
+  assert.equal(paperTicket({ dir: 1, entry: 0, stop: 95, target: 110 }), null);
+});
