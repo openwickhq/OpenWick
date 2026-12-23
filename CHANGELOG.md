@@ -29,6 +29,7 @@ release on GitHub.
 
 ### Fixed
 
+- **Search results open on the first click.** A result clicked slowly, or while more matches were arriving, could fail to open in the search on the home page and the site's top bar.
 - **Positions and ranges.** Price changes on the price range and measure tools show the same decimals as the price (72.01, not 72.0067), the entry line of a long or short position has a readable tag, long and short positions have their own icons, and the tool names in the menu stay on one line.
 - **Drawings on a chart shown in another currency.** Drawings now convert with the candles, each point at its own bar's rate, so they stay on the candles they were drawn on in any currency.
 - **Alerts made on a chart shown in another currency.** Alerts from a drawing, a zone or the chart's menu now use prices in the symbol's own currency, which alerts are checked in, and the alert dialog and the alerts list say which currency that is.

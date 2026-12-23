@@ -61,9 +61,13 @@ export const onThemeChange = (fn) => onTheme((base) => fn(base));
 // the chart); Enter opens the highlighted one, or whatever was typed.
 export function wireSearch(input, box) {
   let results = [], items = [], sel = 0, timer, filter = "all", loading = false;
+  // While a result is pressed the list isn't redrawn (late server matches wait for the release), so
+  // the press and the release land on the same link and the click opens it.
+  let pressing = false, redraw = false;
   const keep = (r) => filter === "all" || categoryOf(r) === filter;
   const rowHtml = (r, i) => `<a href="${pageUrl(r.symbol)}" data-i="${i}" class="${i === sel ? "sel" : ""}"><b class="with-logo">${logoUrl(r.symbol) ? `<span class="badge logo sm" data-bg="transparent" data-t="">${logoImg(logoUrl(r.symbol))}</span>` : ""}${esc(ticker(r.symbol))}</b><span class="t">${esc(r.exchange || r.type || "")}</span><span class="n">${esc(r.name || "")}</span></a>`;
   const draw = (open = true) => {
+    if (pressing) { redraw = true; return; }
     const q = input.value.trim();
     const chips = `<div class="hs-filters">${FILTERS.map(([k, l]) => `<button type="button" data-f="${k}" class="${k === filter ? "on" : ""}">${l}</button>`).join("")}</div>`;
     let html = "";
@@ -107,8 +111,19 @@ export function wireSearch(input, box) {
     }, 250);
   };
   input.oninput = run;
-  // Clicking the filter tabs mustn't take the focus away (that would close the list).
-  box.onmousedown = (e) => e.target.closest("[data-f]") && e.preventDefault();
+  // Pressing a filter tab or a result mustn't take the focus away: that closes the list, and a
+  // slow click would then land on nothing.
+  box.onmousedown = (e) => {
+    if (e.target.closest("[data-f]")) e.preventDefault();
+    else if (e.target.closest("a[data-i]") && e.button === 0) {
+      e.preventDefault();
+      pressing = true;
+      window.addEventListener("mouseup", () => setTimeout(() => {
+        pressing = false;
+        if (redraw) { redraw = false; draw(); }
+      }), { once: true });
+    }
+  };
   box.onclick = (e) => {
     const f = e.target.closest("[data-f]");
     if (f) { filter = f.dataset.f; sel = 0; draw(); return; }
