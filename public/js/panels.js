@@ -61,7 +61,8 @@ export function initPanels(app) {
     bottom = $("#bottomBody"),
     bottomEl = $("#bottom");
   const objects = objectsPanel(side, app);
-  let sideTab = "watchlist",
+  // The side panel opens on the chart symbol's overview; the watchlist is the second tab.
+  let sideTab = "overview",
     bottomTab = "tester";
   const P = {};
   makeResizable(bottomEl, bottomEl.parentElement, { axis: "y", key: "ow-bottom-height", limits: LIMITS.bottom, title: loc("Drag to resize, double-click to reset") });
@@ -77,6 +78,13 @@ export function initPanels(app) {
   };
   $("#sideHide").onclick = () => hideSide();
   $("#sideShow").onclick = () => showSide(sideTab);
+  // When the tabs don't fit on one line, the mouse wheel scrolls them sideways.
+  $("#sideTabs").addEventListener("wheel", (e) => {
+    const n = e.currentTarget;
+    if (n.scrollWidth <= n.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+    n.scrollLeft += e.deltaY;
+    e.preventDefault();
+  }, { passive: false });
   // The bottom panel holds the Strategy tester (button in the range bar); closed, it takes no room
   // at all. Its expand button fills the window with it (Esc or the button again to shrink it back).
   // Scripts (indicators and coded strategies) are written in the full-screen script editor.
@@ -114,6 +122,14 @@ export function initPanels(app) {
     $(".side").classList.add("hidden-panel");
     setTimeout(() => window.dispatchEvent(new Event("resize")), 30);
   }
+  // Scrolls the tab strip (when it doesn't fit) so tab `t` shows clear of the pinned hide arrow.
+  function revealTab(t) {
+    const n = $("#sideTabs"), b = n.querySelector(`[data-tab="${t}"]`), arrow = $("#sideHide");
+    if (!b || n.scrollWidth <= n.clientWidth) return;
+    const r = b.getBoundingClientRect(), box = n.getBoundingClientRect(), stop = arrow.getBoundingClientRect().left - 4;
+    if (r.right > stop) n.scrollLeft += r.right - stop;
+    else if (r.left < box.left + 6) n.scrollLeft -= box.left + 6 - r.left;
+  }
   function showSide(t, toggle = false) {
     const sideEl = $(".side");
     if (toggle && t === sideTab && !sideEl.classList.contains("hidden-panel")) return hideSide();
@@ -123,6 +139,7 @@ export function initPanels(app) {
     document
       .querySelectorAll("#sideTabs button")
       .forEach((b) => b.classList.toggle("active", b.dataset.tab === t));
+    revealTab(t);
     renderSide();
   }
   function showBottom(t, toggle = false) {
@@ -148,8 +165,8 @@ export function initPanels(app) {
   const renderSide = () =>
     ({
       watchlist: renderWatchlist,
-      stock: () => {
-        side.innerHTML = '<div class="details full" id="wlDetails"></div>';
+      overview: () => {
+        side.innerHTML = '<div class="details full" id="symDetails"></div>';
         drawDetails();
       },
       alerts: renderAlerts,
@@ -163,7 +180,7 @@ export function initPanels(app) {
 
   // ======================= WATCHLIST =======================
   // Header (list name, add, menu), column titles and rows grouped by kind (folding). The chart
-  // symbol's details are in the Stock tab.
+  // symbol's details are in the Overview tab.
   let quotes = {};
   const GROUPS = [["index", loc("Indices")], ["stock", loc("Stocks")], ["crypto", loc("Crypto")], ["forex", loc("Forex")], ["other", loc("Other")]];
   const CRYPTO_EX = ["BINANCE", "COINBASE", "KRAKEN", "BYBIT", "BLOFIN"];
@@ -482,7 +499,7 @@ export function initPanels(app) {
     return [!!m.open, /^(Open|Closed)/.test(m.text) ? `Market ${m.text[0].toLowerCase()}${m.text.slice(1)}` : m.text];
   }
   function drawDetails() {
-    const box = $("#wlDetails");
+    const box = $("#symDetails");
     const p = app.active;
     if (!box || !p) return;
     const s = p.cfg.symbol;
@@ -544,7 +561,7 @@ export function initPanels(app) {
       for (const [s, v] of Object.entries(q))
         if (v.price) app.onPrice(s, v.price);
       if (sideTab === "watchlist") drawRows();
-      if (sideTab === "stock") drawDetails();
+      if (sideTab === "overview") drawDetails();
       drawTopQuote();
       app.syncToolbar();
     } catch {
@@ -1504,7 +1521,7 @@ export function initPanels(app) {
   let lastSymbol = null;
   P.onActiveChange = () => {
     if (sideTab === "watchlist") drawRows();
-    if (sideTab === "stock") drawDetails();
+    if (sideTab === "overview") drawDetails();
     drawTopQuote();
     const sym = app.active?.cfg.symbol;
     if (sym !== lastSymbol) {
@@ -1519,7 +1536,7 @@ export function initPanels(app) {
   P.onTheme = () => {
     renderBottom();
   };
-  showSide("watchlist");
+  showSide("overview");
   initViews(app, P);
   return P;
 }
