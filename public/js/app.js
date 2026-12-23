@@ -44,7 +44,7 @@ const DRAW_KEYS = {
 const DRAW_KEYS_BY_TOOL = Object.fromEntries(Object.entries(DRAW_KEYS).map(([k, t]) => [t, k.slice(3)]));
 
 const $ = (s, el = document) => el.querySelector(s);
-const TF_QUICK = ["1m", "3m", "5m", "15m", "30m", "1h", "2h", "4h", "1D", "1W", "1M"];
+const TF_QUICK = ["1m", "3m", "5m", "10m", "15m", "30m", "1h", "2h", "4h", "1D", "1W", "1M"];
 const TF_NAMES = {
   s: [locx("{n} second"), locx("{n} seconds")], m: [locx("{n} minute"), locx("{n} minutes")], h: [locx("{n} hour"), locx("{n} hours")],
   D: [locx("{n} day"), locx("{n} days")], W: [locx("{n} week"), locx("{n} weeks")], M: [locx("{n} month"), locx("{n} months")],
