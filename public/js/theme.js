@@ -5,8 +5,8 @@
 // on the page before it paints; with nothing saved it follows the system's light or dark setting.
 import { locx } from "./i18n.js";
 
-export const KEY = "ow.theme"; // { preset, edits: { [preset]: { token: colour } }, light, dark }
-export const CSS_KEY = "ow.theme.css"; // { base, vars } for theme-boot.js
+export const KEY = "ow.theme"; // { preset, edits: { [preset]: { token: colour } }, light, dark, v }
+export const CSS_KEY = "ow.theme.css"; // { base, vars, system? } for theme-boot.js
 
 // The colours a theme is made of, in the order Settings shows them.
 export const TOKENS = ["accent", "bg", "panel", "text", "chartBg", "grid", "crosshair", "line", "upBody", "downBody", "upWick", "downWick"];
@@ -161,9 +161,15 @@ export function readChoice(raw) {
     const clean = Object.fromEntries(TOKENS.filter((k) => parseColor(e[k])).map((k) => [k, e[k]]));
     if (Object.keys(clean).length) edits[id] = clean;
   }
-  return { preset: ok(s?.preset), edits, light: ok(s?.light, "light") || "light", dark: ok(s?.dark, "dark") || "dark" };
+  const out = { preset: ok(s?.preset), edits, light: ok(s?.light, "light") || "chalk", dark: ok(s?.dark, "dark") || "dark", v: 2 };
+  // Before v2, light mode was the Light preset. Chalk takes its place, unless Light's colours were changed.
+  if (s && s.v !== 2 && !edits.light) {
+    if (out.light === "light") out.light = "chalk";
+    if (out.preset === "light") out.preset = "chalk";
+  }
+  return out;
 }
-export const systemPreset = (prefersLight) => (prefersLight ? "light" : "dark");
+export const systemPreset = (prefersLight) => (prefersLight ? "chalk" : "dark");
 // Which preset shows: the one picked, or else the system's light or dark.
 export const presetIn = (choice, prefersLight) => choice.preset || systemPreset(prefersLight);
 
@@ -216,6 +222,14 @@ export function applyChoice(choice = loadChoice()) {
   for (const [name, value] of Object.entries(look.vars)) root.style.setProperty(name, value);
   root.dataset.theme = look.base;
   root.dataset.themePreset = id; // data-theme-preset, for CSS that needs one theme
+  // Nothing picked: the system's look (Chalk or Dark), kept for theme-boot.js to paint first while
+  // the system stays on the same light or dark setting.
+  if (!choice.preset)
+    try {
+      localStorage.setItem(CSS_KEY, JSON.stringify({ ...look, system: true }));
+    } catch {
+      /* private mode or full */
+    }
   const sig = JSON.stringify([id, look]);
   if (sig === applied) return look;
   applied = sig;
@@ -231,9 +245,8 @@ export function applyChoice(choice = loadChoice()) {
 export function saveChoice(choice) {
   try {
     localStorage.setItem(KEY, JSON.stringify(choice));
-    // Nothing picked: theme-boot.js asks the system on every start instead.
-    if (!choice.preset) localStorage.removeItem(CSS_KEY);
-    else localStorage.setItem(CSS_KEY, JSON.stringify(themeCss(choice.preset, choice.edits[choice.preset])));
+    // Nothing picked: applyChoice keeps the system's look instead.
+    if (choice.preset) localStorage.setItem(CSS_KEY, JSON.stringify(themeCss(choice.preset, choice.edits[choice.preset])));
   } catch {
     /* private mode or full: it still applies to this page */
   }
@@ -247,7 +260,7 @@ export const isPicked = () => loadChoice().preset != null;
 // taken over once, when nothing is saved on this computer yet, so nobody's look changes on update.
 export function adoptOld(theme) {
   if (!browser || isPicked() || (theme !== "light" && theme !== "dark")) return;
-  saveChoice(pick(loadChoice(), theme));
+  saveChoice(pick(loadChoice(), theme === "light" ? "chalk" : theme));
 }
 export const toggleTheme = () => saveChoice(toggled(loadChoice(), prefersLight()));
 

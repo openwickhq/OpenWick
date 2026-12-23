@@ -84,8 +84,8 @@ test("colour arithmetic", () => {
 
 test("the saved choice: nothing picked follows the system; the button swaps light and dark", () => {
   const none = readChoice(null);
-  assert.deepEqual(none, { preset: null, edits: {}, light: "light", dark: "dark" });
-  assert.equal(presetIn(none, true), "light");
+  assert.deepEqual(none, { preset: null, edits: {}, light: "chalk", dark: "dark", v: 2 });
+  assert.equal(presetIn(none, true), "chalk");
   assert.equal(presetIn(none, false), "dark");
   let c = pick(none, "ember");
   assert.equal(c.dark, "ember");
@@ -98,8 +98,15 @@ test("the saved choice: nothing picked follows the system; the button swaps ligh
   assert.equal(toggled(none, true).preset, "dark");
   // Saved files are read carefully.
   const odd = readChoice(JSON.stringify({ preset: "nope", light: "ember", dark: "moss", edits: { ember: { accent: "#ffaa00", bg: "javascript:x", foo: "#fff" }, nope: { bg: "#000" } } }));
-  assert.deepEqual(odd, { preset: null, edits: { ember: { accent: "#ffaa00" } }, light: "light", dark: "moss" });
+  assert.deepEqual(odd, { preset: null, edits: { ember: { accent: "#ffaa00" } }, light: "chalk", dark: "moss", v: 2 });
   assert.deepEqual(readChoice("{not json").preset, null);
+  // Light mode was the Light preset before v2: it becomes Chalk, unless Light's colours were changed.
+  assert.deepEqual([readChoice({ preset: "light", light: "light", dark: "dark" })].map((c) => [c.preset, c.light]), [["chalk", "chalk"]]);
+  assert.deepEqual([readChoice({ preset: "dark", light: "light", dark: "dark" })].map((c) => [c.preset, c.light]), [["dark", "chalk"]]);
+  assert.deepEqual([readChoice({ preset: "light", light: "light", edits: { light: { accent: "#123456" } } })].map((c) => [c.preset, c.light]), [["light", "light"]]);
+  assert.deepEqual([readChoice({ preset: "paper", light: "paper" })].map((c) => [c.preset, c.light]), [["paper", "paper"]]);
+  // Light picked again after the change stays Light.
+  assert.deepEqual([readChoice(pick(readChoice(null), "light"))].map((c) => [c.preset, c.light]), [["light", "light"]]);
 });
 
 test("edits are kept per preset; setting a preset's own colour or Reset to preset removes them", () => {
@@ -135,4 +142,8 @@ test("theme-boot.js applies the saved look before paint, or the system's light o
   // What theme.js saves for a preset is what the boot script puts on the page.
   const ember = themeCss("ember");
   assert.deepEqual(run(JSON.stringify(ember), true).style, ember.vars);
+  // The system's look is kept too, and used only while the system stays on that kind.
+  const chalk = JSON.stringify({ ...themeCss("chalk"), system: true });
+  assert.deepEqual(run(chalk, true), { theme: "light", style: themeCss("chalk").vars });
+  assert.deepEqual(run(chalk, false), { theme: "dark", style: {} });
 });

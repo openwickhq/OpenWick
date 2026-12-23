@@ -18,6 +18,8 @@ release on GitHub.
 
 ### Changed
 
+- **Light mode uses the Chalk theme.** The light and dark button now switches between Chalk and Dark, and a new install follows the system with them. If you used the Light theme without changing its colours, light mode moves to Chalk; Light is still in Settings, Appearance.
+- **Global markets on the home page.** The home page heading reads "Global markets. On your machine."
 - **Buttons rounded like the panels.** Buttons in the chart window have the same corner radius as the panels around them.
 - **The watchlist uses the whole side panel.** The resizable details card under it is gone; the same details are in the Overview tab.
 - **Remove a recent from search.** Each recent result in a search box (on the site pages and the chart) has a × that takes it out of the list. The Clear button on the home page's Recently viewed section is gone.
