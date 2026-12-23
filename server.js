@@ -43,6 +43,7 @@ import { mergeCalendar, scheduledEvents } from "./lib/world-calendar.js";
 import * as logos from "./lib/logos.js";
 import * as notes from "./lib/notes.js";
 import * as journal from "./lib/journal.js";
+import * as ledger from "./lib/ledger.js";
 import * as headlines from "./lib/headlines.js";
 import * as mcp from "./lib/mcp.js";
 import * as markets from "./lib/markets-data.js";
@@ -526,21 +527,16 @@ async function handle(req, res) {
     }
     if (p === "/api/financials") return send(res, 200, await info.financials(q.symbol, q.frequency));
     // Portfolio page: your holdings (imported from a Zerodha CSV/XLSX in the browser) stay in data/portfolio.json.
+    // In transactions mode GET gives the holdings worked out from data/ledger.json, in the same shape.
     if (p === "/api/portfolio") {
-      if (req.method === "GET") return send(res, 200, store.read("portfolio", { holdings: [], source: null }));
-      if (req.method === "PUT") {
-        const b = await readBody(req, 5e6);
-        if (!Array.isArray(b.holdings)) throw httpError(400, "Send { holdings: [...] }");
-        const holdings = b.holdings.slice(0, 2000).map((h) => ({
-          symbol: String(h.symbol || "").toUpperCase().slice(0, 40),
-          qty: Number(h.qty) || 0,
-          avg: Number(h.avg) || 0,
-          ...(h.sector ? { sector: String(h.sector).slice(0, 80) } : {}),
-        })).filter((h) => h.symbol && h.qty);
-        const out = { holdings, source: b.source ? String(b.source).slice(0, 200) : null, realised: Number(b.realised) || 0, updated: new Date().toISOString() };
-        store.write("portfolio", out);
-        return send(res, 200, out);
-      }
+      if (req.method === "GET") return send(res, 200, ledger.portfolioView(store.read("portfolio", { holdings: [], source: null })));
+      if (req.method === "PUT") return send(res, 200, ledger.saveSnapshot(await readBody(req, 5e6)));
+    }
+    if (p === "/api/portfolio/mode" && req.method === "PUT") return send(res, 200, ledger.setMode((await readBody(req, 1e4)).mode));
+    // Your transactions (data/ledger.json): accounts, buys, sells, dividends, splits, fees, cash.
+    if (p === "/api/ledger") {
+      if (req.method === "GET") return send(res, 200, ledger.load());
+      if (req.method === "PUT") return send(res, 200, ledger.save(await readBody(req, 40e6)));
     }
     // The trade journal (data/journal.json): imported fills, your notes on each trade, settings.
     if (p === "/api/journal") {
