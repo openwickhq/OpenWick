@@ -188,7 +188,7 @@ export async function renderFinancials(el, app, opts = {}) {
       if (app.active?.cfg.symbol !== sym || !el.isConnected) return;
     }
     if (info?.kind === "stock") {
-      el.innerHTML = `<div class="pad fin-co"><div class="fin-co-head"><b>${esc(info.name)}</b><a href="/symbol/${encodeURIComponent(info.slug)}" target="_blank">${loc("Full company page ›")}</a></div><div class="fin-co-body"></div></div>`;
+      el.innerHTML = `<div class="pad fin-co"><div class="fin-co-head"><b>${esc(info.name)}</b><a class="go sm" href="/symbol/${encodeURIComponent(info.slug)}" target="_blank"><span>${loc("Full company page")}</span><svg class="go-ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M12.5 6.5 18 12l-5.5 5.5" /></svg></a></div><div class="fin-co-body"></div></div>`;
       companyFinancials(el.querySelector(".fin-co-body"), info, opts.company || {});
       return;
     }

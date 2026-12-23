@@ -1230,8 +1230,9 @@ table.t.heat td { text-align: center; } table.t.heat td.base { outline: 2px soli
 .fv-table .l { text-align: left; color: var(--muted); }
 .fv-table td.up { color: var(--up); } .fv-table td.down { color: var(--down); }
 .fin-co { max-width: 1000px; }
-.fin-co-head { display: flex; gap: 12px; align-items: baseline; margin-bottom: 10px; }
-.fin-co-head a { color: var(--accent); font-size: 12.5px; text-decoration: none; }
+.fin-co-head { display: flex; gap: 12px; align-items: center; margin-bottom: 10px; }
+.fin-co-head .go { display: inline-flex; align-items: center; gap: 6px; flex: none; height: 26px; padding: 0 4px 0 10px; border: 1px solid color-mix(in srgb, var(--text) 22%, var(--bg)); border-radius: 999px; color: var(--text); font-size: 12px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.fin-co-head .go-ar { flex: none; width: 17px; height: 17px; padding: 3px; border-radius: 50%; background: var(--accent); fill: none; stroke: var(--accent-fg, var(--bg)); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 
 /* "Scroll to the latest bar" arrow, bottom right of the chart */
 .pane .to-latest { position: absolute; z-index: 6; width: 30px; height: 30px; display: grid; place-items: center; padding: 0; border-radius: 8px; border: 1px solid var(--border); background: var(--panel); color: var(--text); cursor: pointer; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); }

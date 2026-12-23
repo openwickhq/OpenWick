@@ -57,9 +57,8 @@ html.page body { background: var(--bg); }
 
 /* blocks */
 .block { margin-top: 44px; }
-.block-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 16px; }
+.block-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
 .block-head h2 { margin: 0; font-size: 26px; letter-spacing: -0.02em; color: var(--text); }
-.block-head a { color: var(--accent); text-decoration: none; font-weight: 500; }
 /* Card borders: a mix of the theme's text into its background, so they are lighter in dark themes and
    darker in light ones, and follow custom themes too. */
 .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
@@ -306,9 +305,9 @@ table.sc .skeleton { height: 300px; }
 .mv-pick { height: 32px; font-weight: 400; }
 .mv-pick[hidden] { display: none; }
 #india .block-head { flex-wrap: wrap; row-gap: 10px; column-gap: 16px; }
-#india .block-head h2, .block-head .links a { white-space: nowrap; }
-.panel h3 a.more { float: right; font-size: 12.5px; font-weight: 500; color: var(--accent); text-decoration: none; }
-.panel h3 a.more:hover, .block-head .links a:hover, .pg-head .sc-count a:hover, .pg-tools .sc-count a:hover { text-decoration: underline; }
+#india .block-head h2 { white-space: nowrap; }
+.panel h3 .go.sm { float: right; margin-top: -4px; }
+.pg-head .sc-count a:hover, .pg-tools .sc-count a:hover { text-decoration: underline; }
 .pg-head .sc-count a, .pg-tools .sc-count a { color: var(--accent); text-decoration: none; }
 .pg-head .sc-count b, .pg-tools .sc-count b { font-weight: 600; }
 .sc-count b.up { color: var(--up); } .sc-count b.down { color: var(--down); }
@@ -350,7 +349,6 @@ table.sc tbody tr.bd-sel td:first-child { box-shadow: inset 3px 0 0 var(--accent
 .sp-chart-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
 .sp-chart-bar .spacer { flex: 1; }
 .sp-rchg { align-self: center; padding: 0 10px; font-weight: 600; font-size: 13px; }
-.sp-open { color: var(--accent); text-decoration: none; font-size: 13px; font-weight: 600; }
 .sp-perf { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
 .sp-perf div { padding: 8px 10px; border-radius: 10px; background: var(--panel-2); text-align: center; }
 .sp-perf span { display: block; color: var(--muted); font-size: 11.5px; }
@@ -847,3 +845,10 @@ table.wb td.wb-none { color: var(--muted); font-size: 12px; }
 .wb-w.down { color: var(--down); }
 .wb-wrap { overflow-x: auto; }
 @media (max-width: 600px) { table.wb .wb-st { display: none; } }
+
+/* "go" links (See all, Open full chart…): a pill with an arrow in a filled disc, so they read as a way on */
+.go { display: inline-flex; align-items: center; gap: 9px; flex: none; height: 34px; padding: 0 6px 0 14px; border: 1px solid var(--card-border); border-radius: 999px; color: var(--text); font-size: 13px; font-weight: 600; letter-spacing: -0.005em; text-decoration: none; white-space: nowrap; }
+.go:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.go .go-ar { flex: none; width: 22px; height: 22px; padding: 4px; border-radius: 50%; background: var(--accent); fill: none; stroke: var(--accent-fg); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.go.sm { height: 26px; gap: 6px; padding: 0 4px 0 10px; font-size: 12px; }
+.go.sm .go-ar { width: 17px; height: 17px; padding: 3px; stroke-width: 2.4; }
