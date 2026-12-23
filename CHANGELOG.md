@@ -23,7 +23,7 @@ release on GitHub.
 
 ### Changed
 
-- **A simpler top bar.** The heatmap is now a tab on the Markets page, next to World. A ☰ menu beside the OpenWick name holds Portfolio, Notes, the language and Settings, and the light or dark switch stays in the top bar.
+- **A simpler top bar.** The heatmap is now a tab on the Markets page, next to World. A ☰ menu before the OpenWick logo holds Portfolio, Notes, the language and Settings, and the light or dark switch stays in the top bar.
 - **Clearer links to more.** Links such as See all, All movers and Open full chart are now outlined buttons with an arrow.
 - **Currency signs on prices.** Prices on the home page, in the chart page's watchlist and in your portfolio show their currency (₹, $, £ or pence, ¥, €, HK$), so prices from different markets are easy to tell apart. Indices stay in points.
 - **Drawings default to deep charcoal blue.** New drawings, and drawings never given a colour, are deep charcoal blue in light themes and a lighter shade of it in dark themes, so they stay visible. It replaces violet in the colour swatches too.

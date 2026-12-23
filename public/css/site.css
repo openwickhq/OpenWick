@@ -589,9 +589,9 @@ button.h-btn { border: 0; cursor: pointer; font: inherit; font-weight: 600; }
 .h-nav.f3 .h-links { gap: 0; }
 .h-nav.f3 .h-links a { padding: 8px 6px; font-size: 14px; }
 .h-nav.f4 .h-links { display: none; }
-/* the site menu (site.js openSiteMenu): ☰ beside the brand, a row each with a dark line icon, no fills */
+/* the site menu (site.js openSiteMenu): ☰ before the brand, a row each with a dark line icon, no fills */
 .h-nav .h-menu svg { stroke-width: 2; }
-.h-brand + .h-menu { margin-left: -8px; }
+.h-nav > .h-menu:first-child { margin: 0 -8px 0 -10px; }
 .dd-menu.country-menu.site-menu { width: 264px; padding: 6px; }
 .site-menu .mm-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 40px; padding: 0 10px; border: 0; border-radius: var(--menu-item-radius, 8px); background: transparent; color: var(--text); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
 .site-menu .mm-row:hover, .site-menu .mm-back:hover, .site-menu .mm-opt.on { background: transparent; }

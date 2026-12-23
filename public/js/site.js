@@ -282,7 +282,7 @@ function openLangMenu(btn) {
   wireMenu(m, btn);
 }
 
-// The site menu (☰, next to the brand): Portfolio, Notes, the language and Settings, and on a narrow
+// The site menu (☰, before the brand): Portfolio, Notes, the language and Settings, and on a narrow
 // window the page links too. The language row opens the list of languages in the same panel, with a
 // way back; Settings opens the chart's Settings window.
 const MM = {
@@ -388,8 +388,8 @@ export async function mountSite(active) {
   await firstRun();
   const header = $("header.h-nav");
   const mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
-  header.innerHTML = `<a class="h-brand" href="/">${LOGO}<span>OpenWick</span></a>
-    <button class="h-icon h-menu${["portfolio", "notes"].includes(active) ? " active" : ""}" id="menuBtn" title="${loc("Menu")}" aria-label="${loc("Menu")}" aria-haspopup="menu" aria-expanded="false">${MENU_ICON}</button>
+  header.innerHTML = `<button class="h-icon h-menu${["portfolio", "notes"].includes(active) ? " active" : ""}" id="menuBtn" title="${loc("Menu")}" aria-label="${loc("Menu")}" aria-haspopup="menu" aria-expanded="false">${MENU_ICON}</button>
+    <a class="h-brand" href="/">${LOGO}<span>OpenWick</span></a>
     <nav class="h-links">${LINKS.map(([k, href, label]) => `<a href="${href}" class="${k === active ? "active" : ""}"${k === active ? ' aria-current="page"' : ""}>${label}</a>`).join("")}</nav>
     <span class="spacer"></span>
     <div class="h-search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></svg><input id="navQ" placeholder="${loc("Search")}" aria-label="${loc("Search")}" autocomplete="off" /><kbd class="h-kbd" aria-hidden="true">${mac ? "⌘K" : "Ctrl K"}</kbd><div class="h-results" id="navResults"></div></div>
