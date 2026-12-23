@@ -2209,3 +2209,7 @@ body.chart-only-bare.chart-only .focus-peek { display: flex; gap: 6px; position:
 :is(.ss-row, .h-results a).recent:is(:hover, .sel) .rs-x { opacity: 1; }
 @media (hover: none) { .rs-x { opacity: 1; } }
 
+/* ===== One corner radius in the chart window: buttons are rounded like the panels they sit in ===== */
+:root { --panel-r: 12px; }
+body:has(> .main) :is(.topbar, .drawbar, .side, .view-tabs) { border-radius: var(--panel-r); }
+body:has(> .main) :is(.tb, .drawbar button, .side-tabs button, .view-tabs button, .range-list button, .focus-peek button) { border-radius: var(--panel-r); }

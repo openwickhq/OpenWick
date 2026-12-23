@@ -16,6 +16,7 @@ release on GitHub.
 
 ### Changed
 
+- **Buttons rounded like the panels.** Buttons in the chart window have the same corner radius as the panels around them.
 - **The watchlist uses the whole side panel.** The resizable details card under it is gone; the same details are in the Overview tab.
 - **Remove a recent from search.** Each recent result in a search box (on the site pages and the chart) has a × that takes it out of the list. The Clear button on the home page's Recently viewed section is gone.
 - **One top bar on every page.** The home page's bar now matches the others, the page links are bolder, the current page is marked with an underline instead of a grey pill, the search box is outlined, and the bar no longer shifts between pages that scroll and pages that don't.
