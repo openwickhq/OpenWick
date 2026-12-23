@@ -2131,13 +2131,13 @@ class App {
   }
 
   // ---------- replay across charts ----------
-  syncReplayFrom(pane, bar) {
+  syncReplayFrom(pane, bar, pin = false) {
     if (!bar) return;
     const end = bar.time + parseTf(pane.cfg.tf).seconds;
-    for (const p of this.panes) if (p !== pane && p.bars.length && !(p.replay && !p.replay.follower)) p.replayTo(end);
+    for (const p of this.panes) if (p !== pane && p.bars.length && !(p.replay && !p.replay.follower)) p.replayTo(end, pin);
   }
   onReplayStart(pane) {
-    if (this.settings.syncReplay && !pane.replay?.follower) this.syncReplayFrom(pane, pane.bars[pane.replay.index]);
+    if (this.settings.syncReplay && !pane.replay?.follower) this.syncReplayFrom(pane, pane.bars[pane.replay.index], true);
     this.syncToolbar();
     this.panels?.onReplayChange?.();
   }

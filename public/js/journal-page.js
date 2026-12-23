@@ -1137,9 +1137,13 @@ function showUpTo(n) {
     info = loc("bar {n} in trade · open {result}", { n: `${i - view.entryAt + 1}${t.open ? "" : `/${view.exitAt - view.entryAt + 1}`}`, result: risk ? fmtR(open / risk.perUnit) : `${((open / t.avgEntry) * 100).toFixed(2)}%` });
   } else info = i - view.exitAt === 1 ? loc("1 bar after exit") : loc("{n} bars after exit", { n: i - view.exitAt });
   $("#dReplayInfo").textContent = info;
+  // The view follows the replay while its last bar is on screen; panned away from it, it stays.
+  const prev = view.lastAt;
+  view.lastAt = i;
   if (view.shown < view.n) {
     const r = tChart.timeScale().getVisibleLogicalRange();
-    if (r && (i > r.to - 3 || i < r.from)) tChart.timeScale().setVisibleLogicalRange({ from: i - (r.to - r.from) + 8, to: i + 8 });
+    const followed = prev === undefined || (r && prev >= r.from - 1 && prev <= r.to);
+    if (r && followed && (i > r.to - 3 || i < r.from)) tChart.timeScale().setVisibleLogicalRange({ from: i - (r.to - r.from) + 8, to: i + 8 });
   }
 }
 function step(d) {

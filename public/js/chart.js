@@ -704,11 +704,15 @@ export class ChartPane {
     // switch to Renko and the like). Nothing moves when the count is the same: a redraw on every
     // live tick (charts in another currency, Heikin Ashi...) would otherwise pull the view back to
     // the latest bar while it is being panned.
-    if (!resetView && !this.replay && atEnd && prevRange) {
+    // A replay that starts or jumps (replay.pin) goes to its latest bar; its steps follow the same
+    // rule, so the bars before can be looked at while it plays.
+    const pin = !resetView && this.replay?.pin;
+    if (!resetView && !pin && atEnd && prevRange) {
       const added = this.shown.length - prevCount;
       if (added) this.chart.timeScale().setVisibleLogicalRange({ from: prevRange.from + added, to: prevRange.to + added });
     }
-    if (!resetView && this.shown.length && this.replay) {
+    if (pin && this.shown.length) {
+      this.replay.pin = false;
       const def = this.defaultRange();
       const w = prevRange ? Math.max(20, prevRange.to - prevRange.from) : def.to - def.from;
       const n = this.shown.length;
@@ -2201,6 +2205,7 @@ export class ChartPane {
       index: Math.max(1, Math.min(index, this.bars.length - 1)),
       playing: false,
       speed: 2,
+      pin: true,
     };
     let bar = this.el.querySelector(".replay-bar");
     if (!bar) {
@@ -2243,20 +2248,24 @@ export class ChartPane {
     this.app.onReplayStart?.(this);
   }
 
-  // Follow another chart's replay: show only the bars that had finished by `endTime`.
-  replayTo(endTime) {
+  // Follow another chart's replay: show only the bars that had finished by `endTime`. `pin` when
+  // the other chart's replay started or jumped, to go to the latest bar like it.
+  replayTo(endTime, pin = false) {
     const sec = parseTf(this.cfg.tf).seconds;
     // -1 means even the first bar hasn't closed: visibleBars() must slice to zero.
     const i = this.bars.findLastIndex((b) => b.time + sec <= endTime);
     if (!this.replay) {
       this.stopLive();
-      this.replay = { index: i, playing: false, speed: 2, follower: true };
+      this.replay = { index: i, playing: false, speed: 2, follower: true, pin: true };
       this.el.querySelector(".replay-bar")?.remove();
       const tag = document.createElement("div");
       tag.className = "replay-bar follower";
       tag.innerHTML = `<span class="hint">${loc("Synced replay")}</span>`;
       this.el.appendChild(tag);
-    } else this.replay.index = i;
+    } else {
+      this.replay.index = i;
+      if (pin) this.replay.pin = true;
+    }
     this.showMsg(i < 0 ? loc("No prices yet.") : "");
     this.render(false);
   }
