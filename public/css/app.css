@@ -1143,10 +1143,6 @@ table.t.heat td { text-align: center; } table.t.heat td.base { outline: 2px soli
 .wl-menu .n { color: var(--muted); font-size: 12px; }
 
 /* details card */
-.wl-split { flex: none; position: relative; height: 9px; margin: 0 0 -5px; cursor: row-resize; z-index: 2; touch-action: none; }
-.wl-split::after { content: ""; position: absolute; left: 50%; top: 2px; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px; background: var(--border); transition: background 0.12s; }
-.wl-split:hover::after, .wl-split.dragging::after { background: var(--accent); }
-.wl-split:hover, .wl-split.dragging { background: linear-gradient(transparent 4px, var(--accent-soft) 4px, var(--accent-soft) 5px, transparent 5px); }
 .details { flex: none; border-top: 1px solid var(--border); padding: 14px 14px 16px; max-height: 42%; overflow: auto; font-size: 12.5px; }
 .details .d-head { display: flex; align-items: center; gap: 10px; }
 .details .d-head .badge { width: 30px; height: 30px; font-size: 11px; flex: none; }

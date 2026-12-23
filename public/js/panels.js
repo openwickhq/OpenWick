@@ -162,8 +162,8 @@ export function initPanels(app) {
   };
 
   // ======================= WATCHLIST =======================
-  // Header (list name, add, menu), column titles, rows grouped by kind (folding), and a details
-  // card for the chart's symbol underneath.
+  // Header (list name, add, menu), column titles and rows grouped by kind (folding). The chart
+  // symbol's details are in the Stock tab.
   let quotes = {};
   const GROUPS = [["index", loc("Indices")], ["stock", loc("Stocks")], ["crypto", loc("Crypto")], ["forex", loc("Forex")], ["other", loc("Other")]];
   const CRYPTO_EX = ["BINANCE", "COINBASE", "KRAKEN", "BYBIT", "BLOFIN"];
@@ -283,7 +283,7 @@ export function initPanels(app) {
   function renderWatchlist() {
     side.innerHTML = `<div class="wl-top"><span class="wl-label">${loc("Watchlist")}</span><button class="wl-title" id="wlTitle" title="${loc("Switch to another list")}">${esc(app.state.activeWatchlist)}<svg class="caret" viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:2"><path d="M7 10l5 5 5-5"/></svg></button><span class="spacer"></span><button class="tb icon" id="wlAddBtn" title="${loc("Add symbol")}"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button class="tb icon" id="wlMore" title="${loc("List options")}"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg></button></div>
       <div class="wl-cols">${(() => { const so = app.settings.wlSort; const col = (k) => { const on = so?.k === k; return `<span data-sort="${k}" class="${on ? "sorted" : ""}" title="${loc("Sort by {column}", { column: SORTS[k] })}">${on ? `${so.dir < 0 ? "↓" : "↑"} ` : ""}${SORTS[k]}</span>`; }; return `${col("sym")}<span class="wl-cols-px">${col("last")}${col("chg")}</span>${col("pct")}`; })()}</div>
-      <div class="wl-scroll" id="wlRows"></div><div class="wl-split" id="wlSplit" title="${loc("Drag to resize, double-click to reset")}"></div><div class="details" id="wlDetails"></div>`;
+      <div class="wl-scroll" id="wlRows"></div>`;
     $("#wlTitle").onclick = (e) => {
       e.stopPropagation();
       popMenu(e.currentTarget, Object.entries(app.state.watchlists).map(([n, l]) => ({
@@ -428,49 +428,7 @@ export function initPanels(app) {
       app.setSymbol(row.dataset.sym);
     };
     drawRows();
-    wireDetailsSplit();
   }
-
-  // ---------- drag bar between the watchlist and the details card ----------
-  // Dragging up makes the card taller. The height is remembered; double-click goes back to automatic.
-  const DETAILS_KEY = "ow-details-height";
-  function sizeDetails(h) {
-    const box = $("#wlDetails");
-    if (!box) return;
-    if (!h) {
-      box.style.height = "";
-      box.style.maxHeight = "";
-      return;
-    }
-    const room = side.clientHeight - 140; // keep the list header and a few rows in view
-    box.style.height = `${Math.round(Math.max(48, Math.min(room, h)))}px`;
-    box.style.maxHeight = "none";
-  }
-  function wireDetailsSplit() {
-    const bar = $("#wlSplit");
-    if (!bar) return;
-    sizeDetails(Number(localStorage.getItem(DETAILS_KEY)) || null);
-    bar.onpointerdown = (e) => {
-      e.preventDefault();
-      bar.setPointerCapture(e.pointerId);
-      const startY = e.clientY;
-      const startH = $("#wlDetails").getBoundingClientRect().height;
-      document.body.classList.add("resizing-y");
-      bar.classList.add("dragging");
-      bar.onpointermove = (ev) => sizeDetails(startH + (startY - ev.clientY));
-      bar.onpointerup = bar.onpointercancel = () => {
-        bar.onpointermove = bar.onpointerup = bar.onpointercancel = null;
-        document.body.classList.remove("resizing-y");
-        bar.classList.remove("dragging");
-        try { localStorage.setItem(DETAILS_KEY, String(parseFloat($("#wlDetails").style.height))); } catch { /* storage off */ }
-      };
-    };
-    bar.ondblclick = () => {
-      try { localStorage.removeItem(DETAILS_KEY); } catch { /* storage off */ }
-      sizeDetails(null);
-    };
-  }
-  window.addEventListener("resize", () => sizeDetails(Number(localStorage.getItem(DETAILS_KEY)) || null));
 
   // The second line of a watchlist row: the company or index name, else its market.
   function subFor(s, q) {
@@ -515,7 +473,6 @@ export function initPanels(app) {
           const closed = app.settings.wlClosed?.[`${app.state.activeWatchlist}:${g.key}`];
           return `<div class="wl-group ${g.header ? "wl-section" : ""} ${closed ? "closed" : ""}" data-g="${esc(g.key)}" ${g.header ? `data-h="${esc(g.header)}" title="${loc("Right-click to rename or remove")}"` : ""}><svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg>${esc(g.title)}<span class="muted">${g.items.length}</span></div>${closed ? "" : items.map(row).join("")}`;
         }).join("");
-    drawDetails();
   }
 
   // ---------- details card for the chart's symbol ----------
