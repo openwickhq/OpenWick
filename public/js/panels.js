@@ -61,8 +61,8 @@ export function initPanels(app) {
     bottom = $("#bottomBody"),
     bottomEl = $("#bottom");
   const objects = objectsPanel(side, app);
-  // The side panel opens on the chart symbol's overview; the watchlist is the second tab.
-  let sideTab = "overview",
+  // The side panel opens on the watchlist (the second tab, after the chart symbol's overview).
+  let sideTab = "watchlist",
     bottomTab = "tester";
   const P = {};
   makeResizable(bottomEl, bottomEl.parentElement, { axis: "y", key: "ow-bottom-height", limits: LIMITS.bottom, title: loc("Drag to resize, double-click to reset") });
@@ -1536,7 +1536,7 @@ export function initPanels(app) {
   P.onTheme = () => {
     renderBottom();
   };
-  showSide("overview");
+  showSide("watchlist");
   initViews(app, P);
   return P;
 }
