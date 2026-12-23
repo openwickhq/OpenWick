@@ -4,14 +4,15 @@
 // for crypto, and the median of its largest same-industry peers. Then one plain sentence: a
 // normal-sized move, with the market or sector, partly with either, mostly its own, or against the
 // market. On a chart shown in another currency, the move in that currency split into the symbol's
-// own move and the exchange rate's (the comparisons stay in its own currency). Below, headlines about it and its market from around then (lib/headlines.js keeps them).
+// own move and the exchange rate's (the comparisons stay in its own currency). For a daily bar, the
+// other markets' benchmarks on the same date, and whether it was a worldwide move. Below, headlines about it and its market from around then (lib/headlines.js keeps them).
 // It says what happened at the same time, never what caused it.
 import { api, esc, ticker } from "./api.js";
 import { lang, loc } from "./i18n.js";
 import { moveAt, LOOKBACK } from "./big-moves.js";
 import { sectorName } from "./sector-names.js";
 import { median } from "../lib/peers.js";
-import { benchmarkOf, barCovering, verdictOf, currencySplit } from "./move-facts.js";
+import { benchmarkOf, barCovering, verdictOf, currencySplit, otherMarkets, worldMove } from "./move-facts.js";
 import { currencyOf } from "./currency.js";
 import { fiatOf } from "./fx.js";
 import { parseTf } from "../lib/series.js";
@@ -27,7 +28,7 @@ function barsOf(symbol, tf, limit) {
   return bars;
 }
 
-const pct = (v) => `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(2)}%`;
+const pct = (v) => (Math.abs(v) < 0.005 ? "0.00%" : `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(2)}%`);
 const cls = (v) => (v >= 0 ? "up" : "down");
 const times = (m) => (m.x != null ? loc("{x}× its usual move", { x: m.x.toFixed(1) }) : "");
 
@@ -40,6 +41,17 @@ function newsHtml(news, old) {
     return old ? `<div class="mc-news">${head}<p class="mc-none">${esc(loc("No headlines saved from that time. OpenWick keeps the headlines it fetches, so later bars will have them."))}</p></div>` : "";
   return `<div class="mc-news">${head}${news.map((n) =>
     `<${n.url ? `a href="${esc(n.url)}" target="_blank" rel="noopener"` : "div"} class="mc-hl">${esc(n.title)}<span>${esc([n.source, shortDate(n.time)].filter(Boolean).join(" · "))}</span></${n.url ? "a" : "div"}>`).join("")}</div>`;
+}
+
+// The other markets that day, two to a line: each benchmark's move, or closed.
+function worldHtml(world) {
+  if (!world?.length) return "";
+  const head = `<div class="mc-news-h">${esc(loc("Other markets that day"))}</div>`;
+  // A weekend or holiday bar (crypto trades every day): one line instead of a list of closed markets.
+  if (world.every((w) => !w.m || w.b.name === "Bitcoin") && world.some((w) => !w.m))
+    return `<div class="mc-world">${head}<p class="mc-none">${esc(loc("Stock markets were closed that day."))}${world.find((w) => w.m) ? ` ${esc(loc("Bitcoin moved {pct}.", { pct: pct(world.find((w) => w.m).m.pct) }))}` : ""}</p></div>`;
+  return `<div class="mc-world">${head}<div class="mc-grid">${world.map(({ b, m }) =>
+    `<span class="mc-w"><span>${esc(b.name)}</span>${m ? `<b class="${cls(m.pct)}">${pct(m.pct)}</b>` : `<b class="mc-closed">${esc(loc("closed"))}</b>`}</span>`).join("")}</div></div>`;
 }
 
 let card = null;
@@ -92,10 +104,9 @@ export async function openMoveCard(pane, time, x, y) {
   const vol = stock.vol != null && stock.vol >= 1.5 ? loc("volume {v}× average", { v: stock.vol.toFixed(1) }) : "";
   const row = (label, m, extra = "") =>
     `<div class="mc-row"><span class="mc-name">${esc(label)}</span><b class="${cls(m.pct)}">${pct(m.pct)}</b><span class="mc-x">${esc([times(m), extra].filter(Boolean).join(" · "))}</span></div>`;
-  // The sector: the median move of its largest peers over the same bar (public/lib/peers.js).
   // st: market and sector moves (sector: the median move of its largest peers over the same bar,
-  // public/lib/peers.js), a loading state, and the headlines once they're in.
-  const st = { market: null, sector: null, state: bench?.self ? "self" : bench ? "loading" : null, news: null };
+  // public/lib/peers.js), a loading state, the other markets that day and the headlines once they're in.
+  const st = { market: null, sector: null, state: bench?.self ? "self" : bench ? "loading" : null, world: null, news: null };
   const draw = () => {
     const { market, sector, state } = st;
     const v = verdictOf(stock, market, sector);
@@ -116,10 +127,15 @@ export async function openMoveCard(pane, time, x, y) {
       `<div class="mc-when">${esc(name)} · ${esc(tf)} · ${esc(barDate(pane, time))}</div>` +
       row(fx ? loc("{symbol} in {cur}", { symbol: name, cur: native }) : name, stock, vol) + fxRow + (market ? row(bench.name, market) : "") +
       (sector ? row(sectorName(sector.name), sector, loc("median of the {n} largest companies", { n: sector.n })) : "") +
-      (sentence ? `<p class="mc-say">${esc(sentence)}</p>` : "") + fxSay +
+      (sentence ? `<p class="mc-say">${esc(sentence)}</p>` : "") + worldSay() + fxSay +
+      worldHtml(st.world) +
       newsHtml(st.news, old) +
       `<p class="mc-note">${esc(loc("What moved at the same time, not what caused it."))}</p>`;
     el.querySelector(".mc-x-btn").onclick = closeMoveCard;
+  };
+  const worldSay = () => {
+    if (!st.world || !worldMove(stock, st.world.map((w) => w.m))) return "";
+    return `<p class="mc-say">${esc(stock.pct < 0 ? loc("Part of a worldwide fall: most other markets fell sharply that day.") : loc("Part of a worldwide rise: most other markets rose sharply that day."))}</p>`;
   };
   draw();
   document.body.appendChild(el);
@@ -145,13 +161,24 @@ export async function openMoveCard(pane, time, x, y) {
       draw();
       place();
     });
-  if (bench.self) return;
   // Enough bars of each to reach back from now to this bar, with the LOOKBACK before it.
   const limit = Math.max(120, pane.bars.length - i + LOOKBACK + 10);
   const moveOf = (list) => {
     const j = barCovering(list, time, tfSec);
     return j > 0 ? moveAt(list, j) : null;
   };
+  // The other markets that day: daily bars only, since weekly bars start on different days at
+  // different sources and most markets are closed during another's intraday bars. A market whose
+  // bars couldn't be loaded is left out; one with no bar that day was closed.
+  if (tfSec === 86400)
+    Promise.all(otherMarkets(bench).map((b) => barsOf(b.symbol, tf, Math.max(300, limit)).then((list) => ({ b, m: moveOf(list) }), () => null)))
+      .then((list) => {
+        if (card !== el) return;
+        st.world = list.filter(Boolean);
+        draw();
+        place();
+      });
+  if (bench.self) return;
   const marketP = barsOf(bench.symbol, tf, Math.max(300, limit)).then(moveOf).catch(() => null);
   const sectorP = api.get(`/api/peers?symbol=${encodeURIComponent(sym)}`).then(async (r) => {
     if (!r?.peers?.length) return null;

@@ -1994,4 +1994,10 @@ export default {
   "{symbol} in {cur}": "{symbol}（{cur}）",
   "{own} in {native}, and {native} {rate} against {cur}": "以 {native} 计 {own}，{native} 兑 {cur} {rate}",
   "Most of the move in {cur} came from the exchange rate: {native} moved {rate} against {cur}.": "以 {cur} 计的涨跌大部分来自汇率：{native} 兑 {cur} 变动 {rate}。",
+  "Other markets that day": "当天其他市场",
+  "closed": "休市",
+  "Part of a worldwide fall: most other markets fell sharply that day.": "全球性下跌的一部分：当天大多数其他市场大幅下跌。",
+  "Part of a worldwide rise: most other markets rose sharply that day.": "全球性上涨的一部分：当天大多数其他市场大幅上涨。",
+  "Stock markets were closed that day.": "当天股市休市。",
+  "Bitcoin moved {pct}.": "比特币变动 {pct}。",
 };

@@ -55,7 +55,7 @@ test("moveAt gives any bar's move, its size against the usual one and its volume
   assert.equal(moveAt(bars, 99), null);
 });
 
-import { currencySplit } from "../public/js/move-facts.js";
+import { currencySplit, otherMarkets, worldMove } from "../public/js/move-facts.js";
 import { convertBars } from "../public/js/fx.js";
 import { pickPeers, listId, screenerUniverse, median } from "../public/lib/peers.js";
 
@@ -93,4 +93,17 @@ test("a move in another currency splits into the symbol's own move and the excha
   assert.ok(Math.abs((shown[1].close / shown[0].close - 1) * 100 - s.total) < 1e-9);
   assert.equal(currencySplit(bars, 1, null), null);
   assert.equal(currencySplit(bars, 0, fx), null);
+});
+
+test("the other markets that day, and when a move was part of a worldwide one", () => {
+  assert.deepEqual(otherMarkets({ symbol: "YAHOO:^GSPC" }).map((b) => b.name), ["Nikkei 225", "Hang Seng", "NIFTY 50", "DAX", "FTSE 100", "Bitcoin"]);
+  assert.equal(otherMarkets(null).length, 7);
+  const fall = { pct: -3, x: 3 }, big = (pct) => ({ pct, x: 2 }), small = (pct) => ({ pct, x: 0.5 });
+  assert.equal(worldMove(fall, [big(-2), big(-1.5), big(-2.5), big(-1), small(0.2), big(-3)]), true);
+  assert.equal(worldMove(fall, [big(-2), small(-0.3), big(-2.5), small(0.1), small(0.2), big(-3)]), false);
+  // markets closed that day don't count, but at least four must be open
+  assert.equal(worldMove(fall, [big(-2), null, big(-2.5), big(-1), null, null]), false);
+  assert.equal(worldMove(fall, [big(-2), null, big(-2.5), big(-1), big(-4), null]), true);
+  // a normal-sized move is never called worldwide
+  assert.equal(worldMove({ pct: -0.5, x: 0.6 }, [big(-2), big(-1.5), big(-2.5), big(-1)]), false);
 });

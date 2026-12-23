@@ -15,6 +15,22 @@ export const BENCHMARKS = {
   CRYPTO: { symbol: "BINANCE:BTCUSDT", name: "Bitcoin" },
 };
 
+// The other markets on the same date, in the order their trading day starts: Tokyo, Hong Kong,
+// Mumbai, Frankfurt, London, New York, then Bitcoin, which trades all day. `bench`: the symbol's own
+// benchmark (benchmarkOf), left out; null keeps them all.
+const DAY_ORDER = ["JP", "HK", "IN", "DE", "GB", "US", "CRYPTO"];
+export const otherMarkets = (bench) => DAY_ORDER.map((c) => BENCHMARKS[c]).filter((b) => b.symbol !== bench?.symbol);
+
+// True when the move was part of a worldwide one: a big move (1.5× usual or more) that at least two
+// thirds of the other markets with a bar that day matched, each with a big move the same way, and at
+// least four of them open. moves: [{ pct, x } or null for a market closed that day].
+export function worldMove(stock, moves) {
+  if (!stock?.pct || !(stock.x >= 1.5)) return false;
+  const open = moves.filter(Boolean);
+  const same = open.filter((m) => m.x >= 1.5 && Math.sign(m.pct) === Math.sign(stock.pct));
+  return open.length >= 4 && same.length >= Math.ceil((open.length * 2) / 3);
+}
+
 // The benchmark a symbol is compared with: null for forex and the like, and { self: true } for the
 // benchmark itself (and any Bitcoin pair).
 export function benchmarkOf(symbol) {

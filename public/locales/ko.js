@@ -1994,4 +1994,10 @@ export default {
   "{symbol} in {cur}": "{symbol} ({cur} 기준)",
   "{own} in {native}, and {native} {rate} against {cur}": "{native} 기준 {own}, {native}는 {cur} 대비 {rate}",
   "Most of the move in {cur} came from the exchange rate: {native} moved {rate} against {cur}.": "{cur} 기준 움직임의 대부분은 환율에서 나왔습니다: {native}는 {cur} 대비 {rate} 움직였습니다.",
+  "Other markets that day": "같은 날 다른 시장",
+  "closed": "휴장",
+  "Part of a worldwide fall: most other markets fell sharply that day.": "전 세계적 하락의 일부: 그날 대부분의 다른 시장도 크게 하락했습니다.",
+  "Part of a worldwide rise: most other markets rose sharply that day.": "전 세계적 상승의 일부: 그날 대부분의 다른 시장도 크게 상승했습니다.",
+  "Stock markets were closed that day.": "그날 주식 시장은 휴장이었습니다.",
+  "Bitcoin moved {pct}.": "비트코인은 {pct} 움직였습니다.",
 };

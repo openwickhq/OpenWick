@@ -2243,6 +2243,14 @@ body:has(> .main) :is(.tb, .drawbar button, .side-tabs button, .view-tabs button
 .move-card .mc-say { margin: 8px 0 0; padding-top: 9px; border-top: 1px solid var(--border); line-height: 1.45; }
 .move-card .mc-say + .mc-say { margin-top: 6px; padding-top: 0; border-top: 0; }
 .move-card .mc-note { margin: 6px 0 0; color: var(--muted); font-size: 11px; }
+.move-card .mc-world { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
+.move-card .mc-grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 14px; row-gap: 3px; margin-top: 4px; }
+.move-card .mc-w { display: flex; justify-content: space-between; gap: 6px; font-size: 12px; }
+.move-card .mc-w > span { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.move-card .mc-w b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.move-card .mc-w b.up { color: var(--up); }
+.move-card .mc-w b.down { color: var(--down); }
+.move-card .mc-w b.mc-closed { color: var(--muted); font-weight: 400; }
 .move-card .mc-news { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
 .move-card .mc-news-h { font-weight: 600; margin-bottom: 2px; }
 .move-card .mc-news .mc-hl { display: block; padding: 5px 0; color: var(--text); text-decoration: none; line-height: 1.35; }

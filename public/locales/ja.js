@@ -1994,4 +1994,10 @@ export default {
   "{symbol} in {cur}": "{symbol}（{cur}建て）",
   "{own} in {native}, and {native} {rate} against {cur}": "{native}建てで {own}、{native} は {cur} に対して {rate}",
   "Most of the move in {cur} came from the exchange rate: {native} moved {rate} against {cur}.": "{cur}建ての値動きの大半は為替によるものです：{native} は {cur} に対して {rate} 動きました。",
+  "Other markets that day": "同じ日の他の市場",
+  "closed": "休場",
+  "Part of a worldwide fall: most other markets fell sharply that day.": "世界的な下落の一部：その日は他の多くの市場も大きく下落しました。",
+  "Part of a worldwide rise: most other markets rose sharply that day.": "世界的な上昇の一部：その日は他の多くの市場も大きく上昇しました。",
+  "Stock markets were closed that day.": "その日は株式市場が休場でした。",
+  "Bitcoin moved {pct}.": "ビットコインは {pct} 動きました。",
 };

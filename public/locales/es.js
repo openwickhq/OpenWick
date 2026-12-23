@@ -1994,4 +1994,10 @@ export default {
   "{symbol} in {cur}": "{symbol} en {cur}",
   "{own} in {native}, and {native} {rate} against {cur}": "{own} en {native}, y el {native} {rate} frente al {cur}",
   "Most of the move in {cur} came from the exchange rate: {native} moved {rate} against {cur}.": "La mayor parte del movimiento en {cur} vino del tipo de cambio: el {native} se movió {rate} frente al {cur}.",
+  "Other markets that day": "Otros mercados ese día",
+  "closed": "cerrado",
+  "Part of a worldwide fall: most other markets fell sharply that day.": "Parte de una caída mundial: la mayoría de los demás mercados cayeron con fuerza ese día.",
+  "Part of a worldwide rise: most other markets rose sharply that day.": "Parte de una subida mundial: la mayoría de los demás mercados subieron con fuerza ese día.",
+  "Stock markets were closed that day.": "Los mercados de acciones estaban cerrados ese día.",
+  "Bitcoin moved {pct}.": "Bitcoin se movió {pct}.",
 };
