@@ -611,10 +611,19 @@ export function initPanels(app) {
         .map(
           (e) => {
             const data = alertMarketDataText(e.marketData);
-            return `<div class="card"><div>${esc(e.text)}</div><div class="sub">${new Date(e.at).toLocaleString()}${e.webhook ? ` · webhook ${esc(e.webhook)}` : ""}</div>${data ? `<div class="sub">${esc(data)}</div>` : ""}</div>`;
+            // An alert on one symbol opens the why-it-moved card for that day (move-card.js).
+            const t = e.barTime || Math.floor(Date.parse(e.at) / 1000);
+            const why = e.symbol && Number.isFinite(t) ? `<button class="btn small al-why" data-why="${esc(e.symbol)}" data-t="${t}">${esc(loc("Why did it move?"))}</button>` : "";
+            return `<div class="card"><div>${esc(e.text)}</div><div class="sub">${new Date(e.at).toLocaleString()}${e.webhook ? ` · webhook ${esc(e.webhook)}` : ""}</div>${data ? `<div class="sub">${esc(data)}</div>` : ""}${why}</div>`;
           },
         )
         .join("") || `<div class="pad hint-text">${loc("Nothing has fired yet.")}</div>`;
+    $("#alLog").onclick = (ev) => {
+      const b = ev.target.closest("[data-why]");
+      if (!b) return;
+      const r = b.getBoundingClientRect();
+      openDailyMoveCard({ symbol: b.dataset.why, label: labelFor(b.dataset.why) }, Number(b.dataset.t), r.left - 330, r.top);
+    };
     $("#alList").onchange = async (e) => {
       const box = e.target.closest("[data-skip-stale]");
       if (!box) return;
