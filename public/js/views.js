@@ -1,8 +1,9 @@
-// Full-screen views of the chart's symbol, picked from the dropdown next to the symbol name in the
-// top bar: Chart (the normal workspace), Financials, Seasonals, News and Technicals (rating meters).
+// Full-screen views of the chart's symbol, picked from the tabs in the middle of the
+// top bar: Chart (the normal workspace), Financials, Seasonals, News, Notes and Technicals.
 import { renderNews, renderSeasonals, renderFinancials } from "./research.js";
 import { drawTechnicals, TECH_TFS } from "./technicals-view.js";
 import { loc, locx } from "./i18n.js";
+import { notesPanel } from "./notes.js";
 
 const VIEWS = [
   ["chart", locx("Chart"), '<path d="M4 19h16M7 15V9M11 15V6M15 15v-4M19 15V8"/>'],
@@ -10,6 +11,7 @@ const VIEWS = [
   ["seasonals", locx("Seasonals"), '<path d="M3 15c3-6 5-6 8-2s5 4 10-4"/><path d="M3 20h18"/>'],
   ["news", locx("News"), '<path d="M5 5h11v14H7a2 2 0 0 1-2-2zM16 9h3v8a2 2 0 0 1-2 2M8 9h5M8 12h5M8 15h3"/>'],
   ["technicals", locx("Technicals"), '<path d="M6.3 18.7A8 8 0 1 1 17.7 18.7"/><path d="M12 5v1.6M5 13h1.6M17.4 13H19M7 8l1.1 1.1M17 8l-1.1 1.1"/><path d="M12 13l3.2-3.6"/><circle cx="12" cy="13" r="1.3"/>'],
+  ["notes", locx("Notes"), '<path d="M14 4H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9zM14 4v5h5M8.5 13h7M8.5 16.5h4.5"/>'],
 ];
 const $ = (s) => document.querySelector(s);
 
@@ -19,6 +21,9 @@ export function initViews(app, P) {
     tabs = $("#viewTabs");
   let current = "chart";
   let techTf = null;
+  // The Notes view (notes.js): trade ideas, theses and the journal, saved as you type.
+  let notes = null;
+  window.addEventListener("pagehide", () => notes?.flush());
 
   // The views as tabs in the top bar, one click each.
   tabs.innerHTML = VIEWS.map(([k, label]) => `<button role="tab" data-view="${k}" class="${k === "chart" ? "on" : ""}" aria-selected="${k === "chart"}">${loc(label)}</button>`).join("");
@@ -38,6 +43,10 @@ export function initViews(app, P) {
 
   function setView(v) {
     if (!VIEWS.some(([k]) => k === v)) v = "chart";
+    if (notes && v !== "notes") {
+      notes.flush();
+      notes = null;
+    }
     current = v;
     tabs.querySelectorAll("[data-view]").forEach((b) => {
       b.classList.toggle("on", b.dataset.view === v);
@@ -60,6 +69,11 @@ export function initViews(app, P) {
     else if (current === "seasonals") renderSeasonals(el, app);
     else if (current === "news") renderNews(el, app);
     else if (current === "technicals") renderTechnicals(el);
+    else if (current === "notes") {
+      el.classList.add("fv-notes");
+      notes = notesPanel(el, app);
+      notes.render();
+    }
   }
 
   // ---------- technicals ----------
@@ -76,6 +90,7 @@ export function initViews(app, P) {
   P.setView = setView;
   P.currentView = () => current;
   P.onViewSymbol = () => {
-    if (current !== "chart") draw();
+    if (current === "notes") notes?.onSymbol();
+    else if (current !== "chart") draw();
   };
 }

@@ -874,7 +874,6 @@ export default {
   "Alerts": "アラート",
   "Economic calendar": "経済カレンダー",
   "Object tree and data window": "オブジェクトツリーとデータウィンドウ",
-  "Notes: trade ideas, investing theses and your journal": "メモ：トレードのアイデア、投資の根拠、日誌",
   "Journal · OpenWick": "トレード日誌 · OpenWick",
   "Long + short": "ロング + ショート",
   "Import trades": "トレードを読み込む",

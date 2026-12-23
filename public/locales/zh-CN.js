@@ -874,7 +874,6 @@ export default {
   "Alerts": "提醒",
   "Economic calendar": "经济日历",
   "Object tree and data window": "对象树和数据窗口",
-  "Notes: trade ideas, investing theses and your journal": "笔记：交易想法、投资论点和你的日志",
   "Journal · OpenWick": "交易日志 · OpenWick",
   "Long + short": "多 + 空",
   "Import trades": "导入交易",

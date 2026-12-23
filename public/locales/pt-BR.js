@@ -874,7 +874,6 @@ export default {
   "Alerts": "Alertas",
   "Economic calendar": "Calendário econômico",
   "Object tree and data window": "Árvore de objetos e janela de dados",
-  "Notes: trade ideas, investing theses and your journal": "Notas: ideias de trade, teses de investimento e seu diário",
   "Journal · OpenWick": "Diário · OpenWick",
   "Long + short": "Compradas + vendidas",
   "Import trades": "Importar operações",

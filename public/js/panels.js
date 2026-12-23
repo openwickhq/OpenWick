@@ -19,12 +19,10 @@ import {
 } from "./api.js";
 import { BY_ID, INDICATORS } from "../lib/indicators.js";
 import { openScriptEditor, signalRules } from "./script-editor.js";
-import { renderNews } from "./research.js";
 import { marketStatus as sharedStatus } from "./market-status.js";
 import { initViews } from "./views.js";
 import { loadStockCard, stockCardHtml, cardInfo } from "./stock-card.js";
 import { objectsPanel } from "./objects.js";
-import { notesPanel } from "./notes.js";
 import { isSection, sectionName, symbolsOf, exportList, importList, moveEntry, sectionsOf } from "./watchlist-io.js";
 import { mountQuantChecks } from "./quantui.js";
 import { makeResizable, LIMITS } from "./resize.js";
@@ -63,8 +61,6 @@ export function initPanels(app) {
     bottom = $("#bottomBody"),
     bottomEl = $("#bottom");
   const objects = objectsPanel(side, app);
-  const notes = notesPanel(side, app);
-  window.addEventListener("pagehide", () => notes.flush());
   let sideTab = "watchlist",
     bottomTab = "tester";
   const P = {};
@@ -132,7 +128,7 @@ export function initPanels(app) {
   function showBottom(t, toggle = false) {
     // Old names (links with ?tab=): paper trading has its own panel; seasonals and financials are views.
     if (t === "paper") return togglePaper(true);
-    if (["seasonals", "financials", "technicals", "news"].includes(t)) return P.setView?.(t);
+    if (["seasonals", "financials", "technicals", "news", "notes"].includes(t)) return P.setView?.(t);
     if (t === "editor") return openScriptEditor(app);
     t = "tester";
     if (
@@ -158,8 +154,6 @@ export function initPanels(app) {
       },
       alerts: renderAlerts,
       calendar: renderCalendar,
-      news: () => renderNews(side, app),
-      notes: () => notes.render(),
       objects: () => objects.render(),
     })[sideTab]();
   const renderBottom = () => {
@@ -1558,8 +1552,6 @@ export function initPanels(app) {
     const sym = app.active?.cfg.symbol;
     if (sym !== lastSymbol) {
       lastSymbol = sym;
-      if (sideTab === "news") renderNews(side, app);
-      if (sideTab === "notes") notes.onSymbol();
       P.onViewSymbol?.();
     }
     if (paperOpen()) renderPaper();
