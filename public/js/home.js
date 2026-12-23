@@ -4,9 +4,12 @@ import { api, esc, fmtPrice, fmtPct } from "./api.js";
 import { $, chartUrl, pageUrl, cls, mountSite, onThemeChange, wireSearch, ago, badge } from "./site.js";
 import { breadthHtml, indexMembers, rowsOf, groupOf, slugOf } from "./breadth.js";
 import { country, countryCode, home } from "./country.js";
-import { loc } from "./i18n.js";
+import { loc, lang } from "./i18n.js";
 import { sectorName } from "./sector-names.js";
 import { recentSymbols } from "./sym-search.js";
+import { trackVisit, visitFrom } from "./last-visit.js";
+import { movesSince } from "./big-moves.js";
+import { openDailyMoveCard } from "./move-card.js";
 
 await mountSite("home");
 onThemeChange(() => drawTiles());
@@ -121,6 +124,35 @@ async function refreshWatchlist() {
     drawWatchlist();
   } catch { /* keep the last prices */ }
 }
+// ---------- since you were last here ----------
+// The unusual daily moves (big-moves.js movesSince) of the symbols in all your watchlists since your
+// last visit (last-visit.js), biggest first. Hidden on a first visit, and when nothing moved much.
+const SINCE_MAX = 60, SINCE_SHOWN = 6;
+async function loadSince() {
+  const from = visitFrom(trackVisit());
+  if (from == null) return;
+  const syms = [...new Set(Object.values(wl.lists).flat().filter((s) => typeof s === "string" && !s.startsWith("###")))].slice(0, SINCE_MAX);
+  const bars = {};
+  for (let k = 0; k < syms.length; k += 6)
+    await Promise.all(syms.slice(k, k + 6).map((s) => api.candles(s, "1D", 120).then((r) => { bars[s] = r.candles; }, () => {})));
+  const moves = movesSince(bars, from);
+  $("#sinceBlock").hidden = !moves.length;
+  if (!moves.length) return;
+  $("#sinceWhen").textContent = new Date(from * 1000).toLocaleDateString(lang, { weekday: "short", day: "numeric", month: "short" });
+  const day = (t) => new Date(t * 1000).toLocaleDateString(lang, { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+  $("#sinceRows").innerHTML = moves.slice(0, SINCE_SHOWN).map((m) => {
+    const label = wl.quotes[m.symbol]?.label || m.symbol.split(":").pop().replace(/\.(NS|BO)$/, "");
+    return `<div class="hw-row sn-row"><a class="sn-sym" href="${esc(pageUrl(m.symbol))}">${badge(m.symbol, label)}<span class="hw-name"><b>${esc(label)}</b><small>${esc(day(m.time))} · ${esc(loc("{x}× its usual move", { x: m.x.toFixed(1) }))}</small></span></a><span class="hw-ch ${cls(m.pct)}">${fmtPct(m.pct)}</span><button class="why-btn" data-why="${esc(m.symbol)}" data-label="${esc(label)}" data-t="${m.time}" title="${esc(loc("Why did it move?"))}">${esc(loc("Why?"))}</button></div>`;
+  }).join("");
+  $("#sinceMore").textContent = moves.length > SINCE_SHOWN ? loc("and {n} more", { n: moves.length - SINCE_SHOWN }) : "";
+}
+$("#sinceRows").onclick = (e) => {
+  const b = e.target.closest("[data-why]");
+  if (!b) return;
+  const r = b.getBoundingClientRect();
+  openDailyMoveCard({ symbol: b.dataset.why, label: b.dataset.label }, Number(b.dataset.t), r.right - 300, r.bottom + 24);
+};
+
 $("#wlLists").onclick = (e) => {
   const n = e.target.closest("[data-l]")?.dataset.l;
   if (!n || n === wl.name) return;
@@ -304,7 +336,7 @@ async function loadCalendar() {
 
 loadTiles();
 refreshRecent();
-loadWatchlist();
+loadWatchlist().then(loadSince);
 loadIndia();
 loadCrypto();
 loadNews("#newsIndia", H.news);

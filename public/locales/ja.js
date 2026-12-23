@@ -2089,5 +2089,7 @@ export default {
   "Rates checked on {date}. They change: check your broker's contract note.": "料率は {date} 時点で確認したものです。変わることがあるので、証券会社の取引報告書で確認してください。",
   "Why?": "なぜ？",
   "The day the trade closed (or opened, while it's open): its move next to its market, sector and the news": "取引を閉じた日（保有中なら建てた日）：その日の動きを市場、業種、ニュースと並べて",
+  "Since you were last here": "前回の訪問以降",
+  "and {n} more": "ほか {n} 件",
   "No bar for that day: a holiday, or not in the data": "その日の足がありません：休場日か、データにない日です",
 };

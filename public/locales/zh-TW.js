@@ -2089,5 +2089,7 @@ export default {
   "Rates checked on {date}. They change: check your broker's contract note.": "費率核對於 {date}。費率會變動：請以券商成交單為準。",
   "Why?": "為什麼？",
   "The day the trade closed (or opened, while it's open): its move next to its market, sector and the news": "交易結束（或仍持有時開倉）那天：它的漲跌與市場、產業和新聞對照",
+  "Since you were last here": "自你上次來過以後",
+  "and {n} more": "還有 {n} 個",
   "No bar for that day: a holiday, or not in the data": "那天沒有K線：休市，或資料中沒有",
 };

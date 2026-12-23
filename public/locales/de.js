@@ -2089,5 +2089,7 @@ export default {
   "Rates checked on {date}. They change: check your broker's contract note.": "Sätze geprüft am {date}. Sie ändern sich: prüfe die Abrechnung deines Brokers.",
   "Why?": "Warum?",
   "The day the trade closed (or opened, while it's open): its move next to its market, sector and the news": "Der Tag, an dem der Trade geschlossen wurde (oder eröffnet, solange er offen ist): seine Bewegung neben Markt, Branche und Nachrichten",
+  "Since you were last here": "Seit deinem letzten Besuch",
+  "and {n} more": "und {n} weitere",
   "No bar for that day: a holiday, or not in the data": "Keine Kerze für diesen Tag: ein Feiertag, oder nicht in den Daten",
 };
