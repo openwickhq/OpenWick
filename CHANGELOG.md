@@ -16,6 +16,7 @@ release on GitHub.
 
 ### Changed
 
+- **Full screen from the chart.** The full-screen button moved from the top bar to the chart's top-right corner, beside the price scale; in full screen it turns into the button that leaves it.
 - **Buttons rounded like the panels.** Buttons in the chart window have the same corner radius as the panels around them.
 - **The watchlist uses the whole side panel.** The resizable details card under it is gone; the same details are in the Overview tab.
 - **Remove a recent from search.** Each recent result in a search box (on the site pages and the chart) has a × that takes it out of the list. The Clear button on the home page's Recently viewed section is gone.

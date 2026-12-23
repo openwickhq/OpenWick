@@ -2213,3 +2213,12 @@ body.chart-only-bare.chart-only .focus-peek { display: flex; gap: 6px; position:
 :root { --panel-r: 12px; }
 body:has(> .main) :is(.topbar, .drawbar, .side, .view-tabs) { border-radius: var(--panel-r); }
 body:has(> .main) :is(.tb, .drawbar button, .side-tabs button, .view-tabs button, .range-list button, .focus-peek button) { border-radius: var(--panel-r); }
+
+/* The full-screen button in the chart's top-right corner, beside the price scale (chart.js). In a
+   layout of several charts only the active one shows it; Chart only has its own exit button. */
+.pane .pane-full { position: absolute; z-index: 4; top: 8px; width: 30px; height: 30px; display: grid; place-items: center; padding: 0; border: 1.5px solid var(--card-border); border-radius: var(--panel-r, 12px); background: var(--chart-bg); color: var(--muted); cursor: pointer; }
+.pane .pane-full:hover { color: var(--text); }
+.pane .pane-full svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.pane .pane-full .fs-off, body.is-fullscreen .pane .pane-full .fs-on { display: none; }
+body.is-fullscreen .pane .pane-full .fs-off { display: block; }
+.pane .pane-full.hidden, .grid:not([data-count="1"]) .pane:not(.active) .pane-full, body.chart-only .pane .pane-full { display: none; }

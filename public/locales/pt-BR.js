@@ -1970,4 +1970,5 @@ export default {
   "Stopped out {result}": "Stop atingido {result}",
   "Open P&L {result}": "P&L em aberto {result}",
   "Remove from recent": "Remover dos recentes",
+  "Exit fullscreen": "Sair da tela cheia",
 };

@@ -177,6 +177,7 @@ export class ChartPane {
     const nb = (act, title, d) => `<button data-nav="${act}" title="${title}"><svg viewBox="0 0 24 24">${d}</svg></button>`;
     el.innerHTML =
       '<div class="chart"></div><div class="cur-label hidden"></div>' +
+      `<button class="pane-full hidden" title="${loc("Fullscreen")}" aria-label="${loc("Fullscreen")}"><svg class="fs-on" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg><svg class="fs-off" viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" /></svg></button>` +
       '<button class="cd-toggle hidden" aria-pressed="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.5 1.5M10 3h4"/></svg></button>' +
       `<div class="nav-ctl">${nb("out", loc("Zoom out"), '<path d="M6 12h12"/>')}${nb("in", loc("Zoom in"), '<path d="M6 12h12M12 6v12"/>')}${nb("left", loc("Scroll left"), '<path d="M14 6l-6 6 6 6"/>')}${nb("right", loc("Scroll right"), '<path d="M10 6l6 6-6 6"/>')}${nb("reset", loc("Reset chart view (Alt+R)"), '<path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4 4v4h4"/>')}</div>` +
       `<div class="legend"></div><div class="pane-msg hidden"></div><button class="to-latest hidden" title="${loc("Scroll to the latest bar")}"><svg viewBox="0 0 24 24"><path d="M6 7l5 5-5 5M13 7l5 5-5 5" /></svg></button>`;
@@ -186,6 +187,12 @@ export class ChartPane {
     this.createChart();
     el.addEventListener("mousedown", () => app.setActive(this), true);
     this.bindNavButtons();
+    // Full screen, from the button in the chart's top-right corner (placeChrome puts it beside the price scale).
+    el.querySelector(".pane-full").onclick = (e) => {
+      e.stopPropagation();
+      if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+      else document.documentElement.requestFullscreen?.().catch(() => {});
+    };
   }
 
   // ---------- setup ----------
@@ -1813,6 +1820,9 @@ export class ChartPane {
       cd.style.width = `${scaleW}px`;
       cd.style.height = `${axisH}px`;
       cd.classList.toggle("hidden", !scaleW || !axisH);
+      const full = this.el.querySelector(".pane-full");
+      full.style.right = `${scaleW + 8}px`;
+      full.classList.toggle("hidden", !scaleW);
       const nav = this.el.querySelector(".nav-ctl");
       nav.style.left = `${plotW / 2}px`;
       nav.style.bottom = `${this.chart.timeScale().height() + 34}px`;

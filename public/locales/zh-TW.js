@@ -1970,4 +1970,5 @@ export default {
   "Stopped out {result}": "已停損 {result}",
   "Open P&L {result}": "未實現損益 {result}",
   "Remove from recent": "從最近中移除",
+  "Exit fullscreen": "結束全螢幕",
 };

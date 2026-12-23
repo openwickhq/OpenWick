@@ -1970,4 +1970,5 @@ export default {
   "Stopped out {result}": "損切り {result}",
   "Open P&L {result}": "含み損益 {result}",
   "Remove from recent": "最近の項目から削除",
+  "Exit fullscreen": "全画面を終了",
 };

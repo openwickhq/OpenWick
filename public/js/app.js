@@ -774,8 +774,12 @@ class App {
     };
     $("#tfMenu").onclick = (e) => e.stopPropagation();
     document.addEventListener("click", () => $("#tfDd").classList.remove("open"));
-    $("#fullBtn").onclick = () =>
-      document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
+    // The full-screen button sits in each chart's corner (chart.js); its icon and label follow the state.
+    document.addEventListener("fullscreenchange", () => {
+      const on = !!document.fullscreenElement;
+      document.body.classList.toggle("is-fullscreen", on);
+      document.querySelectorAll(".pane-full").forEach((b) => (b.title = b.ariaLabel = on ? loc("Exit fullscreen") : loc("Fullscreen")));
+    });
     // Chart only: the top bar, side panel and bottom panels go away and the window goes full screen.
     // Exit chart only, Esc or leaving full screen brings the rest back.
     const chartOnly = (on) => {
