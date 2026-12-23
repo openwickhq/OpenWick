@@ -43,15 +43,18 @@ function newsHtml(news, old) {
     `<${n.url ? `a href="${esc(n.url)}" target="_blank" rel="noopener"` : "div"} class="mc-hl">${esc(n.title)}<span>${esc([n.source, shortDate(n.time)].filter(Boolean).join(" · "))}</span></${n.url ? "a" : "div"}>`).join("")}</div>`;
 }
 
-// The other markets that day, two to a line: each benchmark's move, or closed.
+// The other markets that day, two to a line: each benchmark's move, closed, or a dash when its
+// bar for that day isn't in yet.
 function worldHtml(world) {
   if (!world?.length) return "";
   const head = `<div class="mc-news-h">${esc(loc("Other markets that day"))}</div>`;
   // A weekend or holiday bar (crypto trades every day): one line instead of a list of closed markets.
-  if (world.every((w) => !w.m || w.b.name === "Bitcoin") && world.some((w) => !w.m))
+  // A market whose bars end before this one hasn't sent that day yet: a dash, not closed (but every
+  // stock market is closed on a Saturday or Sunday).
+  if (world.every((w) => (!w.m && !w.late) || w.b.name === "Bitcoin") && world.some((w) => !w.m))
     return `<div class="mc-world">${head}<p class="mc-none">${esc(loc("Stock markets were closed that day."))}${world.find((w) => w.m) ? ` ${esc(loc("Bitcoin moved {pct}.", { pct: pct(world.find((w) => w.m).m.pct) }))}` : ""}</p></div>`;
-  return `<div class="mc-world">${head}<div class="mc-grid">${world.map(({ b, m }) =>
-    `<span class="mc-w"><span>${esc(b.name)}</span>${m ? `<b class="${cls(m.pct)}">${pct(m.pct)}</b>` : `<b class="mc-closed">${esc(loc("closed"))}</b>`}</span>`).join("")}</div></div>`;
+  return `<div class="mc-world">${head}<div class="mc-grid">${world.map(({ b, m, late }) =>
+    `<span class="mc-w"><span>${esc(b.name)}</span>${m ? `<b class="${cls(m.pct)}">${pct(m.pct)}</b>` : `<b class="mc-closed">${late ? "—" : esc(loc("closed"))}</b>`}</span>`).join("")}</div></div>`;
 }
 
 let card = null;
@@ -71,23 +74,46 @@ function onKey(e) {
   }
 }
 
-// When the bar at `time` (one of pane.bars) is shown, in the date or date and time the chart uses.
-function barDate(pane, time) {
-  const intraday = parseTf(pane.cfg.tf).seconds < 86400;
+// When the bar at `time` is shown, in the date or date and time the chart uses.
+function barDate(tf, time, utc) {
+  const intraday = parseTf(tf).seconds < 86400;
   return new Date(time * 1000).toLocaleString(lang, intraday
-    ? { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", ...(pane.app.settings.utc ? { timeZone: "UTC" } : {}) }
+    ? { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", ...(utc ? { timeZone: "UTC" } : {}) }
     : { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 }
 
-// Opens the card for the bar starting at `time`, next to the screen point (x, y).
-export async function openMoveCard(pane, time, x, y) {
+// Opens the card for the chart's bar starting at `time`, next to the screen point (x, y).
+export function openMoveCard(pane, time, x, y) {
+  const sym = pane.cfg.symbol;
+  return openMoveCardFor({
+    symbol: sym, tf: pane.cfg.tf, bars: pane.replay ? pane.bars.slice(0, pane.replay.index + 1) : pane.bars,
+    label: pane.app.panels?.labelOf?.(sym), utc: pane.app.settings.utc, fx: pane.fx,
+  }, time, x, y);
+}
+
+// The card for a symbol's daily bar from anywhere (a watchlist row, a movers list, an alert, a journal
+// day): the bar covering `time` (seconds; the latest bar when it's left out). Its daily bars load first.
+export async function openDailyMoveCard({ symbol, label }, time, x, y) {
   closeMoveCard();
-  const bars = pane.replay ? pane.bars.slice(0, pane.replay.index + 1) : pane.bars;
+  const opened = (card = document.createElement("div")); // a placeholder, so a second open wins
+  const bars = await barsOf(symbol, "1D", 400).catch(() => []);
+  if (card !== opened) return;
+  card = null;
+  const j = time == null ? bars.length - 1 : barCovering(bars, time, 86400);
+  if (j < 1) return;
+  return openMoveCardFor({ symbol, tf: "1D", bars, label }, bars[j].time, x, y);
+}
+
+// src: { symbol, tf, bars (oldest first, in the symbol's own currency), label?, utc?, fx? (the
+// chart's exchange rates when it's shown in another currency) }.
+export async function openMoveCardFor(src, time, x, y) {
+  closeMoveCard();
+  const { bars, tf } = src;
   const i = bars.findIndex((b) => b.time === time);
   const stock = moveAt(bars, i);
   if (!stock) return;
-  const sym = pane.cfg.symbol, tf = pane.cfg.tf;
-  const name = pane.app.panels?.labelOf?.(sym) || ticker(sym).replace(/\.(NS|BO)$/, "");
+  const sym = src.symbol;
+  const name = src.label || ticker(sym).replace(/\.(NS|BO)$/, "");
   const bench = benchmarkOf(sym);
   const el = (card = document.createElement("div"));
   el.className = "move-card";
@@ -96,8 +122,8 @@ export async function openMoveCard(pane, time, x, y) {
   // A bar older than the news feeds reach (about two months) has only the headlines kept since.
   const old = time * 1000 < Date.now() - 60 * 86400e3;
   // The chart in another currency: the move as shown, and how much of it was the exchange rate.
-  const fx = currencySplit(bars, i, pane.fx);
-  const native = fiatOf(currencyOf(sym)), shownCur = pane.fx?.code;
+  const fx = currencySplit(bars, i, src.fx);
+  const native = fiatOf(currencyOf(sym)), shownCur = src.fx?.code;
   const fxRow = fx ? `<div class="mc-row"><span class="mc-name">${esc(loc("{symbol} in {cur}", { symbol: name, cur: shownCur }))}</span><b class="${cls(fx.total)}">${pct(fx.total)}</b><span class="mc-x">${esc(loc("{own} in {native}, and {native} {rate} against {cur}", { own: pct(fx.own), rate: pct(fx.rate), native, cur: shownCur }))}</span></div>` : "";
   const fxSay = fx && Math.abs(fx.rate) >= 0.25 && Math.abs(fx.rate) > Math.abs(fx.own)
     ? `<p class="mc-say">${esc(loc("Most of the move in {cur} came from the exchange rate: {native} moved {rate} against {cur}.", { cur: shownCur, native, rate: pct(fx.rate) }))}</p>` : "";
@@ -124,7 +150,7 @@ export async function openMoveCard(pane, time, x, y) {
       : v === "against" ? loc("Against its market: {index} moved {pct} at the same time.", vars)
       : "";
     el.innerHTML = `<div class="mc-head"><span>${esc(loc("Why did it move?"))}</span><button class="mc-x-btn" aria-label="${esc(loc("Close"))}" title="${esc(loc("Close"))}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>` +
-      `<div class="mc-when">${esc(name)} · ${esc(tf)} · ${esc(barDate(pane, time))}</div>` +
+      `<div class="mc-when">${esc(name)} · ${esc(tf)} · ${esc(barDate(tf, time, src.utc))}</div>` +
       row(fx ? loc("{symbol} in {cur}", { symbol: name, cur: native }) : name, stock, vol) + fxRow + (market ? row(bench.name, market) : "") +
       (sector ? row(sectorName(sector.name), sector, loc("median of the {n} largest companies", { n: sector.n })) : "") +
       (sentence ? `<p class="mc-say">${esc(sentence)}</p>` : "") + worldSay() + fxSay +
@@ -162,7 +188,7 @@ export async function openMoveCard(pane, time, x, y) {
       place();
     });
   // Enough bars of each to reach back from now to this bar, with the LOOKBACK before it.
-  const limit = Math.max(120, pane.bars.length - i + LOOKBACK + 10);
+  const limit = Math.max(120, bars.length - i + LOOKBACK + 10);
   const moveOf = (list) => {
     const j = barCovering(list, time, tfSec);
     return j > 0 ? moveAt(list, j) : null;
@@ -170,8 +196,9 @@ export async function openMoveCard(pane, time, x, y) {
   // The other markets that day: daily bars only, since weekly bars start on different days at
   // different sources and most markets are closed during another's intraday bars. A market whose
   // bars couldn't be loaded is left out; one with no bar that day was closed.
+  const weekend = [0, 6].includes(new Date(time * 1000).getUTCDay());
   if (tfSec === 86400)
-    Promise.all(otherMarkets(bench).map((b) => barsOf(b.symbol, tf, Math.max(300, limit)).then((list) => ({ b, m: moveOf(list) }), () => null)))
+    Promise.all(otherMarkets(bench).map((b) => barsOf(b.symbol, tf, Math.max(300, limit)).then((list) => ({ b, m: moveOf(list), late: !(list.at(-1)?.time >= time) && !weekend }), () => null)))
       .then((list) => {
         if (card !== el) return;
         st.world = list.filter(Boolean);

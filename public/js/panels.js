@@ -22,6 +22,7 @@ import { openScriptEditor, signalRules } from "./script-editor.js";
 import { marketStatus as sharedStatus } from "./market-status.js";
 import { initViews } from "./views.js";
 import { loadStockCard, stockCardHtml, cardInfo } from "./stock-card.js";
+import { openDailyMoveCard } from "./move-card.js";
 import { objectsPanel } from "./objects.js";
 import { isSection, sectionName, symbolsOf, exportList, importList, moveEntry, sectionsOf } from "./watchlist-io.js";
 import { mountQuantChecks } from "./quantui.js";
@@ -380,6 +381,9 @@ export function initPanels(app) {
       const mine = list.slice(0, list.indexOf(s)).filter(isSection).at(-1);
       const sections = list.filter((x) => isSection(x) && x !== mine);
       const items = [
+        // The card for its latest daily bar (move-card.js), next to where the menu opened.
+        { label: loc("Why did it move?"), run: () => openDailyMoveCard({ symbol: s, label: labelFor(s) }, null, e.clientX, e.clientY) },
+        { sep: true },
         ...flagItems(s),
         { sep: true },
         ...sections.map((h) => ({ label: loc("Move to {section}", { section: sectionName(h) }), run: () => { const i = list.indexOf(h); setList(moveEntry(list, s, list.slice(i + 1).find((x) => isSection(x)) ?? null)); } })),
