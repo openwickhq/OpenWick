@@ -2088,4 +2088,5 @@ export default {
   "Sale price to break even": "본전 매도가",
   "Rates checked on {date}. They change: check your broker's contract note.": "요율은 {date} 기준으로 확인했습니다. 바뀔 수 있으니 증권사 거래 내역서로 확인하세요.",
   "Why?": "왜?",
+  "The day the trade closed (or opened, while it's open): its move next to its market, sector and the news": "거래를 마친 날(보유 중이면 진입한 날): 그날의 움직임을 시장, 업종, 뉴스와 나란히",
 };

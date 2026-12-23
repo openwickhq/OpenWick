@@ -14,6 +14,7 @@ import {
 import { readRowsFile } from "./holdings-import.js";
 import { localTime, countryOf, currencySign, plainTicker, exchangeOf } from "../lib/markets.js";
 import { loc, locx, lang } from "./i18n.js";
+import { openDailyMoveCard } from "./move-card.js";
 // Dates in the interface language (English keeps the day-month order it has always used).
 const DATE_LANG = lang === "en" ? "en-GB" : lang;
 // Labels and keys that come from lib/journal.js (GROUPS, weekdays), shown in the interface language.
@@ -895,6 +896,7 @@ function select(id, reveal = false) {
   const a = $("#dOpenChart");
   a.hidden = DEMO || isDerivative(t.sym);
   a.href = `/chart?symbol=${encodeURIComponent(t.sym)}&tf=${chartTf(t)}&replay=${t.entryTime}`;
+  $("#dWhy").hidden = a.hidden;
   drawSide();
   if (loadedId !== id) {
     loadedId = id;
@@ -903,6 +905,13 @@ function select(id, reveal = false) {
   if (reveal) $("#detail").scrollIntoView({ behavior: "smooth", block: "start" });
 }
 const move = (d) => cur >= 0 && order[cur + d] && select(order[cur + d].trade.id);
+// The why-it-moved card (move-card.js) for the day the trade closed, or opened while it's open.
+$("#dWhy").onclick = (e) => {
+  const t = order[cur]?.trade;
+  if (!t) return;
+  const b = e.currentTarget.getBoundingClientRect();
+  openDailyMoveCard({ symbol: t.sym, label: label(t.sym) }, t.exitTime ?? t.entryTime, b.right - 300, b.bottom + 24);
+};
 
 // The finest timeframe on which the main chart (3000 bars by default) still reaches back to the trade.
 function chartTf(t) {
