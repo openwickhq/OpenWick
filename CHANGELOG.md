@@ -34,6 +34,7 @@ release on GitHub.
 
 ### Fixed
 
+- **Panning a chart shown in another currency.** A live chart shown in another currency (Bitcoin in rupees, say) kept jumping back to the latest bar while it was being panned. Heikin Ashi, Renko and the other redrawn chart types had the same problem.
 - **The collapsed side panel on the chart.** Hiding the panel left its content squeezed into the narrow strip. The strip now shows only the arrow that opens it, and the whole strip opens it.
 - **Search results open on the first click.** A result clicked slowly, or while more matches were arriving, could fail to open in the search on the home page and the site's top bar.
 - **Positions and ranges.** Price changes on the price range and measure tools show the same decimals as the price (72.01, not 72.0067), the entry line of a long or short position has a readable tag, long and short positions have their own icons, and the tool names in the menu stay on one line.

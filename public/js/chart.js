@@ -664,8 +664,8 @@ export class ChartPane {
 
   render(resetView) {
     const prevRange = this.chart.timeScale().getVisibleLogicalRange();
-    const atEnd =
-      prevRange && this.shown.length && prevRange.to >= this.shown.length - 3;
+    const prevCount = this.shown.length;
+    const atEnd = prevRange && prevCount && prevRange.to >= prevCount - 3;
     if (this.mainType !== this.cfg.type) this.makeMainSeries();
     this.shown = this.visibleBars();
     this.times = this.shown.map((b) => this.toChart(b.time));
@@ -700,7 +700,15 @@ export class ChartPane {
     this.drawings.update();
     if (resetView && this.shown.length)
       this.chart.timeScale().setVisibleLogicalRange(this.defaultRange());
-    if (!resetView && this.shown.length && (this.replay || atEnd)) {
+    // A view at the latest bar moves along by as many bars as were added (or removed, after a
+    // switch to Renko and the like). Nothing moves when the count is the same: a redraw on every
+    // live tick (charts in another currency, Heikin Ashi...) would otherwise pull the view back to
+    // the latest bar while it is being panned.
+    if (!resetView && !this.replay && atEnd && prevRange) {
+      const added = this.shown.length - prevCount;
+      if (added) this.chart.timeScale().setVisibleLogicalRange({ from: prevRange.from + added, to: prevRange.to + added });
+    }
+    if (!resetView && this.shown.length && this.replay) {
       const def = this.defaultRange();
       const w = prevRange ? Math.max(20, prevRange.to - prevRange.from) : def.to - def.from;
       const n = this.shown.length;
