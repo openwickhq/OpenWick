@@ -9,6 +9,10 @@ const STEPS = [
   { more: ["#undoBtn", "#redoBtn"] },
   { fold: ["#tbQuote .tq-chg"] },
   { fold: [":scope > .sep"], tight: true },
+  // Still too wide: the view tabs scroll sideways instead of pushing the buttons off the window, and
+  // on the narrowest windows Settings joins the More menu, so it can always be reached.
+  { cls: "tabs-scroll" },
+  { more: ["#settingsBtn"] },
 ];
 // The toolbar on the chart folds labels into icons, least-used first; if it still doesn't fit it
 // wraps onto a second line, so every button stays in view.
@@ -17,7 +21,7 @@ const CHART_STEPS = [["#typeLabel", "#gridLabel"], ["#alertBtn > span", "#replay
 const LABEL = {
   fullBtn: loc("Fullscreen"), snapBtn: loc("Download chart image"), csvBtn: loc("Export chart data (CSV)"), themeBtn: loc("Light / dark theme"),
   syncLabel: loc("Same symbol on every chart"), tplBtn: loc("Chart templates"), compareBtn: loc("Compare or add symbol"),
-  undoBtn: loc("Undo"), redoBtn: loc("Redo"), replayBtn: loc("Bar replay"), alertBtn: loc("Create alert"),
+  undoBtn: loc("Undo"), redoBtn: loc("Redo"), settingsBtn: loc("Settings"), replayBtn: loc("Bar replay"), alertBtn: loc("Create alert"),
 };
 const SYNC_IC = '<svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>';
 const KEYS = { undoBtn: "Ctrl+Z", redoBtn: "Ctrl+Y", alertBtn: "Alt+A" };
@@ -34,7 +38,7 @@ export function initTopbarFit() {
     if (busy) return;
     busy = true;
     for (const el of bar.querySelectorAll(".tb-fold, .tb-more")) el.classList.remove("tb-fold", "tb-more");
-    bar.classList.remove("tight");
+    bar.classList.remove("tight", "tabs-scroll");
     moreDd.hidden = true;
     for (const step of STEPS) {
       if (fits()) break;
@@ -42,6 +46,7 @@ export function initTopbarFit() {
       for (const el of all(step.more || [])) el.classList.add("tb-more");
       if (step.more) moreDd.hidden = false;
       if (step.tight) bar.classList.add("tight");
+      if (step.cls) bar.classList.add(step.cls);
     }
     if (moreDd.hidden) close();
     busy = false;

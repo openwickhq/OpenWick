@@ -2151,6 +2151,11 @@ kbd, .sc-keys kbd { display: inline-block; min-width: 20px; padding: 2px 6px; bo
 .view-tabs button { height: 28px; padding: 0 11px; border: 0; border-radius: 7px; background: transparent; color: var(--muted); font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
 .view-tabs button:hover { color: var(--text); }
 .view-tabs button.on { color: var(--text); background: var(--accent-soft); }
+/* a narrow window (topbar-fit.js): the tabs scroll sideways so the buttons after them stay in view */
+.topbar.tabs-scroll .view-tabs { flex: 0 1 auto; min-width: 64px; overflow-x: auto; scrollbar-width: none; }
+.topbar.tabs-scroll .view-tabs::-webkit-scrollbar { display: none; }
+.topbar.tabs-scroll .view-tabs button { flex: none; }
+.topbar.tabs-scroll > .spacer { flex: 0 0 4px; }
 
 /* ===== The chart's info line: the symbol as a quiet chip, open/high/low/close in the text colour
    with muted letters, and the bar's change as a tinted pill. ===== */
