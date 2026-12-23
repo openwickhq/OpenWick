@@ -2281,3 +2281,41 @@ body:has(> .main) :is(.tb, .drawbar button, .side-tabs button, .view-tabs button
 .hp-thumb { flex: none; width: 64px; height: 78px; border: 4px solid #fbf8f1; border-radius: 3px; background: center top / cover no-repeat; box-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 18%, transparent); }
 .hp-thumb.hp-default { background-image: url("/img/tulips-1x.webp"); }
 .hp-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* "Find similar past moments" (similar-card.js): the closest past paths of the same symbol, and what followed. */
+.sim-card { position: fixed; z-index: 60; width: 330px; max-width: calc(100vw - 12px); max-height: calc(100vh - 12px); overflow-y: auto; box-sizing: border-box; padding: 12px 14px; background: var(--bg); color: var(--text); border: 1.5px solid var(--card-border); border-radius: 12px; box-shadow: var(--shadow); font-size: 12.5px; }
+.sim-card .mc-head { display: flex; align-items: center; justify-content: space-between; font-weight: 700; font-size: 13px; }
+.sim-card .mc-x-btn { width: 24px; height: 24px; display: grid; place-items: center; border: 0; background: transparent; color: var(--muted); border-radius: 6px; cursor: pointer; }
+.sim-card .mc-x-btn svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.sim-card .mc-when { color: var(--muted); margin: 2px 0 8px; }
+.sim-card .mc-say { margin: 8px 0 0; line-height: 1.45; }
+.sim-card .mc-none { margin: 8px 0 0; color: var(--muted); font-size: 11.5px; }
+.sim-card .mc-note { margin: 10px 0 0; color: var(--muted); font-size: 11px; line-height: 1.4; }
+.sim-card .up { color: var(--up); }
+.sim-card .down { color: var(--down); }
+.sim-fields { display: flex; gap: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+.sim-f { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 11.5px; }
+.sim-f input { width: 46px; height: 24px; box-sizing: border-box; padding: 0 4px; border: 1px solid var(--card-border); border-radius: 6px; background: var(--bg); color: var(--text); font: inherit; font-size: 12px; font-variant-numeric: tabular-nums; }
+.sim-plot { display: block; width: 100%; height: 116px; margin-top: 8px; background: var(--chart-bg); border-radius: 8px; }
+.sim-plot path { fill: none; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.sim-plot .sim-zero { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 3; opacity: .5; }
+.sim-plot .sim-now { stroke: var(--muted); stroke-width: 1; opacity: .6; }
+.sim-plot .sim-m { stroke: var(--text); stroke-width: 1; opacity: .22; }
+.sim-plot .sim-a { stroke: var(--muted); stroke-width: 1; opacity: .4; }
+.sim-plot .sim-a.up { stroke: var(--up); }
+.sim-plot .sim-a.down { stroke: var(--down); }
+.sim-plot .on { opacity: 1; stroke-width: 1.6; }
+.sim-plot .sim-ref { stroke: var(--accent); stroke-width: 2.2; }
+.sim-stats { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 10px; margin-top: 6px; color: var(--muted); }
+.sim-stats span { display: flex; gap: 5px; }
+.sim-stats b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.sim-list { margin-top: 8px; border-top: 1px solid var(--border); }
+.sim-lh, .sim-row { display: grid; grid-template-columns: 1fr 44px 84px; column-gap: 8px; align-items: center; }
+.sim-lh { padding: 6px 0 3px; color: var(--muted); font-size: 11px; }
+.sim-lh span:last-child, .sim-row b { text-align: right; }
+.sim-c { text-align: right; font-variant-numeric: tabular-nums; }
+.sim-row { width: 100%; padding: 4px 0; border: 0; border-left: 2px solid transparent; background: transparent; color: var(--text); font: inherit; font-size: 12px; text-align: left; cursor: pointer; }
+.sim-row .sim-c { color: var(--muted); }
+.sim-row b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.sim-row.on { border-left-color: var(--accent); padding-left: 6px; font-weight: 600; }
+.sim-band { position: absolute; top: 0; z-index: 3; pointer-events: none; background: color-mix(in srgb, var(--accent) 7%, transparent); border-left: 1px solid var(--accent); border-right: 1px solid var(--accent); }

@@ -26,6 +26,7 @@ import { StdDevChannel } from "./std-channel.js";
 import { askText } from "./dialog.js";
 import { openChartMenu, closeChartMenu } from "./chart-menu.js";
 import { openMoveCard, closeMoveCard } from "./move-card.js";
+import { closeSimilarCard } from "./similar-card.js";
 import { exchangeOf, sessionNow, barCloseIn as sessionBarCloseIn, extendedOk, dayShift, sessionPhase } from "../lib/markets.js";
 import { quoteFreshness, quoteTime } from "../lib/quote-freshness.js";
 import { journalMarkers } from "./journal-marks.js";
@@ -496,6 +497,7 @@ export class ChartPane {
 
   async load({ keepView = false } = {}) {
     closeMoveCard();
+    closeSimilarCard();
     const token = (this.loadToken = {});
     const tf = this.cfg.tf;
     // Don't show or export the previous chart under the new symbol/interval.

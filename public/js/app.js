@@ -281,6 +281,11 @@ class App {
     if (!v) return;
     const t = Date.parse(`${v.trim()}T00:00:00Z`) / 1000;
     if (!Number.isFinite(t)) return this.toast(loc("Use a date like 2025-03-15."), "err");
+    this.showDate(p, t);
+  }
+
+  // Scrolls chart p so the first bar at or after t (seconds) is in the middle, 60 bars either side.
+  showDate(p, t) {
     const bars = p.shown?.length ? p.shown : p.bars;
     let i = bars.findIndex((b) => b.time >= t);
     if (i < 0) i = bars.length - 1;
