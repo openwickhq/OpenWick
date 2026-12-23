@@ -2089,4 +2089,5 @@ export default {
   "Rates checked on {date}. They change: check your broker's contract note.": "Aliquote verificate il {date}. Cambiano: controlla il fissato bollato del tuo broker.",
   "Why?": "Perché?",
   "The day the trade closed (or opened, while it's open): its move next to its market, sector and the news": "Il giorno in cui l'operazione è stata chiusa (o aperta, finché è aperta): il suo movimento accanto a mercato, settore e notizie",
+  "No bar for that day: a holiday, or not in the data": "Nessuna candela per quel giorno: festivo, o assente dai dati",
 };

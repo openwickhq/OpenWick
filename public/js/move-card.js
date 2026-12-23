@@ -43,18 +43,17 @@ function newsHtml(news, old) {
     `<${n.url ? `a href="${esc(n.url)}" target="_blank" rel="noopener"` : "div"} class="mc-hl">${esc(n.title)}<span>${esc([n.source, shortDate(n.time)].filter(Boolean).join(" · "))}</span></${n.url ? "a" : "div"}>`).join("")}</div>`;
 }
 
-// The other markets that day, two to a line: each benchmark's move, closed, or a dash when its
-// bar for that day isn't in yet.
+// The other markets that day, two to a line: each benchmark's move, or, with no bar that day,
+// closed on a Saturday or Sunday and a dash on a weekday (a holiday, a day not in yet, or a day
+// missing from the data: the sources can't tell them apart).
 function worldHtml(world) {
   if (!world?.length) return "";
   const head = `<div class="mc-news-h">${esc(loc("Other markets that day"))}</div>`;
-  // A weekend or holiday bar (crypto trades every day): one line instead of a list of closed markets.
-  // A market whose bars end before this one hasn't sent that day yet: a dash, not closed (but every
-  // stock market is closed on a Saturday or Sunday).
-  if (world.every((w) => (!w.m && !w.late) || w.b.name === "Bitcoin") && world.some((w) => !w.m))
+  // A weekend bar (crypto trades every day): one line instead of a list of closed markets.
+  if (world[0].weekend && world.every((w) => !w.m || w.b.name === "Bitcoin") && world.some((w) => !w.m))
     return `<div class="mc-world">${head}<p class="mc-none">${esc(loc("Stock markets were closed that day."))}${world.find((w) => w.m) ? ` ${esc(loc("Bitcoin moved {pct}.", { pct: pct(world.find((w) => w.m).m.pct) }))}` : ""}</p></div>`;
-  return `<div class="mc-world">${head}<div class="mc-grid">${world.map(({ b, m, late }) =>
-    `<span class="mc-w"><span>${esc(b.name)}</span>${m ? `<b class="${cls(m.pct)}">${pct(m.pct)}</b>` : `<b class="mc-closed">${late ? "—" : esc(loc("closed"))}</b>`}</span>`).join("")}</div></div>`;
+  return `<div class="mc-world">${head}<div class="mc-grid">${world.map(({ b, m, weekend }) =>
+    `<span class="mc-w"><span>${esc(b.name)}</span>${m ? `<b class="${cls(m.pct)}">${pct(m.pct)}</b>` : weekend ? `<b class="mc-closed">${esc(loc("closed"))}</b>` : `<b class="mc-closed" title="${esc(loc("No bar for that day: a holiday, or not in the data"))}">—</b>`}</span>`).join("")}</div></div>`;
 }
 
 let card = null;
@@ -195,10 +194,10 @@ export async function openMoveCardFor(src, time, x, y) {
   };
   // The other markets that day: daily bars only, since weekly bars start on different days at
   // different sources and most markets are closed during another's intraday bars. A market whose
-  // bars couldn't be loaded is left out; one with no bar that day was closed.
+  // bars couldn't be loaded is left out.
   const weekend = [0, 6].includes(new Date(time * 1000).getUTCDay());
   if (tfSec === 86400)
-    Promise.all(otherMarkets(bench).map((b) => barsOf(b.symbol, tf, Math.max(300, limit)).then((list) => ({ b, m: moveOf(list), late: !(list.at(-1)?.time >= time) && !weekend }), () => null)))
+    Promise.all(otherMarkets(bench).map((b) => barsOf(b.symbol, tf, Math.max(300, limit)).then((list) => ({ b, m: moveOf(list), weekend }), () => null)))
       .then((list) => {
         if (card !== el) return;
         st.world = list.filter(Boolean);

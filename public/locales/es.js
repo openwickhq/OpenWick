@@ -2089,4 +2089,5 @@ export default {
   "Rates checked on {date}. They change: check your broker's contract note.": "Tasas revisadas el {date}. Cambian: revisa la nota de operación de tu bróker.",
   "Why?": "¿Por qué?",
   "The day the trade closed (or opened, while it's open): its move next to its market, sector and the news": "El día en que se cerró la operación (o se abrió, si sigue abierta): su movimiento junto al de su mercado, su sector y las noticias",
+  "No bar for that day: a holiday, or not in the data": "No hay vela de ese día: festivo, o no está en los datos",
 };
