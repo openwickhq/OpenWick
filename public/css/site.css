@@ -662,3 +662,34 @@ button.h-btn { border: 0; cursor: pointer; font: inherit; font-weight: 600; }
 .cx-ad .b-ad-bar { height: 10px; }
 .cx-top3 a { margin-right: 8px; color: var(--text); font-weight: 600; text-decoration: none; }
 .cx-top3 a:hover { text-decoration: underline; }
+
+/* ===== Dark theme on the site pages: polished black, not matte. Cards are deep black with a faint
+   sheen from the top, a fine bright edge where light would catch them and a soft shadow beneath,
+   over the page. The sheen sits on the theme's own panel colour, so Graphite, Ember and Moss keep theirs. ===== */
+[data-theme="dark"] {
+  --gloss: linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.014) 42%, rgba(255, 255, 255, 0) 100%);
+  --gloss-base: var(--panel);
+  --gloss-border: rgba(255, 255, 255, 0.075);
+  --gloss-edge: inset 0 1px 0 rgba(255, 255, 255, 0.085);
+  --gloss-shadow: 0 1px 1px rgba(0, 0, 0, 0.8), 0 16px 36px -18px rgba(0, 0, 0, 0.95);
+}
+[data-theme="dark"] :is(.tile, .panel, .rv-card, .story, .pf-dialog, .h-search.big) {
+  background: var(--gloss), var(--gloss-base);
+  border-color: var(--gloss-border);
+  box-shadow: var(--gloss-edge), var(--gloss-shadow);
+}
+[data-theme="dark"] :is(.tile, .rv-card):hover {
+  border-color: rgba(255, 255, 255, 0.2);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 20px 40px -18px rgba(0, 0, 0, 1);
+}
+[data-theme="dark"] :is(.seg, .pill) {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.015)), var(--gloss-base);
+  border-color: var(--gloss-border);
+  box-shadow: var(--gloss-edge);
+}
+/* Rows inside a card light up softly instead of turning grey. */
+[data-theme="dark"] :is(.list a, .hw-row):hover { background: rgba(255, 255, 255, 0.04); }
+[data-theme="dark"] .hw-row { border-bottom-color: rgba(255, 255, 255, 0.06); }
+/* The move pills: a richer tint with a thin rim of the same colour. */
+[data-theme="dark"] :is(.rv-ch, .hw-ch, .list .c, .tile .ch).up { background: color-mix(in srgb, var(--up) 17%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--up) 26%, transparent); }
+[data-theme="dark"] :is(.rv-ch, .hw-ch, .list .c, .tile .ch).down { background: color-mix(in srgb, var(--down) 17%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--down) 26%, transparent); }
