@@ -2108,3 +2108,26 @@ kbd, .sc-keys kbd { display: inline-block; min-width: 20px; padding: 2px 6px; bo
 .legend.pane-legend .ind .acts { display: inline-flex; }
 .legend.pane-legend .ind .acts button:not([data-act="remove"]) { display: none; }
 .legend.pane-legend .ind:hover .acts button { display: inline-grid; }
+
+/* ===== Watchlist rows: ticker over name, a large price with the change under it, and the
+   percentage as a pill. No row fills: the chart's symbol is marked by a line at its left. ===== */
+.wl-cols, .wl-row { grid-template-columns: minmax(0, 1fr) auto 72px; gap: 12px; padding: 0 12px 0 14px; }
+.wl-cols { height: 30px; font-size: 11.5px; }
+.wl-cols .wl-cols-px { display: inline-flex; justify-content: flex-end; gap: 8px; }
+.wl-cols span.sorted { color: var(--text); }
+.wl-row { height: auto; min-height: 46px; padding-top: 6px; padding-bottom: 6px; box-sizing: border-box; border-bottom: 1px solid var(--border); background: transparent; }
+.wl-row:hover, .wl-row.current { background: transparent; }
+.wl-row.current { box-shadow: inset 2px 0 0 var(--text); }
+.wl-row .sym { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; }
+.wl-row .sym b { max-width: 100%; font-size: 13px; font-weight: 700; }
+.wl-row .sym small { max-width: 100%; color: var(--muted); font-size: 11.5px; font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wl-row > span.px { display: flex; flex-direction: column; align-items: flex-end; font-size: 13.5px; font-weight: 600; }
+.wl-row .px small { font-size: 11px; font-weight: 500; }
+.wl-row > span.pill { justify-self: end; min-width: 64px; box-sizing: border-box; padding: 3px 6px; border-radius: 6px; text-align: center; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.wl-row .pill.up { color: var(--up); background: color-mix(in srgb, var(--up) 13%, transparent); }
+.wl-row .pill.down { color: var(--down); background: color-mix(in srgb, var(--down) 13%, transparent); }
+.wl-row .x { top: 50%; margin-top: -9px; right: 0; }
+.wl-row .flag { width: 12px; }
+.wl-group { padding: 12px 14px 6px; font-size: 12px; font-weight: 600; letter-spacing: 0; text-transform: none; }
+.wl-group .muted { font-weight: 400; }
+.wl-row:not(:hover) .x { pointer-events: none; }

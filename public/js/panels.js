@@ -288,7 +288,7 @@ export function initPanels(app) {
   }
   function renderWatchlist() {
     side.innerHTML = `<div class="wl-top"><span class="wl-label">${loc("Watchlist")}</span><button class="wl-title" id="wlTitle" title="${loc("Switch to another list")}">${esc(app.state.activeWatchlist)}<svg class="caret" viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:2"><path d="M7 10l5 5 5-5"/></svg></button><span class="spacer"></span><button class="tb icon" id="wlAddBtn" title="${loc("Add symbol")}"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button class="tb icon" id="wlMore" title="${loc("List options")}"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg></button></div>
-      <div class="wl-cols">${Object.entries(SORTS).map(([k, l]) => { const so = app.settings.wlSort; const on = so?.k === k; return `<span data-sort="${k}" class="${on ? "sorted" : ""}" title="${loc("Sort by {column}", { column: l })}">${on ? `${so.dir < 0 ? "↓" : "↑"} ` : ""}${l}</span>`; }).join("")}</div>
+      <div class="wl-cols">${(() => { const so = app.settings.wlSort; const col = (k) => { const on = so?.k === k; return `<span data-sort="${k}" class="${on ? "sorted" : ""}" title="${loc("Sort by {column}", { column: SORTS[k] })}">${on ? `${so.dir < 0 ? "↓" : "↑"} ` : ""}${SORTS[k]}</span>`; }; return `${col("sym")}<span class="wl-cols-px">${col("last")}${col("chg")}</span>${col("pct")}`; })()}</div>
       <div class="wl-scroll" id="wlRows"></div><div class="wl-split" id="wlSplit" title="${loc("Drag to resize, double-click to reset")}"></div><div class="details" id="wlDetails"></div>`;
     $("#wlTitle").onclick = (e) => {
       e.stopPropagation();
@@ -478,6 +478,11 @@ export function initPanels(app) {
   }
   window.addEventListener("resize", () => sizeDetails(Number(localStorage.getItem(DETAILS_KEY)) || null));
 
+  // The second line of a watchlist row: the company or index name, else its market.
+  function subFor(s, q) {
+    const t = q.title && q.title !== labelFor(s) ? q.title : "";
+    return t || marketFor(s) || "";
+  }
   function drawRows() {
     const box = $("#wlRows");
     if (!box) return;
@@ -493,7 +498,7 @@ export function initPanels(app) {
       const abs = absChange(live, pct);
       const cls = pct == null ? "" : pct >= 0 ? "up" : "down";
       const f = flagOf(s);
-      return `<div class="wl-row ${s === cur ? "current" : ""} ${f ? "flagged" : ""}" data-sym="${esc(s)}" title="${esc(q.title || s)}" ${canDrag ? 'draggable="true"' : ""}><button class="flag" title="${loc("Flag")}" ${f ? `style="--fc:${FLAGS[f]?.[1]}"` : ""}><svg viewBox="0 0 24 24"><path d="M6 21V4h11l-2 4 2 4H6"/></svg></button><span class="sym">${badge(s)}<b>${esc(labelFor(s))}</b></span><span>${fmtPrice(live)}</span><span class="${cls}">${abs == null ? "—" : (abs >= 0 ? "+" : "") + fmtPrice(abs)}</span><span class="${cls}">${fmtPct(pct)}</span><button class="x" title="${loc("Remove")}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;
+      return `<div class="wl-row ${s === cur ? "current" : ""} ${f ? "flagged" : ""}" data-sym="${esc(s)}" title="${esc(q.title || s)}" ${canDrag ? 'draggable="true"' : ""}><button class="flag" title="${loc("Flag")}" ${f ? `style="--fc:${FLAGS[f]?.[1]}"` : ""}><svg viewBox="0 0 24 24"><path d="M6 21V4h11l-2 4 2 4H6"/></svg></button><span class="sym"><b>${esc(labelFor(s))}</b><small>${esc(subFor(s, q))}</small></span><span class="px">${fmtPrice(live)}<small class="${cls}">${abs == null ? "" : (abs >= 0 ? "+" : "") + fmtPrice(abs)}</small></span><span class="pill ${cls}">${pct == null ? "—" : fmtPct(pct)}</span><button class="x" title="${loc("Remove")}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;
     };
     // Your own sections when the list has any; otherwise grouped by kind (indices, stocks, crypto…).
     let groups;
