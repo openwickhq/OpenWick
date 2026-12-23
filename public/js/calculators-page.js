@@ -64,6 +64,12 @@ const tone = (v) => (!ok(v) || Math.abs(v) < 1e-12 ? "" : v > 0 ? "up" : "down")
 // of columns like a field each). show(v) hides a field it returns false for. Each calculator's
 // run(v) returns what to draw: { head: [label, value, sub?, tone?], stats: [[label, value, tone?]],
 // warn, table: { title, cols, rows, foot }, chart, ladder, after } or null for "fill in the boxes".
+const TODAY = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+const monthsText = (m) => {
+  const y = Math.floor(m / 12), mo = m % 12;
+  return y && mo ? loc("{y} years {m} months", { y, m: mo }) : y ? loc("{n} years", { n: y }) : loc("{n} months", { n: mo });
+};
+const dateText = (d) => new Date(`${d}T00:00:00Z`).toLocaleDateString(lang, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 const SIDES = () => [["long", loc("Long")], ["short", loc("Short")]];
 const CHARGE_MARKETS = () => [
   ["IN-delivery", loc("India (NSE), delivery")], ["IN-intraday", loc("India (NSE), intraday")], ["US", loc("United States")],
@@ -313,6 +319,52 @@ const CALCS = [
     how: () => loc("Each month's amount is paid at the start of the month and grows at the yearly return ÷ 12 a month, the usual convention for SIPs. The step-up raises the amount once a year. A goal's monthly amount is the goal (less what the lump sum grows to) ÷ what 1 a month grows to. Today's money divides by (1 + inflation) for each year. Real returns vary from year to year."),
   },
   {
+    id: "swp", group: "investing", money: true,
+    title: loc("SWP"), about: loc("Live off a corpus month by month"),
+    fields: () => [
+      ["mode", "seg", loc("Work out"), "value", { options: [["value", loc("How long it lasts")], ["max", loc("Most you can take")]] }],
+      ["corpus", "num", loc("Amount invested"), "5000000", { money: true }],
+      ["monthly", "num", loc("Monthly withdrawal"), "40000", { money: true, show: (v) => v.mode === "value" }],
+      ["rate", "num", loc("Yearly return"), "8", { unit: "%" }],
+      ["years", "num", loc("Years"), "20"],
+      ["h", "head", loc("Options")],
+      ["step", "num", loc("Yearly raise in the withdrawal"), "0", { unit: "%", hint: loc("Raise it with inflation to keep its spending power.") }],
+      ["leave", "num", loc("Leave at the end"), "0", { money: true, show: (v) => v.mode === "max" }],
+      ["inflation", "num", loc("Inflation"), "0", { unit: "%" }],
+    ],
+    run: (v) => {
+      let monthly = v.monthly;
+      if (v.mode === "max") {
+        const m = calc.swpMax({ corpus: v.corpus, annualPct: v.rate, years: v.years, stepUpPct: v.step, leave: v.leave });
+        if (!m) return v.corpus > 0 && v.years > 0 ? { warn: loc("The amount left at the end is more than the corpus can grow to.") } : null;
+        monthly = m.monthly;
+      }
+      const r = calc.swp({ corpus: v.corpus, monthly, annualPct: v.rate, years: v.years, stepUpPct: v.step, inflationPct: v.inflation });
+      if (!r) return null;
+      const lasts = calc.swpLasts({ corpus: v.corpus, monthly, annualPct: v.rate, stepUpPct: v.step });
+      const lastsText = lasts.forever ? loc("Never runs out") : lasts.months ? monthsText(lasts.months) : loc("Over 100 years");
+      const head = v.mode === "max" ? [loc("Most you can take a month"), money(monthly), v.step > 0 ? loc("In the first year, then {pct} more each year", { pct: pct(v.step, false, 1) }) : loc("For {n} years", { n: nf(1).format(v.years) })]
+        : r.ranOut ? [loc("Money runs out after"), monthsText(r.ranOut), loc("Before the {n} years planned", { n: nf(1).format(v.years) }), "down"]
+        : [loc("Left after {n} years", { n: nf(1).format(v.years) }), money(r.value), lasts.forever ? loc("The growth covers the withdrawals") : loc("Lasts {t} in all", { t: lastsText })];
+      return {
+        head,
+        stats: [
+          [loc("Withdrawn in all"), money(r.withdrawn)],
+          [loc("Growth earned"), signedMoney(r.growth), tone(r.growth)],
+          ...(v.inflation > 0 && !r.ranOut ? [[loc("Left, in today's money"), money(r.real)]] : []),
+          ...(v.step > 0 ? [[loc("Monthly withdrawal in the last year"), money(r.lastMonthly)]] : []),
+        ],
+        chart: { rows: r.rows.map((x) => ({ label: x.year, a: x.value, b: 0 })), a: loc("Balance"), b: "", only: true },
+        table: {
+          title: loc("Year by year"),
+          cols: [loc("Year"), loc("Withdrawn"), loc("Growth"), loc("Balance")],
+          rows: r.rows.map((x) => [x.year, money(x.withdrawn), [signedMoney(x.growth), tone(x.growth)], money(x.value)]),
+        },
+      };
+    },
+    how: () => loc("Each month the balance grows at the yearly return ÷ 12 and then the withdrawal is taken out. The raise lifts the withdrawal once a year. The most you can take is the monthly amount that leaves exactly what you asked for after the years given. Real returns vary, and a bad year early on shortens how long the money lasts."),
+  },
+  {
     id: "lump-sum", group: "investing", money: true,
     title: loc("Lump sum"), about: loc("Grow a one-time investment"),
     fields: () => [
@@ -392,6 +444,37 @@ const CALCS = [
     how: () => loc("CAGR = (end value ÷ start value)^(1 ÷ years) − 1: the one yearly rate that turns the start into the end. From dates, years = days ÷ 365.25. The path shows where a steady rate would have been each year; real prices move unevenly around it."),
   },
   {
+    id: "xirr", group: "investing", money: true,
+    title: loc("XIRR"), about: loc("Your return on money added over time"),
+    fields: () => [
+      ["flows", "rows", loc("Money in and out"), [{ kind: "in", date: "2022-01-10", amount: "50000" }, { kind: "in", date: "2023-03-15", amount: "30000" }, { kind: "in", date: "2024-06-03", amount: "20000" }, { kind: "out", date: "2025-02-03", amount: "10000" }], { max: 30, add: loc("Add a date"), grid: "auto minmax(0, 1.3fr) minmax(0, 1fr) 28px", cols: [["kind", loc("In or out"), { select: [["in", loc("Put in")], ["out", loc("Taken out")]] }], ["date", loc("Date"), { date: true }], ["amount", loc("How much")]] }],
+      ["h", "head", loc("Today")],
+      ["value", "num", loc("Value now"), "125000", { money: true }],
+      ["on", "date", loc("As of"), TODAY],
+    ],
+    run: (v) => {
+      const flows = [...v.flows.map((f) => ({ date: f.date, amount: f.kind === "out" ? f.amount : -f.amount })), { date: v.on, amount: v.value }];
+      const r = calc.xirr(flows);
+      if (!r) return v.flows.some((f) => f.amount > 0 && f.date) ? { warn: loc("It needs money added, a value now and at least two different dates.") } : null;
+      const shown = flows.filter((f) => f.date && Number.isFinite(f.amount) && f.amount !== 0).sort((a, b) => a.date.localeCompare(b.date));
+      return {
+        head: [loc("XIRR"), pct(r.ratePct, true), loc("A year, from {from} to {to}", { from: dateText(r.from), to: dateText(r.to) }), tone(r.ratePct)],
+        stats: [
+          [loc("Put in"), money(r.invested)],
+          [loc("Taken out and value now"), money(r.received)],
+          [loc("Gain"), signedMoney(r.gain), tone(r.gain)],
+          [loc("Multiple"), times(r.multiple)],
+        ],
+        table: {
+          title: loc("Money in and out"),
+          cols: [loc("Date"), loc("In or out"), loc("How much")],
+          rows: shown.map((f) => [dateText(f.date), f === shown.at(-1) && f.date === v.on && f.amount === v.value ? loc("Value now") : f.amount < 0 ? loc("Put in") : loc("Taken out"), [signedMoney(f.amount), tone(f.amount)]]),
+        },
+      };
+    },
+    how: () => loc("XIRR is the one yearly rate at which everything you added, grown to today, equals what you took out plus what is left, each amount counted from its own date. It is the fair return when money went in at different times, where CAGR would only fit a single sum. Years here are 365 days."),
+  },
+  {
     id: "currency-return", group: "investing", money: true,
     title: loc("Return in your currency"), about: loc("Returns after the exchange rate"),
     fields: () => [
@@ -429,7 +512,9 @@ const ICONS = {
   "sip": '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M8.5 16l2.5-2.5 2 2 3-3"/>',
   "lump-sum": '<ellipse cx="12" cy="6.5" rx="7" ry="2.8"/><path d="M5 6.5v5c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8v-5"/><path d="M5 11.5v5c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8v-5"/>',
   "cagr": '<path d="M4 4v16h16"/><path d="M7 16c4 0 7-3 11-9"/><path d="M14.5 7H18v3.5"/>',
-  "currency-return": '<path d="M4 8h13l-3-3M20 16H7l3 3"/>',
+  "swp": '<path d="M12 3v10M8 9l4 4 4-4"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>',
+ "xirr": '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>',
+ "currency-return": '<path d="M4 8h13l-3-3M20 16H7l3 3"/>',
 };
 const icon = (id) => `<svg class="cx-ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[id]}</svg>`;
 const byId = Object.fromEntries(CALCS.map((c) => [c.id, c]));
@@ -454,8 +539,8 @@ function fieldHtml(c, [key, kind, label, dflt, more = {}]) {
   if (kind === "date") return wrap(`<label class="cx-l" for="${id}">${esc(label)}</label><input type="date" class="cx-date" id="${id}" data-k="${esc(key)}" value="${esc(val)}" />`);
   if (kind === "rows") {
     const rows = Array.isArray(val) && val.length ? val : dflt;
-    return `<div class="cx-f cx-rows" data-f="${esc(key)}" data-rows="${esc(key)}"><div class="cx-rh" style="--n:${more.cols.length}">${more.cols.map(([, l]) => `<span>${esc(l)}</span>`).join("")}<span></span></div>${rows.map((r, i) =>
-      `<div class="cx-row" data-i="${i}" style="--n:${more.cols.length}">${more.cols.map(([ck, , cm = {}]) => (cm.seg ? segHtml(`${key}.${i}.${ck}`, cm.seg, r[ck] || cm.seg[0][0]) : inputHtml(`cx-${key}-${i}-${ck}`, `${key}.${i}.${ck}`, r[ck] ?? "", cm))).join("")}<button type="button" class="cx-x" data-del="${i}" title="${esc(loc("Remove"))}"${rows.length < 2 ? " disabled" : ""}>×</button></div>`).join("")}${rows.length < (more.max || 10) ? `<button type="button" class="cx-add" data-add="${esc(key)}">+ ${esc(more.add)}</button>` : ""}</div>`;
+    return `<div class="cx-f cx-rows" data-f="${esc(key)}" data-rows="${esc(key)}" style="--cols:${more.grid || `repeat(${more.cols.length}, minmax(0, 1fr)) 28px`}"><div class="cx-rh">${more.cols.map(([, l]) => `<span>${esc(l)}</span>`).join("")}<span></span></div>${rows.map((r, i) =>
+      `<div class="cx-row" data-i="${i}">${more.cols.map(([ck, , cm = {}]) => (cm.seg ? segHtml(`${key}.${i}.${ck}`, cm.seg, r[ck] || cm.seg[0][0]) : cm.select ? `<select class="cx-rsel" data-k="${esc(`${key}.${i}.${ck}`)}" aria-label="${esc(more.cols.find((x) => x[0] === ck)[1])}">${cm.select.map(([k, l]) => `<option value="${esc(k)}"${k === (r[ck] || cm.select[0][0]) ? " selected" : ""}>${esc(l)}</option>`).join("")}</select>` : cm.date ? `<span class="cx-box"><input type="date" class="cx-date" data-k="${esc(`${key}.${i}.${ck}`)}" value="${esc(r[ck] ?? "")}" aria-label="${esc(more.cols.find((x) => x[0] === ck)[1])}" /></span>` : inputHtml(`cx-${key}-${i}-${ck}`, `${key}.${i}.${ck}`, r[ck] ?? "", cm))).join("")}<button type="button" class="cx-x" data-del="${i}" title="${esc(loc("Remove"))}"${rows.length < 2 ? " disabled" : ""}>×</button></div>`).join("")}${rows.length < (more.max || 10) ? `<button type="button" class="cx-add" data-add="${esc(key)}">+ ${esc(more.add)}</button>` : ""}</div>`;
   }
   return wrap(`${lab(label, id)}${inputHtml(id, key, val, more)}`);
 }
@@ -470,7 +555,7 @@ function readValues(c, el) {
     else if (kind === "check") raw[key] = v[key] = el.querySelector(`[data-k="${key}"]`).checked;
     else if (kind === "rows") {
       raw[key] = [...el.querySelectorAll(`[data-rows="${key}"] .cx-row`)].map((row, i) => Object.fromEntries(more.cols.map(([ck, , cm = {}]) => [ck, cm.seg ? row.querySelector(`[data-seg="${key}.${i}.${ck}"] .on`)?.dataset.v : row.querySelector(`[data-k="${key}.${i}.${ck}"]`).value])));
-      v[key] = raw[key].map((r) => Object.fromEntries(more.cols.map(([ck, , cm = {}]) => [ck, cm.seg ? r[ck] : readNum(r[ck]) ?? NaN])));
+      v[key] = raw[key].map((r) => Object.fromEntries(more.cols.map(([ck, , cm = {}]) => [ck, cm.seg || cm.date || cm.select ? r[ck] : readNum(r[ck]) ?? NaN])));
     } else {
       const input = el.querySelector(`[data-k="${key}"]`);
       raw[key] = input.value;
@@ -479,7 +564,7 @@ function readValues(c, el) {
       input.closest(".cx-box").classList.toggle("bad", Number.isNaN(n));
     }
   }
-  for (const input of el.querySelectorAll(".cx-row input")) input.closest(".cx-box").classList.toggle("bad", Number.isNaN(readNum(input.value)));
+  for (const input of el.querySelectorAll(".cx-row input:not([type=date])")) input.closest(".cx-box").classList.toggle("bad", Number.isNaN(readNum(input.value)));
   return { v, raw };
 }
 
@@ -501,10 +586,10 @@ function chartHtml(ch) {
   const every = Math.ceil(n / 12);
   const bars = ch.rows.map((r, i) => {
     const x = 4 + i * step + (step - bw) / 2, gain = Math.max(0, r.b), loss = Math.min(0, r.b);
-    const tip = `${ch.a} ${money(r.a)} · ${ch.b} ${signedMoney(r.b)}`;
+    const tip = ch.only ? `${ch.a} ${money(r.a)}` : `${ch.a} ${money(r.a)} · ${ch.b} ${signedMoney(r.b)}`;
     return `<g><title>${esc(String(r.label))}: ${esc(tip)}</title><rect class="a" x="${x}" y="${y(r.a + loss)}" width="${bw}" height="${Math.max(0, y(0) - y(r.a + loss))}" rx="2" />${gain ? `<rect class="b" x="${x}" y="${y(r.a + gain)}" width="${bw}" height="${y(r.a) - y(r.a + gain)}" rx="2" />` : ""}${i % every === 0 || i === n - 1 ? `<text x="${x + bw / 2}" y="${H - 6}">${esc(String(r.label))}</text>` : ""}</g>`;
   }).join("");
-  return `<section class="cx-sec"><div class="cx-legend"><span class="a">${esc(ch.a)}</span><span class="b">${esc(ch.b)}</span></div><svg class="cx-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(ch.a)}, ${esc(ch.b)}"><line x1="0" x2="${W}" y1="${y(0)}" y2="${y(0)}" />${bars}</svg></section>`;
+  return `<section class="cx-sec"><div class="cx-legend"><span class="a">${esc(ch.a)}</span>${ch.only ? "" : `<span class="b">${esc(ch.b)}</span>`}</div><svg class="cx-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(ch.a)}, ${esc(ch.b)}"><line x1="0" x2="${W}" y1="${y(0)}" y2="${y(0)}" />${bars}</svg></section>`;
 }
 
 // The trade's levels on one line: the stop, the entry and the targets, in price order.
@@ -627,12 +712,13 @@ $("#calcMain").addEventListener("click", (e) => {
     const { raw } = readValues(open, $("#cxIn"));
     const [, , , dflt] = open.fields().find((f) => f[0] === key);
     const rows = raw[key];
-    if (add) rows.push({ ...dflt[0], ...(rows.at(-1)?.side ? { side: rows.at(-1).side } : {}) });
+    const cols = open.fields().find((f) => f[0] === key)[4].cols;
+    if (add) rows.push(Object.fromEntries(cols.map(([ck, , cm = {}]) => [ck, cm.seg || cm.select ? rows.at(-1)?.[ck] ?? (cm.seg || cm.select)[0][0] : ""])));
     else rows.splice(Number(del.dataset.del), 1);
     saved[open.id] = { ...raw, [key]: rows, ...(open.money ? { $cur: cur } : {}) };
     keep();
     showCalc(open);
-    if (add) $(`[data-k="${key}.${rows.length - 1}.${open.fields().find((f) => f[0] === key)[4].cols.find(([, , cm = {}]) => !cm.seg)[0]}"]`)?.focus();
+    if (add) $(`[data-k="${key}.${rows.length - 1}.${cols.find(([, , cm = {}]) => !cm.seg && !cm.select)[0]}"]`)?.focus();
     return;
   }
   if (e.target.id === "cxReset") {
