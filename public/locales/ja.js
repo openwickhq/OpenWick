@@ -1983,4 +1983,10 @@ export default {
   "Mostly its own move: {index} moved only {pct} at the same time.": "主に独自の値動き：同じ時間に {index} は {pct} しか動いていません。",
   "Against its market: {index} moved {pct} at the same time.": "市場と逆の動き：同じ時間に {index} は {pct} 動きました。",
   "What moved at the same time, not what caused it.": "同じ時間に何が動いたかを示すもので、原因ではありません。",
+  "It moved with its sector: {sector} stocks moved {spct} (median) while {index} moved {pct}.": "業種と同じ方向に動きました：{index} が {pct} の間、{sector} の銘柄は {spct}（中央値）動きました。",
+  "Partly with its market and sector: {index} moved {pct} and {sector} stocks {spct} (median).": "一部は市場と業種と同じ動き：{index} は {pct}、{sector} の銘柄は {spct}（中央値）動きました。",
+  "Partly with its market: {index} moved {pct}, and {sector} stocks {spct} (median).": "一部は市場と同じ動き：{index} は {pct}、{sector} の銘柄は {spct}（中央値）動きました。",
+  "Partly with its sector: {sector} stocks moved {spct} (median) while {index} moved {pct}.": "一部は業種と同じ動き：{index} が {pct} の間、{sector} の銘柄は {spct}（中央値）動きました。",
+  "Mostly its own move: {index} moved only {pct} and {sector} stocks {spct} (median) at the same time.": "主に独自の値動き：同じ時間に {index} は {pct}、{sector} の銘柄は {spct}（中央値）しか動いていません。",
+  "median of the {n} largest companies": "上位 {n} 社の中央値",
 };

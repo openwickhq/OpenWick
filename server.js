@@ -45,6 +45,7 @@ import * as notes from "./lib/notes.js";
 import * as journal from "./lib/journal.js";
 import * as markets from "./lib/markets-data.js";
 import { stockId, COUNTRIES } from "./public/lib/markets.js";
+import { screenerUniverse, pickPeers } from "./public/lib/peers.js";
 
 // Every request to the internet from here on goes through the proxy set in Settings → Network.
 proxy.installProxy();
@@ -496,6 +497,12 @@ async function handle(req, res) {
       const out = p === "/api/company" ? company.page(q.id) : await company.live(q.id);
       if (!out) throw httpError(404, `No stock or index called ${String(q.id || "").slice(0, 40)} on OpenWick's lists`);
       return send(res, 200, out);
+    }
+    // A stock's sector and its largest same-sector companies on its market's list (public/lib/peers.js).
+    if (p === "/api/peers") {
+      const u = screenerUniverse(q.symbol);
+      if (!u) return send(res, 200, { sector: "", peers: [] });
+      return send(res, 200, pickPeers(await SCREENS[u](), String(q.symbol), Math.min(12, Number(q.n) || 8)));
     }
     if (p === "/api/screener") {
       const u = q.universe || "crypto";

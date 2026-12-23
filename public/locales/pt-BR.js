@@ -1983,4 +1983,10 @@ export default {
   "Mostly its own move: {index} moved only {pct} at the same time.": "Sobretudo um movimento próprio: {index} se moveu só {pct} ao mesmo tempo.",
   "Against its market: {index} moved {pct} at the same time.": "Contra seu mercado: {index} se moveu {pct} ao mesmo tempo.",
   "What moved at the same time, not what caused it.": "O que se moveu ao mesmo tempo, não o que causou o movimento.",
+  "It moved with its sector: {sector} stocks moved {spct} (median) while {index} moved {pct}.": "Moveu-se com seu setor: as ações de {sector} se moveram {spct} (mediana) enquanto {index} se moveu {pct}.",
+  "Partly with its market and sector: {index} moved {pct} and {sector} stocks {spct} (median).": "Em parte com seu mercado e setor: {index} se moveu {pct} e as ações de {sector} {spct} (mediana).",
+  "Partly with its market: {index} moved {pct}, and {sector} stocks {spct} (median).": "Em parte com seu mercado: {index} se moveu {pct}, e as ações de {sector} {spct} (mediana).",
+  "Partly with its sector: {sector} stocks moved {spct} (median) while {index} moved {pct}.": "Em parte com seu setor: as ações de {sector} se moveram {spct} (mediana) enquanto {index} se moveu {pct}.",
+  "Mostly its own move: {index} moved only {pct} and {sector} stocks {spct} (median) at the same time.": "Sobretudo um movimento próprio: {index} se moveu só {pct} e as ações de {sector} {spct} (mediana) ao mesmo tempo.",
+  "median of the {n} largest companies": "mediana das {n} maiores empresas",
 };

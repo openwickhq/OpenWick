@@ -1983,4 +1983,10 @@ export default {
   "Mostly its own move: {index} moved only {pct} at the same time.": "主要是自身的波動：同一時間 {index} 僅變動 {pct}。",
   "Against its market: {index} moved {pct} at the same time.": "與市場反向：同一時間 {index} 變動 {pct}。",
   "What moved at the same time, not what caused it.": "顯示的是同一時間的變動，而不是原因。",
+  "It moved with its sector: {sector} stocks moved {spct} (median) while {index} moved {pct}.": "隨產業一起波動：同一時間 {sector} 股票變動 {spct}（中位數），而 {index} 變動 {pct}。",
+  "Partly with its market and sector: {index} moved {pct} and {sector} stocks {spct} (median).": "部分隨市場和產業波動：{index} 變動 {pct}，{sector} 股票變動 {spct}（中位數）。",
+  "Partly with its market: {index} moved {pct}, and {sector} stocks {spct} (median).": "部分隨市場波動：{index} 變動 {pct}，{sector} 股票變動 {spct}（中位數）。",
+  "Partly with its sector: {sector} stocks moved {spct} (median) while {index} moved {pct}.": "部分隨產業波動：{sector} 股票變動 {spct}（中位數），而 {index} 變動 {pct}。",
+  "Mostly its own move: {index} moved only {pct} and {sector} stocks {spct} (median) at the same time.": "主要是自身的波動：同一時間 {index} 僅變動 {pct}，{sector} 股票變動 {spct}（中位數）。",
+  "median of the {n} largest companies": "最大的 {n} 家公司的中位數",
 };

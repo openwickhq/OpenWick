@@ -5,13 +5,15 @@
 // its own, or against it. It says what happened at the same time, never what caused it.
 import { api, esc, ticker } from "./api.js";
 import { lang, loc } from "./i18n.js";
-import { moveAt } from "./big-moves.js";
+import { moveAt, LOOKBACK } from "./big-moves.js";
+import { sectorName } from "./sector-names.js";
+import { median } from "../lib/peers.js";
 import { benchmarkOf, barCovering, verdictOf } from "./move-facts.js";
 import { parseTf } from "../lib/series.js";
 
 // ---------- the card ----------
-const cache = new Map(); // "symbol|tf" -> { at, bars: Promise }
-function benchmarkBars(symbol, tf, limit) {
+const cache = new Map(); // "symbol|tf" -> { at, limit, bars: Promise }
+function barsOf(symbol, tf, limit) {
   const key = `${symbol}|${tf}`, hit = cache.get(key);
   if (hit && Date.now() - hit.at < 5 * 60e3 && hit.limit >= limit) return hit.bars;
   const bars = api.candles(symbol, tf, limit, false).then((r) => r.candles || []);
@@ -66,26 +68,31 @@ export async function openMoveCard(pane, time, x, y) {
   const vol = stock.vol != null && stock.vol >= 1.5 ? loc("volume {v}× average", { v: stock.vol.toFixed(1) }) : "";
   const row = (label, m, extra = "") =>
     `<div class="mc-row"><span class="mc-name">${esc(label)}</span><b class="${cls(m.pct)}">${pct(m.pct)}</b><span class="mc-x">${esc([times(m), extra].filter(Boolean).join(" · "))}</span></div>`;
-  const draw = (market, state) => {
-    const v = verdictOf(stock, market);
-    const vars = { symbol: name, index: bench?.name, pct: market ? pct(market.pct) : "" };
+  // The sector: the median move of its largest peers over the same bar (public/lib/peers.js).
+  const draw = (market, sector, state) => {
+    const v = verdictOf(stock, market, sector);
+    const vars = { symbol: name, index: bench?.name, pct: market ? pct(market.pct) : "", sector: sector ? sectorName(sector.name) : "", spct: sector ? pct(sector.pct) : "" };
     const sentence = state === "self" && v !== "normal" ? loc("{symbol} is the benchmark its market is compared with.", vars)
       : state === "loading" ? loc("Loading {index}…", vars)
       : state === "missing" ? loc("No {index} bar for this time, so the market can't be compared.", vars)
       : v === "normal" ? (market ? loc("A normal-sized move for {symbol}. {index} moved {pct} at the same time.", vars) : loc("A normal-sized move for {symbol}.", vars))
       : v === "market" ? loc("It moved with its market: {index} moved {pct} at the same time.", vars)
-      : v === "partly" ? loc("Partly with its market: {index} moved {pct} at the same time.", vars)
-      : v === "own" ? loc("Mostly its own move: {index} moved only {pct} at the same time.", vars)
+      : v === "sector" ? loc("It moved with its sector: {sector} stocks moved {spct} (median) while {index} moved {pct}.", vars)
+      : v === "partly" ? loc("Partly with its market and sector: {index} moved {pct} and {sector} stocks {spct} (median).", vars)
+      : v === "partly-market" ? (sector ? loc("Partly with its market: {index} moved {pct}, and {sector} stocks {spct} (median).", vars) : loc("Partly with its market: {index} moved {pct} at the same time.", vars))
+      : v === "partly-sector" ? loc("Partly with its sector: {sector} stocks moved {spct} (median) while {index} moved {pct}.", vars)
+      : v === "own" ? (sector ? loc("Mostly its own move: {index} moved only {pct} and {sector} stocks {spct} (median) at the same time.", vars) : loc("Mostly its own move: {index} moved only {pct} at the same time.", vars))
       : v === "against" ? loc("Against its market: {index} moved {pct} at the same time.", vars)
       : "";
     el.innerHTML = `<div class="mc-head"><span>${esc(loc("Why did it move?"))}</span><button class="mc-x-btn" aria-label="${esc(loc("Close"))}" title="${esc(loc("Close"))}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>` +
       `<div class="mc-when">${esc(name)} · ${esc(tf)} · ${esc(barDate(pane, time))}</div>` +
       row(name, stock, vol) + (market ? row(bench.name, market) : "") +
+      (sector ? row(sectorName(sector.name), sector, loc("median of the {n} largest companies", { n: sector.n })) : "") +
       (sentence ? `<p class="mc-say">${esc(sentence)}</p>` : "") +
       `<p class="mc-note">${esc(loc("What moved at the same time, not what caused it."))}</p>`;
     el.querySelector(".mc-x-btn").onclick = closeMoveCard;
   };
-  draw(null, bench?.self ? "self" : bench ? "loading" : null);
+  draw(null, null, bench?.self ? "self" : bench ? "loading" : null);
   document.body.appendChild(el);
   const place = () => {
     const w = el.offsetWidth, h = el.offsetHeight;
@@ -98,16 +105,28 @@ export async function openMoveCard(pane, time, x, y) {
     document.addEventListener("keydown", onKey, true);
   });
   if (!bench || bench.self) return;
-  let market = null, state = "missing";
-  try {
-    const ib = await benchmarkBars(bench.symbol, tf, Math.max(300, bars.length));
-    const j = barCovering(ib, time, parseTf(tf).seconds);
-    market = j > 0 ? moveAt(ib, j) : null;
-    if (market) state = null;
-  } catch {
-    /* the card says the market couldn't be compared */
-  }
+  const tfSec = parseTf(tf).seconds;
+  // Enough bars of each to reach back from now to this bar, with the LOOKBACK before it.
+  const limit = Math.max(120, pane.bars.length - i + LOOKBACK + 10);
+  const moveOf = (list) => {
+    const j = barCovering(list, time, tfSec);
+    return j > 0 ? moveAt(list, j) : null;
+  };
+  const marketP = barsOf(bench.symbol, tf, Math.max(300, limit)).then(moveOf).catch(() => null);
+  const sectorP = api.get(`/api/peers?symbol=${encodeURIComponent(sym)}`).then(async (r) => {
+    if (!r?.peers?.length) return null;
+    const moves = await Promise.all(r.peers.map((p) => barsOf(p.symbol, tf, limit).then(moveOf).catch(() => null)));
+    const pcts = moves.filter(Boolean).map((m) => m.pct);
+    // At least three peers with a bar at that time, or the median says too little.
+    return pcts.length >= 3 ? { name: r.sector, pct: median(pcts), x: null, n: pcts.length } : null;
+  }).catch(() => null);
+  const market = await marketP;
   if (card !== el) return; // closed, or another bar's card opened meanwhile
-  draw(market, state);
+  draw(market, null, market ? null : "missing");
+  place();
+  if (!market) return;
+  const sector = await sectorP;
+  if (card !== el || !sector) return;
+  draw(market, sector, null);
   place();
 }

@@ -1983,4 +1983,10 @@ export default {
   "Mostly its own move: {index} moved only {pct} at the same time.": "주로 자체 움직임: 같은 시간 {index}은(는) {pct}만 움직였습니다.",
   "Against its market: {index} moved {pct} at the same time.": "시장과 반대: 같은 시간 {index}은(는) {pct} 움직였습니다.",
   "What moved at the same time, not what caused it.": "같은 시간에 무엇이 움직였는지 보여 줄 뿐, 원인은 아닙니다.",
+  "It moved with its sector: {sector} stocks moved {spct} (median) while {index} moved {pct}.": "업종과 함께 움직였습니다: {index}이(가) {pct} 움직이는 동안 {sector} 종목은 {spct}(중앙값) 움직였습니다.",
+  "Partly with its market and sector: {index} moved {pct} and {sector} stocks {spct} (median).": "일부는 시장 및 업종과 함께: {index}은(는) {pct}, {sector} 종목은 {spct}(중앙값) 움직였습니다.",
+  "Partly with its market: {index} moved {pct}, and {sector} stocks {spct} (median).": "일부는 시장과 함께: {index}은(는) {pct}, {sector} 종목은 {spct}(중앙값) 움직였습니다.",
+  "Partly with its sector: {sector} stocks moved {spct} (median) while {index} moved {pct}.": "일부는 업종과 함께: {index}이(가) {pct} 움직이는 동안 {sector} 종목은 {spct}(중앙값) 움직였습니다.",
+  "Mostly its own move: {index} moved only {pct} and {sector} stocks {spct} (median) at the same time.": "주로 자체 움직임: 같은 시간 {index}은(는) {pct}, {sector} 종목은 {spct}(중앙값)만 움직였습니다.",
+  "median of the {n} largest companies": "상위 {n}개 기업의 중앙값",
 };

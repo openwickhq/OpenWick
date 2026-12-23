@@ -27,7 +27,14 @@ test("the verdict says how the market moved against the symbol, and a normal mov
   const big = (pct) => ({ pct, x: 4 });
   assert.equal(verdictOf({ pct: -1, x: 1.2 }, { pct: -1 }), "normal");
   assert.equal(verdictOf(big(-4), { pct: -3 }), "market");
-  assert.equal(verdictOf(big(-4), { pct: -1.5 }), "partly");
+  assert.equal(verdictOf(big(-4), { pct: -1.5 }), "partly-market");
+  // with the sector's median move too
+  assert.equal(verdictOf(big(-4), { pct: 0.5 }, { pct: -3 }), "sector");
+  assert.equal(verdictOf(big(-4), { pct: -3 }, { pct: -3.5 }), "market");
+  assert.equal(verdictOf(big(-4), { pct: -1.5 }, { pct: -1.5 }), "partly");
+  assert.equal(verdictOf(big(-4), { pct: -1.5 }, { pct: 0 }), "partly-market");
+  assert.equal(verdictOf(big(-4), { pct: 0 }, { pct: -1.5 }), "partly-sector");
+  assert.equal(verdictOf(big(-4), { pct: 0.2 }, { pct: 0.1 }), "own");
   assert.equal(verdictOf(big(-4), { pct: 0.2 }), "own");
   assert.equal(verdictOf(big(-4), { pct: 2 }), "against");
   assert.equal(verdictOf(big(-4), null), null);
@@ -46,4 +53,29 @@ test("moveAt gives any bar's move, its size against the usual one and its volume
   assert.equal(moveAt(bars, 5).x, null); // fewer than MIN_BARS before it
   assert.equal(moveAt(bars, 0), null);
   assert.equal(moveAt(bars, 99), null);
+});
+
+import { pickPeers, listId, screenerUniverse, median } from "../public/lib/peers.js";
+
+test("peers: the largest companies of the same industry, or of the sector when the industry is too small", () => {
+  const row = (symbol, sector, industry, marketCap) => ({ symbol, name: symbol, sector, industry, marketCap });
+  const rows = [
+    row("YAHOO:7203.T", "Consumer Cyclical", "Auto Manufacturers", 50), row("YAHOO:7267.T", "Consumer Cyclical", "Auto Manufacturers", 20),
+    row("YAHOO:7201.T", "Consumer Cyclical", "Auto Manufacturers", 5), row("YAHOO:7270.T", "Consumer Cyclical", "Auto Manufacturers", 10),
+    row("YAHOO:9983.T", "Consumer Cyclical", "Apparel Retail", 60), row("YAHOO:6758.T", "Technology", "Consumer Electronics", 40),
+    row("YAHOO:4661.T", "Consumer Cyclical", "Leisure", 0),
+  ];
+  assert.deepEqual(pickPeers(rows, "YAHOO:7203.T"), { sector: "Auto Manufacturers", peers: ["7267", "7270", "7201"].map((s) => ({ symbol: `YAHOO:${s}.T`, name: `YAHOO:${s}.T` })) });
+  // Fast Retailing's industry has no other member: its sector, without companies of no market value
+  assert.deepEqual(pickPeers(rows, "YAHOO:9983.T", 2).peers.map((p) => p.symbol), ["YAHOO:7203.T", "YAHOO:7267.T"]);
+  assert.equal(pickPeers(rows, "YAHOO:9984.T").sector, "");
+  // India's list has sectors only, under the YAHOO:….NS ids
+  const nse = [row("YAHOO:TCS.NS", "Information Technology", undefined, 9), row("YAHOO:INFY.NS", "Information Technology", undefined, 6)];
+  assert.deepEqual(pickPeers(nse, "NSE:TCS"), { sector: "Information Technology", peers: [{ symbol: "YAHOO:INFY.NS", name: "YAHOO:INFY.NS" }] });
+  assert.equal(listId("YAHOO:TCS.BO"), "YAHOO:TCS.NS");
+  assert.deepEqual(["NSE:TCS", "US:AAPL", "YAHOO:SHEL.L", "YAHOO:7203.T", "YAHOO:SAP.DE", "YAHOO:0700.HK", "BINANCE:ETHUSDT", "FX:USDINR"].map(screenerUniverse),
+    ["nse", "us", "gb", "jp", "de", "hk", null, null]);
+  assert.equal(median([3, 1, 2]), 2);
+  assert.equal(median([4, 1, 3, 2]), 2.5);
+  assert.equal(median([]), null);
 });
