@@ -875,8 +875,6 @@ export default {
   "Economic calendar": "經濟日曆",
   "Object tree and data window": "物件樹和資料視窗",
   "Notes: trade ideas, investing theses and your journal": "筆記：交易想法、投資論點和你的日誌",
-  "Screener (opens its page)": "選股器（開啟其頁面）",
-  "Heatmap (opens its page)": "熱力圖（開啟其頁面）",
   "Journal · OpenWick": "交易日誌 · OpenWick",
   "Long + short": "多 + 空",
   "Import trades": "匯入交易",

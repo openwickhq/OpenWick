@@ -1484,8 +1484,8 @@ body:has(> .main) > .topbar { height: 48px; box-sizing: border-box; margin: 8px 
 
 /* Tabs along the top of the side panel; the arrow at the end hides the panel. */
 .side-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; padding: 7px 6px; border-bottom: 1px solid var(--border); flex: none; }
-.side-tabs button, .side-tabs a { height: 28px; padding: 0 7px; display: inline-flex; align-items: center; border: 1.5px solid transparent; border-radius: 8px; background: transparent; color: var(--muted); font-size: 12px; font-weight: 600; text-decoration: none; cursor: pointer; white-space: nowrap; }
-.side-tabs button:hover, .side-tabs a:hover { color: var(--text); }
+.side-tabs button { height: 28px; padding: 0 7px; display: inline-flex; align-items: center; border: 1.5px solid transparent; border-radius: 8px; background: transparent; color: var(--muted); font-size: 12px; font-weight: 600; text-decoration: none; cursor: pointer; white-space: nowrap; }
+.side-tabs button:hover { color: var(--text); }
 .side-tabs button.active { color: var(--text); border-color: var(--card-border); }
 .side-tabs .side-hide { margin-left: auto; width: 28px; padding: 0; justify-content: center; }
 .side-tabs svg, .side-show svg { width: 16px; height: 16px; }

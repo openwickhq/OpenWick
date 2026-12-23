@@ -1662,8 +1662,6 @@ export default {
   "Economic calendar": "경제 캘린더",
   "Object tree and data window": "개체 트리와 데이터 창",
   "Notes: trade ideas, investing theses and your journal": "노트: 매매 아이디어, 투자 논리, 일지",
-  "Screener (opens its page)": "스크리너 (페이지 열기)",
-  "Heatmap (opens its page)": "히트맵 (페이지 열기)",
   "Journal · OpenWick": "매매 일지 · OpenWick",
   "Long + short": "롱 + 숏",
   "Import trades": "거래 가져오기",

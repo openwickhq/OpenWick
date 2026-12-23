@@ -1662,8 +1662,6 @@ export default {
   "Economic calendar": "Calendario economico",
   "Object tree and data window": "Albero degli oggetti e finestra dati",
   "Notes: trade ideas, investing theses and your journal": "Note: idee di trading, tesi d'investimento e il tuo diario",
-  "Screener (opens its page)": "Screener (apre la sua pagina)",
-  "Heatmap (opens its page)": "Heatmap (apre la sua pagina)",
   "Journal · OpenWick": "Diario · OpenWick",
   "Long + short": "Long + short",
   "Import trades": "Importa operazioni",
