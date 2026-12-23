@@ -61,3 +61,20 @@ export function moveAt(bars, i) {
   const vol = b.volume > 0 && vCount ? b.volume / (vSum / vCount) : null;
   return { pct, x, vol };
 }
+
+// "Since you were last here" (home.js): each symbol's biggest move of at least NOTABLE_X times its
+// usual one among the bars that hadn't ended by `since` (seconds; a bar ends tfSec after it starts),
+// biggest first. barsBySymbol: { symbol: bars in time order }.
+export const NOTABLE_X = 2.5;
+export function movesSince(barsBySymbol, since, tfSec = 86400) {
+  const out = [];
+  for (const [symbol, bars] of Object.entries(barsBySymbol || {})) {
+    let best = null;
+    for (let i = (bars?.length || 0) - 1; i >= 1 && bars[i].time + tfSec > since; i--) {
+      const m = moveAt(bars, i);
+      if (m?.x >= NOTABLE_X && !(best?.x >= m.x)) best = { symbol, time: bars[i].time, ...m };
+    }
+    if (best) out.push(best);
+  }
+  return out.sort((a, b) => b.x - a.x);
+}

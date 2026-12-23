@@ -12,6 +12,7 @@ import { firstRun } from "./first-run.js";
 import { exchangeStatus } from "./market-status.js";
 import { adoptOld, onThemeChange as onTheme, toggleTheme } from "./theme.js";
 import { EXCHANGES, sessionNow, shortName, bigMoney } from "../lib/markets.js";
+import { trackVisit } from "./last-visit.js";
 
 // The captions the server sends (lib/market-info.js), translated here.
 locx("Latest Indian market headlines"); locx("Latest crypto headlines"); locx("Latest {place} market headlines");
@@ -340,6 +341,7 @@ function fitHeader(header) {
 
 // Fills <header class="h-nav"> and applies the saved theme. `active` names the current page.
 export async function mountSite(active) {
+  trackVisit();
   await firstRun();
   const header = $("header.h-nav");
   const mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);

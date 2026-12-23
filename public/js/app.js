@@ -32,6 +32,9 @@ import { loc, locx, LANGS, savedLang, setLang } from "./i18n.js";
 import { PRICE_X, LOOKBACK, VOL_X, VOL_PRICE_X } from "./big-moves.js";
 import "./selects.js";
 import { initTopbarFit } from "./topbar-fit.js";
+import { trackVisit } from "./last-visit.js";
+
+trackVisit(); // for "Since you were last here" on the home page
 
 // Drawing tool shortcuts, as in other charting apps. Alt+R stays "reset chart view".
 // Alt + a letter picks a drawing tool. (Alt+R resets the view and Alt+A adds an alert.)
