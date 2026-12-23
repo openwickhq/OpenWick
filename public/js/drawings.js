@@ -837,6 +837,16 @@ export class DrawingLayer {
     if (d.type === "rect" && pts.length === 2)
       return rectangleBounds(pts[0], pts[1], d, this.pane.chart.timeScale().width());
     const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y);
+    // A position runs from its stop to its target, with their tags just past them (positionLabelYs),
+    // so the drawing toolbar sits clear of the whole box.
+    if (POSITION_TOOLS.has(d.type) && pts.length >= 2) {
+      const { stop, target } = positionLevels(d);
+      const yt = this.y(target), ys2 = this.y(stop);
+      if (yt == null || ys2 == null) return null;
+      const at = positionLabelYs(pts[0].y, yt, ys2);
+      const x1 = Math.min(...xs);
+      return { left: x1, right: x1 + Math.max(Math.abs(xs[1] - xs[0]), 40), top: Math.min(at.target, at.stop) - LABEL_H / 2, bottom: Math.max(at.target, at.stop) + LABEL_H / 2 };
+    }
     return { left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys) };
   }
 
