@@ -52,7 +52,7 @@ function drawTiles() {
     const closes = spark[sym];
     const pct = q.changePct;
     const up = pct != null ? pct >= 0 : closes ? closes.at(-1) >= closes[0] : true;
-    return `<a class="tile" href="${pageUrl(sym)}"><div class="nm">${esc(name)}</div><div class="px">${fmtPrice(q.price ?? closes?.at(-1))}</div><div class="ch ${cls(pct)}">${fmtPct(pct)}</div>${sparkSvg(closes, up)}</a>`;
+    return `<a class="tile" href="${pageUrl(sym)}"><div class="nm">${esc(name)}</div><div class="tile-q"><span class="px">${fmtPrice(q.price ?? closes?.at(-1))}</span><span class="ch ${cls(pct)}">${fmtPct(pct)}</span></div>${sparkSvg(closes, up)}</a>`;
   }).join("");
 }
 async function loadTiles() {

@@ -389,12 +389,9 @@ export function fmtCap(v, cur) {
   return bigMoney(v, cur === true ? "INR" : cur || "USD");
 }
 
-const BADGE_COLORS = ["#6b6b6b", "#18a57b", "#e5803a", "#8a6d3b", "#d9468f", "#0f9488", "#a16207", "#525252"];
 export function badge(sym, text) {
-  let h = 0;
-  for (const c of sym) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  const bg = BADGE_COLORS[h % BADGE_COLORS.length], t = String(text).slice(0, 2), url = logoUrl(sym);
+  const t = String(text).slice(0, 2), url = logoUrl(sym);
   return url
-    ? `<span class="badge logo" data-bg="${bg}" data-t="${esc(t)}">${logoImg(url)}</span>`
-    : `<span class="badge" style="background:${bg}">${esc(t)}</span>`;
+    ? `<span class="badge logo mono" data-bg="" data-t="${esc(t)}">${logoImg(url)}</span>`
+    : `<span class="badge mono">${esc(t)}</span>`;
 }
