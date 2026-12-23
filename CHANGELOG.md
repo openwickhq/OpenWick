@@ -7,6 +7,7 @@ release on GitHub.
 
 ### Added
 
+- **Big moves on the chart.** A small dot marks a bar that rose (above it) or fell (below it) far more than usual for that symbol: at least 4 times the average move of the 60 bars before it, or 2.5 times on 4 times the average volume. With the cursor on it, the status line says how many times the usual move it was. It works the same in every market and on crypto, on any timeframe, and can be turned off in Settings → Events.
 - **A 10-minute interval** in the chart's interval list, for stocks, indices and crypto.
 - **Position size on the long and short position tools.** Enter your account size and the risk per trade, as a percentage or a fixed amount, and the drawing shows how many shares or coins to trade and what you would lose at the stop and make at the target, in the chart's currency, with the same quantity whichever currency the chart is shown in.
 - **Paper trade a position plan.** The wallet button on a selected long or short drawing opens paper trading with the order ticket filled in from it: a limit, stop or market order at the entry, the stop and target, and the amount for the sized quantity. Check it and press Buy or Sell; nothing is sent until you do.

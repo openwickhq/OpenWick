@@ -2220,3 +2220,8 @@ body:has(> .main) :is(.tb, .drawbar button, .side-tabs button, .view-tabs button
 .pane .pane-focus:hover { color: var(--text); }
 .pane .pane-focus svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .pane .pane-focus.hidden, .grid:not([data-count="1"]) .pane:not(.active) .pane-focus, body.chart-only .pane .pane-focus { display: none; }
+
+/* Big moves (chart.js bigMoveMap): the status line says how unusual the bar under the cursor was. */
+.legend .lg-big { margin-left: 8px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+.legend .lg-big.up { color: var(--up); }
+.legend .lg-big.down { color: var(--down); }

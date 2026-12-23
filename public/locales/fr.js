@@ -1965,4 +1965,9 @@ export default {
   "SL: {price}": "SL: {price}",
   "Qty {qty}": "Qté {qty}",
   "Qty {qty} (exceeds account)": "Qté {qty} (dépasse le compte)",
+  "Big moves": "Grands mouvements",
+  "A small dot over a bar that rose, or under one that fell, far more than usual for that symbol: at least {x} times the average move of the {n} bars before it, or {vx} times on {v} times the average volume.": "Un petit point au-dessus d'une barre qui a monté, ou sous une barre qui a baissé, bien plus que d'habitude pour ce symbole : au moins {x} fois le mouvement moyen des {n} barres précédentes, ou {vx} fois avec {v} fois le volume moyen.",
+  "Its move from the previous close was {x} times the average move of the bars before it.": "Son mouvement depuis la clôture précédente valait {x} fois le mouvement moyen des barres précédentes.",
+  "Big move: {x}× usual, volume {vol}× average": "Grand mouvement : {x}× l'habitude, volume {vol}× la moyenne",
+  "Big move: {x}× usual": "Grand mouvement : {x}× l'habitude",
 };

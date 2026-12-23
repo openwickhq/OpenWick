@@ -17,6 +17,7 @@ import { DrawToolbar } from "./draw-toolbar.js";
 import { alpha } from "./theme.js";
 import { currencyOf } from "./currency.js";
 import { CURRENCIES, fiatOf, canConvert, convertBars, crossRate } from "./fx.js";
+import { bigMoves, VOL_X } from "./big-moves.js";
 import { drawingsToShown, drawingsToOwn, ownPrice, rateTime } from "./drawing-fx.js";
 import { moneyOf } from "./position-size.js";
 import { VolumeProfile, SessionVolumeProfile } from "./volume-profile.js";
@@ -924,7 +925,7 @@ export class ChartPane {
     this.paneOf = paneOf;
     this.updatePaneLegends();
     this.watchPaneSizes();
-    const all = [...markers, ...this.extraMarkers, ...this.tradeMarkers(), ...this.eventMarkers()]
+    const all = [...markers, ...this.extraMarkers, ...this.tradeMarkers(), ...this.eventMarkers(), ...this.bigMoveMarkers()]
       .map((m) => ({ ...m, time: this.toChart(m.time) }))
       .filter((m) => !this.replay || m.time <= this.times.at(-1));
     all.sort((x, y) => x.time - y.time);
@@ -961,6 +962,26 @@ export class ChartPane {
   // Day separators and NSE-hours shading only make sense on time-based intraday charts.
   isIntradayChart() {
     return isIntraday(this.cfg.tf) && !["renko", "linebreak", "range", "kagi", "pnf"].includes(this.cfg.type);
+  }
+
+  // Bars that moved far more than usual for this symbol (big-moves.js), from the real bars in the
+  // shown currency (up to the replay bar during a replay), by bar time. None on Renko and the other
+  // charts that aren't drawn bar by bar in time.
+  bigMoveMap() {
+    if (this.app.settings.bigMoves === false || ["renko", "linebreak", "range", "kagi", "pnf"].includes(this.cfg.type)) return null;
+    const bars = this.tradeBars();
+    if (this._bigFor !== bars) {
+      this._bigFor = bars;
+      this._big = bigMoves(bars);
+    }
+    return this._big;
+  }
+  // A small dot over a bar that rose that much, under one that fell (Settings → Events → Big moves).
+  bigMoveMarkers() {
+    const big = this.bigMoveMap();
+    if (!big?.size) return [];
+    const up = css("--up"), down = css("--down");
+    return [...big].map(([time, m]) => ({ time, position: m.pct >= 0 ? "aboveBar" : "belowBar", shape: "circle", color: m.pct >= 0 ? up : down, size: 0.5 }));
   }
 
   // Dividends ("D") and splits or bonus issues ("S") under the bar they fall in, as on other charting apps.
@@ -1050,6 +1071,12 @@ export class ChartPane {
     const stl = this.app.settings;
     if (b && (stl.legendOhlc !== false || stl.legendChange !== false))
       html += `<span class="ohlc ${cls}">${stl.legendOhlc !== false ? `<span><b>O</b>${fmtPrice(b.open)}</span><span><b>H</b>${fmtPrice(b.high)}</span><span><b>L</b>${fmtPrice(b.low)}</span><span><b>C</b>${fmtPrice(b.close)}</span>` : ""}${stl.legendChange !== false ? `<span class="lg-chg ${cls}">${fmtPct(chg)}</span>` : ""}</span>`;
+    // On a big move (bigMoveMap): how many times the usual move it was, and the volume if that was heavy too.
+    const big = b && this.bigMoveMap()?.get(b.time);
+    if (big) {
+      const vars = { x: big.x.toFixed(1), vol: big.vol?.toFixed(1) };
+      html += `<span class="lg-big ${cls}" title="${esc(loc("Its move from the previous close was {x} times the average move of the bars before it.", vars))}">${esc(big.vol >= VOL_X ? loc("Big move: {x}× usual, volume {vol}× average", vars) : loc("Big move: {x}× usual", vars))}</span>`;
+    }
     // Settings → Status line → Data source and delay: off unless turned on.
     const quote = this.quoteBadgeText();
     html += `</div><div class="row lg-quote"${quote ? "" : " hidden"}>${quote}</div>`;

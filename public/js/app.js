@@ -29,6 +29,7 @@ import { openSymbolSearch, rememberSymbol } from "./sym-search.js";
 import { initPickMenus, syncPickMenus } from "./pick-menus.js";
 import { ask, askText } from "./dialog.js";
 import { loc, locx, LANGS, savedLang, setLang } from "./i18n.js";
+import { PRICE_X, LOOKBACK, VOL_X, VOL_PRICE_X } from "./big-moves.js";
 import "./selects.js";
 import { initTopbarFit } from "./topbar-fit.js";
 
@@ -1565,7 +1566,7 @@ class App {
       body: true, border: false, wick: true, bodyUp: null, bodyDown: null, borderUp: null, borderDown: null, wickUp: null, wickDown: null,
       legendOhlc: true, legendChange: true, legendQuote: false, legendIndValues: true, legendIndArgs: true,
       priceLine: true, priceLabel: true, countdown: true, utc: false, daySeparators: false,
-      grid: "both", highLow: true, scalePriceOnly: true, nseHours: false, syncCrosshair: false, corpActions: true, journalMarks: true,
+      grid: "both", highLow: true, scalePriceOnly: true, nseHours: false, syncCrosshair: false, corpActions: true, journalMarks: true, bigMoves: true,
       bars: 3000, stayInDrawMode: false,
     };
     const v = { ...DEFAULTS, ...structuredClone(this.settings) };
@@ -1673,7 +1674,9 @@ class App {
       canvas: head(loc("Chart basic styles")) + row(span(loc("Grid lines")), select("grid", [["both", loc("Vert and horz")], ["v", loc("Vert only")], ["h", loc("Horz only")], ["none", loc("None")]])) +
         row(check("nseHours", loc("Shade {exchange} hours on crypto and forex (intraday)", { exchange: loc(EXCHANGES[homeExchange()].name) })), "") +
         head(loc("Crosshair")) + row(check("syncCrosshair", loc("Sync crosshair across charts")), ""),
-      events: head(loc("On the chart")) + row(check("corpActions", loc("Dividends and splits")), "") +
+      events: head(loc("On the chart")) + row(check("bigMoves", loc("Big moves")), "") +
+        note(esc(loc("A small dot over a bar that rose, or under one that fell, far more than usual for that symbol: at least {x} times the average move of the {n} bars before it, or {vx} times on {v} times the average volume.", { x: PRICE_X, n: LOOKBACK, vx: VOL_PRICE_X.toLocaleString(savedLang()), v: VOL_X }))) +
+        row(check("corpActions", loc("Dividends and splits")), "") +
         note(esc(loc("Marked under the bar as D (dividend) and S (split), for UK, Japanese, German, Hong Kong and Indian stocks (the US price feed doesn't list them)."))) +
         row(check("journalMarks", loc("My trades from the Journal")), "") +
         note(esc(loc("An arrow where each trade you imported on the Journal page opened, and a dot with its result where it closed."))),
