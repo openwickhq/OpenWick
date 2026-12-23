@@ -643,7 +643,7 @@ html { scrollbar-gutter: stable; }
 .calc h2 { margin: 0; font-size: 17px; color: var(--text); }
 .calc-about { margin: 4px 0 14px; color: var(--muted); font-size: 13px; line-height: 1.45; }
 .calc-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
-.calc-f { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); min-width: 0; }
+.calc-f { display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; font-size: 12px; color: var(--muted); min-width: 0; }
 .calc-f input, .calc-f select { height: 36px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--input); color: var(--text); font: inherit; font-size: 14px; font-variant-numeric: tabular-nums; min-width: 0; }
 .calc-f input:focus, .calc-f select:focus { outline: 0; border-color: var(--accent); }
 .calc-f input.bad { border-color: var(--down); }
