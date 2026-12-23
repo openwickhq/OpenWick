@@ -236,6 +236,94 @@ export function sipGoal({ target, annualPct, years, stepUpPct = 0, initial = 0 }
   return { monthly: (target - start) / unit.value, reached: false };
 }
 
+// SWP: a systematic withdrawal plan. `corpus` grows at annualPct ÷ 12 a month and `monthly` is taken
+// out at the end of each month, raised by stepUpPct once a year. Runs for `years`, or until the money
+// runs out. { withdrawn, value, growth, months, ranOut, real, lastMonthly, rows: [{ year, withdrawn,
+// growth, value }] }: ranOut is the month the money ran out (the last withdrawal partly paid), or
+// null; real is the value left in today's money.
+export function swp({ corpus, monthly, annualPct, years, stepUpPct = 0, inflationPct = 0 }) {
+  corpus = num(corpus), monthly = num(monthly), years = num(years);
+  const r = num(annualPct) / 100 / 12, step = stepUpPct === "" || stepUpPct == null ? 0 : num(stepUpPct) / 100;
+  const inf = inflationPct === "" || inflationPct == null ? 0 : num(inflationPct) / 100;
+  if (!pos(corpus) || !pos(monthly) || !pos(years) || years > 100 || !Number.isFinite(r) || r <= -1 || !(step >= 0) || !(inf > -1)) return null;
+  const months = Math.round(years * 12);
+  if (!months) return null;
+  let value = corpus, pay = monthly, withdrawn = 0, ranOut = null, yearOut = 0, yearGrowth = 0, lastMonthly = monthly;
+  const rows = [];
+  for (let m = 1; m <= months; m++) {
+    const growth = value * r;
+    value += growth;
+    yearGrowth += growth;
+    const take = Math.min(pay, value);
+    value -= take;
+    withdrawn += take;
+    yearOut += take;
+    lastMonthly = pay;
+    if (value <= 1e-9 && ranOut == null) {
+      value = 0;
+      ranOut = m;
+    }
+    if (m % 12 === 0 || m === months || ranOut === m) {
+      rows.push({ year: Math.ceil(m / 12), withdrawn: yearOut, growth: yearGrowth, value });
+      yearOut = 0, yearGrowth = 0;
+      if (ranOut === m) break;
+    }
+    if (m % 12 === 0) pay *= 1 + step;
+  }
+  return { withdrawn, value, growth: withdrawn + value - corpus, months, ranOut, real: value / (1 + inf) ** years, lastMonthly, rows };
+}
+
+// How long an SWP lasts: the month the money runs out, looking up to 100 years ahead, or null when
+// it lasts longer (forever, if the withdrawals don't rise and the growth covers them).
+export function swpLasts({ corpus, monthly, annualPct, stepUpPct = 0 }) {
+  const s = swp({ corpus, monthly, annualPct, years: 100, stepUpPct });
+  return s ? { months: s.ranOut, forever: s.ranOut == null && !(num(stepUpPct) > 0) && num(monthly) <= num(corpus) * (num(annualPct) / 100 / 12) } : null;
+}
+
+// The most an SWP can take each month (in the first year, raised by stepUpPct each year after) so that
+// `leave` is left after `years`. The end value falls in a straight line with the amount, so it is
+// (what the corpus grows to − leave) ÷ what 1 a month takes out of it. null when nothing can be taken.
+export function swpMax({ corpus, annualPct, years, stepUpPct = 0, leave = 0 }) {
+  corpus = num(corpus), years = num(years);
+  leave = leave === "" || leave == null ? 0 : num(leave);
+  const r = num(annualPct) / 100 / 12, step = stepUpPct === "" || stepUpPct == null ? 0 : num(stepUpPct) / 100;
+  if (!pos(corpus) || !pos(years) || years > 100 || !Number.isFinite(r) || r <= -1 || !(step >= 0) || !(leave >= 0)) return null;
+  const months = Math.round(years * 12);
+  if (!months) return null;
+  let grown = corpus, drain = 0, pay = 1;
+  for (let m = 1; m <= months; m++) {
+    grown *= 1 + r;
+    drain = drain * (1 + r) + pay;
+    if (m % 12 === 0) pay *= 1 + step;
+  }
+  const monthly = (grown - leave) / drain;
+  return monthly > 0 ? { monthly } : null;
+}
+
+// XIRR: the yearly return of money put in and taken out on different dates. flows: [{ date:
+// "YYYY-MM-DD", amount }] with amounts put in negative and taken out (or the value today) positive;
+// rows without a date or an amount are skipped. { ratePct, invested, received, gain, multiple, from,
+// to, years } or null (it needs money both ways, and a rate between −99.99% and 1,000,000%).
+export function xirr(flows) {
+  const day = (d) => (typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d) ? Date.parse(`${d}T00:00:00Z`) / 86400000 : NaN);
+  const fs = (flows || []).map((f) => ({ t: day(f?.date), a: num(f?.amount) })).filter((f) => Number.isFinite(f.t) && Number.isFinite(f.a) && f.a !== 0);
+  if (!fs.some((f) => f.a < 0) || !fs.some((f) => f.a > 0)) return null;
+  const t0 = Math.min(...fs.map((f) => f.t)), t1 = Math.max(...fs.map((f) => f.t));
+  if (!(t1 > t0)) return null;
+  const npv = (x) => fs.reduce((s, f) => s + f.a / (1 + x) ** ((f.t - t0) / 365), 0);
+  let lo = -0.9999, hi = 1, flo = npv(lo), fhi = npv(hi);
+  while (flo * fhi > 0 && hi < 1e4) (hi *= 10), (fhi = npv(hi));
+  if (!(flo * fhi <= 0)) return null;
+  for (let i = 0; i < 200 && hi - lo > 1e-12; i++) {
+    const mid = (lo + hi) / 2, fm = npv(mid);
+    if (flo * fm <= 0) (hi = mid), (fhi = fm);
+    else (lo = mid), (flo = fm);
+  }
+  const invested = -fs.filter((f) => f.a < 0).reduce((s, f) => s + f.a, 0), received = fs.filter((f) => f.a > 0).reduce((s, f) => s + f.a, 0);
+  const iso = (t) => new Date(t * 86400000).toISOString().slice(0, 10);
+  return { ratePct: ((lo + hi) / 2) * 100, invested, received, gain: received - invested, multiple: received / invested, from: iso(t0), to: iso(t1), years: (t1 - t0) / 365.25 };
+}
+
 // A lump sum compounded once a year (or `perYear` times a year) at `annualPct`. inflationPct gives
 // the value in today's money. { invested, value, gain, real, multiple, doubling, rows: [{ year,
 // value, gain }] }: doubling is the years it takes to double at this rate (null when it doesn't grow).

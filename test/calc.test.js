@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { positionSize, averagePrice, unitsToAverage, liquidationPrice, riskReward, sip, compound, cagr, currencyReturn } from "../public/lib/calc.js";
-import { positionLedger, futuresPosition, tradePlan, sipGoal, compoundGoal } from "../public/lib/calc.js";
+import { positionLedger, futuresPosition, tradePlan, sipGoal, compoundGoal, swp, swpLasts, swpMax, xirr } from "../public/lib/calc.js";
 
 const near = (a, b, eps = 1e-6) => assert.ok(Math.abs(a - b) < eps, `${a} ≠ ${b}`);
 
@@ -228,4 +228,45 @@ test("trading charges split by side, with a commission cap", () => {
   near(c.pctOfTurnover, (c.total / 201000) * 100);
   const gst = c.lines.find((l) => l.name === "GST");
   near(gst.buy, 0.18 * (20 + 0.0000307 * 100000 + 0.000001 * 100000));
+});
+
+test("SWP: withdrawals from a corpus, how long it lasts and the most it can take", () => {
+  // no growth: 120,000 at 1,000 a month lasts exactly 120 months
+  const flat = swp({ corpus: 120000, monthly: 1000, annualPct: 0, years: 20 });
+  assert.deepEqual([flat.ranOut, flat.withdrawn, flat.value, flat.rows.length], [120, 120000, 0, 10]);
+  // growth that covers the withdrawal: the corpus stays put and never runs out
+  const even = swp({ corpus: 1200000, monthly: 10000, annualPct: 10, years: 10 });
+  near(even.value, 1200000, 1e-3);
+  assert.equal(even.ranOut, null);
+  assert.deepEqual(swpLasts({ corpus: 1200000, monthly: 10000, annualPct: 10 }), { months: null, forever: true });
+  assert.equal(swpLasts({ corpus: 120000, monthly: 1000, annualPct: 0 }).months, 120);
+  // a step-up runs it out sooner
+  assert.ok(swpLasts({ corpus: 1200000, monthly: 10000, annualPct: 10, stepUpPct: 10 }).months < 1200);
+  // the most it can take: 0% growth over 10 years = corpus ÷ 120; at 12% it matches the annuity formula
+  near(swpMax({ corpus: 120000, annualPct: 0, years: 10 }).monthly, 1000);
+  const r = 0.01, n = 120, P = 1000000;
+  near(swpMax({ corpus: P, annualPct: 12, years: 10 }).monthly, (P * r) / (1 - (1 + r) ** -n), 1e-6);
+  // and taking that amount leaves what was asked
+  const m = swpMax({ corpus: P, annualPct: 12, years: 10, stepUpPct: 5, leave: 200000 }).monthly;
+  near(swp({ corpus: P, monthly: m, annualPct: 12, years: 10, stepUpPct: 5 }).value, 200000, 1e-4);
+  for (const bad of [{ corpus: 0, monthly: 1, annualPct: 5, years: 1 }, { corpus: 1, monthly: "", annualPct: 5, years: 1 }, { corpus: 1, monthly: 1, annualPct: 5, years: 0 }])
+    assert.equal(swp(bad), null);
+  assert.equal(swpMax({ corpus: 1000, annualPct: 0, years: 1, leave: 5000 }), null);
+});
+
+test("XIRR of money put in and taken out on different dates", () => {
+  // one year apart, 100 in and 110 out: 10%
+  near(xirr([{ date: "2025-01-01", amount: -100 }, { date: "2026-01-01", amount: 110 }]).ratePct, 10, 1e-6);
+  // two years: 100 → 121 is 10% a year
+  near(xirr([{ date: "2024-01-01", amount: -100 }, { date: "2026-01-01", amount: 121 }]).ratePct, (1.21 ** (365 / 731) - 1) * 100, 1e-6);
+  // the rate makes the dated flows add up to zero
+  const flows = [{ date: "2022-01-10", amount: -50000 }, { date: "2023-03-15", amount: -30000 }, { date: "2025-02-01", amount: 10000 }, { date: "2026-12-24", amount: 120000 }, { date: "", amount: 5 }];
+  const x = xirr(flows);
+  const t0 = Date.parse("2022-01-10");
+  near(flows.slice(0, 4).reduce((s, f) => s + f.amount / (1 + x.ratePct / 100) ** ((Date.parse(f.date) - t0) / 86400000 / 365), 0), 0, 1e-4);
+  assert.deepEqual([x.invested, x.received, x.gain, x.from, x.to], [80000, 130000, 50000, "2022-01-10", "2026-12-24"]);
+  // a loss
+  assert.ok(xirr([{ date: "2025-01-01", amount: -100 }, { date: "2026-01-01", amount: 80 }]).ratePct < 0);
+  for (const bad of [[{ date: "2025-01-01", amount: -100 }], [{ date: "2025-01-01", amount: -100 }, { date: "2025-01-01", amount: 120 }], []])
+    assert.equal(xirr(bad), null);
 });
