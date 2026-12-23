@@ -39,7 +39,7 @@ export function initViews(app, P) {
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && current !== "chart" && !document.querySelector(".modal:not(.hidden)")) setView("chart");
   });
-  // A panel icon on the right rail brings the chart back (the side panels belong to it).
+  // A side panel tab brings the chart back (the side panels belong to it).
   $("#sideTabs").addEventListener("click", (e) => {
     if (current === "chart" || !e.target.closest("button")) return;
     e.stopPropagation();

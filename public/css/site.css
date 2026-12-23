@@ -66,7 +66,6 @@ html.page body { background: var(--bg); }
 .block-head a { color: var(--accent); text-decoration: none; font-weight: 500; }
 /* Card borders: a mix of the theme's text into its background, so they are lighter in dark themes and
    darker in light ones, and follow custom themes too. */
-:root { --card-border: color-mix(in srgb, var(--text) 22%, var(--bg)); }
 .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 @media (max-width: 900px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .tile { display: block; padding: 14px 16px 10px; border-radius: 14px; background: var(--bg); border: 1.5px solid var(--card-border); color: var(--text); text-decoration: none; }

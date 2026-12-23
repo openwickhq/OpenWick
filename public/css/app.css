@@ -1111,14 +1111,6 @@ table.t.heat td { text-align: center; } table.t.heat td.base { outline: 2px soli
 .tb.small { font-size: 12.5px; padding: 0 8px; }
 .clock { font-size: 12.5px; color: var(--text); font-variant-numeric: tabular-nums; padding: 0 6px; white-space: nowrap; }
 
-/* far-right icon rail */
-.rail { width: 46px; flex: none; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 0; border-left: 1px solid var(--border); background: var(--bg); }
-.rail button, .rail a { width: 36px; height: 36px; display: grid; place-items: center; border: 0; border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer; }
-.rail button:hover, .rail a:hover { background: var(--hover); color: var(--text); }
-.rail button.active { color: var(--accent); background: var(--accent-soft); }
-.rail svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-.rail hr { width: 24px; border: 0; border-top: 1px solid var(--border); margin: 4px 0; }
-.side.hidden-panel { display: none; }
 .side { width: 340px; }
 .wl-row > span { font-size: 12.5px; }
 #sideBody { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; }
@@ -1155,7 +1147,7 @@ table.t.heat td { text-align: center; } table.t.heat td.base { outline: 2px soli
 .wl-split::after { content: ""; position: absolute; left: 50%; top: 2px; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px; background: var(--border); transition: background 0.12s; }
 .wl-split:hover::after, .wl-split.dragging::after { background: var(--accent); }
 .wl-split:hover, .wl-split.dragging { background: linear-gradient(transparent 4px, var(--accent-soft) 4px, var(--accent-soft) 5px, transparent 5px); }
-.details { flex: none; border-top: 1px solid var(--border); padding: 14px 14px 16px; max-height: 60%; overflow: auto; font-size: 12.5px; }
+.details { flex: none; border-top: 1px solid var(--border); padding: 14px 14px 16px; max-height: 42%; overflow: auto; font-size: 12.5px; }
 .details .d-head { display: flex; align-items: center; gap: 10px; }
 .details .d-head .badge { width: 30px; height: 30px; font-size: 11px; flex: none; }
 .details .d-id { display: flex; flex-direction: column; min-width: 0; }
@@ -1471,25 +1463,41 @@ input.in:focus, select.in:focus, .field input:focus, .field select:focus, .searc
 .it-body .st-select { min-width: 140px; }
 .st-select.narrow { min-width: 0; width: auto; padding: 0 8px; }
 
-/* ===== Framed panels: thin gaps of a darker colour between the toolbars, chart, bottom and side panels ===== */
-:root, [data-theme="dark"] { --gutter: #000000; }
-[data-theme="light"] { --gutter: #e3e3e3; }
-body:has(> .main) { background: var(--gutter); }
-.topbar { border-bottom: 0; background: var(--bg); }
-.main { height: calc(100% - 48px); margin-top: 4px; gap: 4px; background: var(--gutter); }
-.drawbar { border-right: 0; background: var(--bg); border-radius: 0 6px 0 0; }
-.center { gap: 4px; background: var(--gutter); }
-.grid { gap: 4px; background: var(--gutter); border-radius: 6px 6px 0 0; overflow: hidden; }
+/* ===== Floating panels: the top bar, drawing tools, chart, bottom and side panels are separate
+   rounded cards on the page, with a gap between them ===== */
+:root { --card-border: color-mix(in srgb, var(--text) 22%, var(--bg)); }
+body:has(> .main) { background: var(--bg); }
+body:has(> .main) > .topbar { height: 48px; box-sizing: border-box; margin: 8px 8px 0; padding: 0 8px; border: 1.5px solid var(--card-border); border-radius: 12px; background: var(--bg); }
+.main { height: calc(100% - 56px); box-sizing: border-box; padding: 8px; gap: 8px; background: var(--bg); }
+.drawbar { align-self: flex-start; max-height: 100%; overflow-y: auto; scrollbar-width: none; box-sizing: border-box; padding: 5px 0; border: 1.5px solid var(--card-border); border-radius: 14px; background: var(--bg); }
+.drawbar::-webkit-scrollbar { display: none; }
+.center { gap: 8px; background: transparent; }
+.grid { gap: 1.5px; background: var(--card-border); border: 1.5px solid var(--card-border); border-bottom: 0; border-radius: 12px 12px 0 0; overflow: hidden; }
 .pane { background: var(--chart-bg); }
-.rangebar { border-top: 1px solid var(--chart-border); border-radius: 0 0 6px 6px; margin-top: -4px; background: var(--chart-bg); }
-.bottom { border-top: 0; border-radius: 6px 6px 0 0; overflow: hidden; }
-.side { border-left: 0; border-radius: 6px 6px 0 0; overflow: hidden; }
-.rail { border-left: 0; border-radius: 6px 0 0 0; }
-.resize-y { top: -4px; height: 4px; }
-.resize-x { left: -4px; width: 4px; }
+.rangebar { margin-top: -8px; border: 1.5px solid var(--card-border); border-top: 1px solid var(--chart-border); border-radius: 0 0 12px 12px; background: var(--chart-bg); }
+.bottom { border: 1.5px solid var(--card-border); border-radius: 12px; overflow: hidden; }
+.paper-dock { border: 1.5px solid var(--card-border); border-radius: 12px; overflow: hidden; }
+.side { border: 1.5px solid var(--card-border); border-radius: 12px; overflow: hidden; }
+.main.view-on .fullview { border: 1.5px solid var(--card-border); border-radius: 12px; }
+.resize-y { top: -6px; height: 5px; }
+.resize-x { left: -6px; width: 5px; }
+
+/* Tabs along the top of the side panel; the arrow at the end hides the panel. */
+.side-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; padding: 7px 6px; border-bottom: 1px solid var(--border); flex: none; }
+.side-tabs button, .side-tabs a { height: 28px; padding: 0 7px; display: inline-flex; align-items: center; border: 1.5px solid transparent; border-radius: 8px; background: transparent; color: var(--muted); font-size: 12px; font-weight: 600; text-decoration: none; cursor: pointer; white-space: nowrap; }
+.side-tabs button:hover, .side-tabs a:hover { color: var(--text); }
+.side-tabs button.active { color: var(--text); border-color: var(--card-border); }
+.side-tabs .side-hide { margin-left: auto; width: 28px; padding: 0; justify-content: center; }
+.side-tabs svg, .side-show svg { width: 16px; height: 16px; }
+.side-show { display: none; }
+.side.hidden-panel { display: flex; width: 40px !important; min-width: 0; }
+.side.hidden-panel > :not(.side-show) { display: none; }
+.side.hidden-panel .side-show { display: grid; place-items: center; width: 100%; height: 40px; border: 0; background: transparent; color: var(--muted); cursor: pointer; }
+.side.hidden-panel .side-show:hover { color: var(--text); }
+.details.full { max-height: none; border-top: 0; overflow: visible; }
 
 /* ===== Selection style: grey fill with a thin white outline (black in the light theme), no colour ===== */
-.drawbar button.active, .rail button.active, .tf-list button.active, .tb.on, .bottom .tabs button.active,
+.drawbar button.active, .tf-list button.active, .tb.on, .bottom .tabs button.active,
 .it-tabs button.on, .st-nav button.on {
   color: var(--text);
   background: var(--accent-soft);

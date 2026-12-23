@@ -72,13 +72,15 @@ export function initPanels(app) {
   makeResizable($(".side"), $(".main"), { axis: "x", key: "ow-side-width", limits: LIMITS.side, title: loc("Drag to resize, double-click to reset") });
 
   // ---------- tabs ----------
-  // Icon rail: a panel icon opens that panel (or hides it if it's already open); the others open
-  // a bottom tab.
+  // Tabs along the top of the side panel. The arrow at their end hides the panel; the arrow left
+  // in its place shows it again.
   $("#sideTabs").onclick = (e) => {
     const b = e.target.closest("button");
     if (!b) return;
-    if (b.dataset.tab) showSide(b.dataset.tab, true);
+    if (b.dataset.tab) showSide(b.dataset.tab);
   };
+  $("#sideHide").onclick = () => hideSide();
+  $("#sideShow").onclick = () => showSide(sideTab);
   // The bottom panel holds the Strategy tester (button in the range bar); closed, it takes no room
   // at all. Its expand button fills the window with it (Esc or the button again to shrink it back).
   // Scripts (indicators and coded strategies) are written in the full-screen script editor.
@@ -112,13 +114,14 @@ export function initPanels(app) {
   $("#paperClose").onclick = () => togglePaper(false);
   makeResizable(paperDock, $(".main"), { axis: "x", key: "ow-paper-width", limits: LIMITS.paper, edge: "right", title: loc("Drag to resize, double-click to reset") });
 
+  function hideSide() {
+    $(".side").classList.add("hidden-panel");
+    setTimeout(() => window.dispatchEvent(new Event("resize")), 30);
+  }
   function showSide(t, toggle = false) {
     const sideEl = $(".side");
-    if (toggle && t === sideTab && !sideEl.classList.contains("hidden-panel")) {
-      sideEl.classList.add("hidden-panel");
-      document.querySelectorAll("#sideTabs button").forEach((b) => b.classList.remove("active"));
-      return;
-    }
+    if (toggle && t === sideTab && !sideEl.classList.contains("hidden-panel")) return hideSide();
+    if (sideEl.classList.contains("hidden-panel")) setTimeout(() => window.dispatchEvent(new Event("resize")), 30);
     sideEl.classList.remove("hidden-panel");
     sideTab = t;
     document
@@ -149,6 +152,10 @@ export function initPanels(app) {
   const renderSide = () =>
     ({
       watchlist: renderWatchlist,
+      stock: () => {
+        side.innerHTML = '<div class="details full" id="wlDetails"></div>';
+        drawDetails();
+      },
       alerts: renderAlerts,
       calendar: renderCalendar,
       news: () => renderNews(side, app),
@@ -573,6 +580,7 @@ export function initPanels(app) {
       for (const [s, v] of Object.entries(q))
         if (v.price) app.onPrice(s, v.price);
       if (sideTab === "watchlist") drawRows();
+      if (sideTab === "stock") drawDetails();
       app.syncToolbar();
     } catch {
       /* offline */
@@ -1531,6 +1539,7 @@ export function initPanels(app) {
   let lastSymbol = null;
   P.onActiveChange = () => {
     if (sideTab === "watchlist") drawRows();
+    if (sideTab === "stock") drawDetails();
     const sym = app.active?.cfg.symbol;
     if (sym !== lastSymbol) {
       lastSymbol = sym;
