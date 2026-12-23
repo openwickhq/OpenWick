@@ -2225,3 +2225,20 @@ body:has(> .main) :is(.tb, .drawbar button, .side-tabs button, .view-tabs button
 .legend .lg-big { margin-left: 8px; font-size: 11px; font-weight: 600; white-space: nowrap; }
 .legend .lg-big.up { color: var(--up); }
 .legend .lg-big.down { color: var(--down); }
+
+/* "Why did it move?" (move-card.js): one bar's move next to its market's. */
+.move-card { position: fixed; z-index: 60; width: 300px; padding: 12px 14px 12px; background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: var(--panel-r, 12px); box-shadow: var(--shadow); font-size: 12.5px; }
+.move-card .mc-head { display: flex; align-items: center; justify-content: space-between; font-weight: 700; font-size: 13px; }
+.move-card .mc-x-btn { width: 24px; height: 24px; display: grid; place-items: center; border: 0; background: transparent; color: var(--muted); border-radius: 6px; cursor: pointer; }
+.move-card .mc-x-btn:hover { color: var(--text); }
+.move-card .mc-x-btn svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.move-card .mc-when { color: var(--muted); margin: 2px 0 10px; }
+.move-card .mc-row { display: grid; grid-template-columns: 1fr auto; column-gap: 10px; padding: 7px 0; border-top: 1px solid var(--border); }
+.move-card .mc-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.move-card .mc-row b { text-align: right; font-variant-numeric: tabular-nums; }
+.move-card .mc-row b.up { color: var(--up); }
+.move-card .mc-row b.down { color: var(--down); }
+.move-card .mc-x { grid-column: 1 / -1; color: var(--muted); font-size: 11.5px; }
+.move-card .mc-x:empty { display: none; }
+.move-card .mc-say { margin: 8px 0 0; padding-top: 9px; border-top: 1px solid var(--border); line-height: 1.45; }
+.move-card .mc-note { margin: 6px 0 0; color: var(--muted); font-size: 11px; }

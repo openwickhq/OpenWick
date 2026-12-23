@@ -42,3 +42,22 @@ export function bigMoves(bars) {
   }
   return out;
 }
+
+// Any one bar's move, for the "Why did it move?" card (move-card.js): bars[i]'s change from the
+// previous close in percent, how many times the usual move of the bars before it that was (null with
+// fewer than MIN_BARS of them), and its volume against the VOL_BARS before (null without volume).
+export function moveAt(bars, i) {
+  const b = bars?.[i], prev = bars?.[i - 1];
+  if (!b || !(prev?.close > 0) || !Number.isFinite(b.close)) return null;
+  const pct = (b.close / prev.close - 1) * 100;
+  let sum = 0, count = 0;
+  for (let k = Math.max(1, i - LOOKBACK); k < i; k++) {
+    const p = bars[k - 1].close, c = bars[k].close;
+    if (p > 0 && Number.isFinite(c)) { sum += Math.abs(c / p - 1); count++; }
+  }
+  const x = count >= MIN_BARS && sum > 0 ? Math.abs(pct / 100) / (sum / count) : null;
+  let vSum = 0, vCount = 0;
+  for (let k = Math.max(0, i - VOL_BARS); k < i; k++) if (bars[k].volume > 0) { vSum += bars[k].volume; vCount++; }
+  const vol = b.volume > 0 && vCount ? b.volume / (vSum / vCount) : null;
+  return { pct, x, vol };
+}

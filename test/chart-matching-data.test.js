@@ -21,6 +21,7 @@ const harness = () => {
     toCsv: (bars) => bars.map(({ close }) => close).join(","),
     download: (name, data) => downloads.push([name, data]),
     rememberSymbol: () => {},
+    closeMoveCard: () => {},
   };
   const a = runInNewContext(`({${["setSymbol", "syncChartDataActions", "updateTitle", "exportCsv"].map((n) => method(app, n)).join(",")}})`, ctx);
   a.settings = { bars: 240 };

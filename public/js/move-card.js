@@ -1,0 +1,113 @@
+// "Why did it move?": a card for one bar of the chart (right-click a bar, or click a big-move dot).
+// It shows the bar's move and how unusual it was for the symbol (big-moves.js moveAt), next to what
+// the symbol's home market did over the same bar: its main index in each of the six markets, Bitcoin
+// for crypto. Then one plain sentence: a normal-sized move, with the market, partly with it, mostly
+// its own, or against it. It says what happened at the same time, never what caused it.
+import { api, esc, ticker } from "./api.js";
+import { lang, loc } from "./i18n.js";
+import { moveAt } from "./big-moves.js";
+import { benchmarkOf, barCovering, verdictOf } from "./move-facts.js";
+import { parseTf } from "../lib/series.js";
+
+// ---------- the card ----------
+const cache = new Map(); // "symbol|tf" -> { at, bars: Promise }
+function benchmarkBars(symbol, tf, limit) {
+  const key = `${symbol}|${tf}`, hit = cache.get(key);
+  if (hit && Date.now() - hit.at < 5 * 60e3 && hit.limit >= limit) return hit.bars;
+  const bars = api.candles(symbol, tf, limit, false).then((r) => r.candles || []);
+  cache.set(key, { at: Date.now(), limit, bars });
+  bars.catch(() => cache.delete(key));
+  return bars;
+}
+
+const pct = (v) => `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(2)}%`;
+const cls = (v) => (v >= 0 ? "up" : "down");
+const times = (m) => (m.x != null ? loc("{x}× its usual move", { x: m.x.toFixed(1) }) : "");
+
+let card = null;
+export function closeMoveCard() {
+  card?.remove();
+  card = null;
+  document.removeEventListener("mousedown", outside, true);
+  document.removeEventListener("keydown", onKey, true);
+}
+function outside(e) {
+  if (card && !card.contains(e.target)) closeMoveCard();
+}
+function onKey(e) {
+  if (e.key === "Escape") {
+    e.stopPropagation();
+    closeMoveCard();
+  }
+}
+
+// When the bar at `time` (one of pane.bars) is shown, in the date or date and time the chart uses.
+function barDate(pane, time) {
+  const intraday = parseTf(pane.cfg.tf).seconds < 86400;
+  return new Date(time * 1000).toLocaleString(lang, intraday
+    ? { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", ...(pane.app.settings.utc ? { timeZone: "UTC" } : {}) }
+    : { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+}
+
+// Opens the card for the bar starting at `time`, next to the screen point (x, y).
+export async function openMoveCard(pane, time, x, y) {
+  closeMoveCard();
+  const bars = pane.replay ? pane.bars.slice(0, pane.replay.index + 1) : pane.bars;
+  const i = bars.findIndex((b) => b.time === time);
+  const stock = moveAt(bars, i);
+  if (!stock) return;
+  const sym = pane.cfg.symbol, tf = pane.cfg.tf;
+  const name = pane.app.panels?.labelOf?.(sym) || ticker(sym).replace(/\.(NS|BO)$/, "");
+  const bench = benchmarkOf(sym);
+  const el = (card = document.createElement("div"));
+  el.className = "move-card";
+  el.setAttribute("role", "dialog");
+  el.setAttribute("aria-label", loc("Why did it move?"));
+  const vol = stock.vol != null && stock.vol >= 1.5 ? loc("volume {v}× average", { v: stock.vol.toFixed(1) }) : "";
+  const row = (label, m, extra = "") =>
+    `<div class="mc-row"><span class="mc-name">${esc(label)}</span><b class="${cls(m.pct)}">${pct(m.pct)}</b><span class="mc-x">${esc([times(m), extra].filter(Boolean).join(" · "))}</span></div>`;
+  const draw = (market, state) => {
+    const v = verdictOf(stock, market);
+    const vars = { symbol: name, index: bench?.name, pct: market ? pct(market.pct) : "" };
+    const sentence = state === "self" && v !== "normal" ? loc("{symbol} is the benchmark its market is compared with.", vars)
+      : state === "loading" ? loc("Loading {index}…", vars)
+      : state === "missing" ? loc("No {index} bar for this time, so the market can't be compared.", vars)
+      : v === "normal" ? (market ? loc("A normal-sized move for {symbol}. {index} moved {pct} at the same time.", vars) : loc("A normal-sized move for {symbol}.", vars))
+      : v === "market" ? loc("It moved with its market: {index} moved {pct} at the same time.", vars)
+      : v === "partly" ? loc("Partly with its market: {index} moved {pct} at the same time.", vars)
+      : v === "own" ? loc("Mostly its own move: {index} moved only {pct} at the same time.", vars)
+      : v === "against" ? loc("Against its market: {index} moved {pct} at the same time.", vars)
+      : "";
+    el.innerHTML = `<div class="mc-head"><span>${esc(loc("Why did it move?"))}</span><button class="mc-x-btn" aria-label="${esc(loc("Close"))}" title="${esc(loc("Close"))}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>` +
+      `<div class="mc-when">${esc(name)} · ${esc(tf)} · ${esc(barDate(pane, time))}</div>` +
+      row(name, stock, vol) + (market ? row(bench.name, market) : "") +
+      (sentence ? `<p class="mc-say">${esc(sentence)}</p>` : "") +
+      `<p class="mc-note">${esc(loc("What moved at the same time, not what caused it."))}</p>`;
+    el.querySelector(".mc-x-btn").onclick = closeMoveCard;
+  };
+  draw(null, bench?.self ? "self" : bench ? "loading" : null);
+  document.body.appendChild(el);
+  const place = () => {
+    const w = el.offsetWidth, h = el.offsetHeight;
+    el.style.left = `${Math.max(6, x + 14 + w + 6 > innerWidth ? x - w - 14 : x + 14)}px`;
+    el.style.top = `${Math.max(6, Math.min(y - 20, innerHeight - h - 6))}px`;
+  };
+  place();
+  setTimeout(() => {
+    document.addEventListener("mousedown", outside, true);
+    document.addEventListener("keydown", onKey, true);
+  });
+  if (!bench || bench.self) return;
+  let market = null, state = "missing";
+  try {
+    const ib = await benchmarkBars(bench.symbol, tf, Math.max(300, bars.length));
+    const j = barCovering(ib, time, parseTf(tf).seconds);
+    market = j > 0 ? moveAt(ib, j) : null;
+    if (market) state = null;
+  } catch {
+    /* the card says the market couldn't be compared */
+  }
+  if (card !== el) return; // closed, or another bar's card opened meanwhile
+  draw(market, state);
+  place();
+}

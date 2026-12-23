@@ -25,6 +25,7 @@ import { SessionLayer } from "./sessions.js";
 import { StdDevChannel } from "./std-channel.js";
 import { askText } from "./dialog.js";
 import { openChartMenu, closeChartMenu } from "./chart-menu.js";
+import { openMoveCard, closeMoveCard } from "./move-card.js";
 import { exchangeOf, sessionNow, barCloseIn as sessionBarCloseIn, extendedOk, dayShift, sessionPhase } from "../lib/markets.js";
 import { quoteFreshness, quoteTime } from "../lib/quote-freshness.js";
 import { journalMarkers } from "./journal-marks.js";
@@ -494,6 +495,7 @@ export class ChartPane {
   }
 
   async load({ keepView = false } = {}) {
+    closeMoveCard();
     const token = (this.loadToken = {});
     const tf = this.cfg.tf;
     // Don't show or export the previous chart under the new symbol/interval.
@@ -976,6 +978,28 @@ export class ChartPane {
     }
     return this._big;
   }
+  // The time of the bar under x on the price pane, for its "Why did it move?" card; null on charts
+  // not drawn bar by bar in time, and past the last bar.
+  barTimeAt(x) {
+    if (["renko", "linebreak", "range", "kagi", "pnf"].includes(this.cfg.type)) return null;
+    const l = this.chart.timeScale().coordinateToLogical(x);
+    const b = l == null ? null : this.shown[Math.round(l)];
+    return b && Math.round(l) > 0 ? b.time : null;
+  }
+  // The big-move dot (bigMoveMarkers) at a point on the price pane: its bar's time, or null.
+  bigMoveAt(x, y) {
+    const big = this.bigMoveMap();
+    if (!big?.size) return null;
+    const ts = this.chart.timeScale();
+    const i = Math.round(ts.coordinateToLogical(x) ?? -1);
+    const b = this.shown[i], m = b && big.get(b.time);
+    if (!m) return null;
+    const bx = ts.logicalToCoordinate(i);
+    if (bx == null || Math.abs(x - bx) > Math.max(6, (ts.options().barSpacing || 6) / 2)) return null;
+    const edge = this.main.priceToCoordinate(m.pct >= 0 ? b.high : b.low);
+    if (edge == null) return null;
+    return (m.pct >= 0 ? y <= edge + 2 && y >= edge - 30 : y >= edge - 2 && y <= edge + 30) ? b.time : null;
+  }
   // A small dot over a bar that rose that much, under one that fell (Settings → Events → Big moves).
   bigMoveMarkers() {
     const big = this.bigMoveMap();
@@ -1312,6 +1336,12 @@ export class ChartPane {
       if (!p.point) return;
       this.drawings.selected = this.drawings.hitTest(p.point.x, p.point.y);
       this.drawings.update();
+      // A click on a big-move dot opens its "Why did it move?" card (move-card.js).
+      const big = !this.drawings.selected && this.bigMoveAt(p.point.x, p.point.y);
+      if (big != null && big !== false) {
+        const r = this.chartEl.getBoundingClientRect();
+        openMoveCard(this, big, r.left + p.point.x, r.top + p.point.y);
+      }
       return;
     }
     const def = TOOL_BY_ID[tool];

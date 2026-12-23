@@ -1,11 +1,12 @@
-// The chart's right-click menu, kept short (8 rows on a drawing, 10 at most elsewhere). On a
+// The chart's right-click menu, kept short (8 rows on a drawing, 11 at most elsewhere). On a
 // drawing: that drawing's actions (alert, clone, copy, lock, hide, order, remove). Anywhere else:
-// an alert, a horizontal line or a copy at the price under the mouse, then indicators, drawings and
+// "Why did it move?" for the bar under the mouse (move-card.js), an alert, a horizontal line or a copy at the price under the mouse, then indicators, drawings and
 // settings. Each row shows its keyboard shortcut, so the menu also teaches them.
 import { esc, fmtPrice, ticker } from "./api.js";
 import { TOOL_BY_ID } from "./drawings.js";
 import { ask } from "./dialog.js";
 import { loc } from "./i18n.js";
+import { openMoveCard } from "./move-card.js";
 
 const LINE_TYPES = ["trend", "ray", "extended", "hline", "hray"];
 const I = {
@@ -28,6 +29,7 @@ const I = {
   front: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M4 14V4h10"/>',
   back: '<rect x="4" y="4" width="12" height="12" rx="2"/><path d="M20 10v10H10"/>',
   paste: '<rect x="6" y="5" width="12" height="16" rx="2"/><path d="M9 5V3h6v2"/>',
+  why: '<circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.4 2.4c-.6.3-1 .8-1 1.5v.4"/><path d="M12 17h.01"/>',
 };
 const icon = (k) => `<svg viewBox="0 0 24 24">${I[k]}</svg>`;
 
@@ -45,6 +47,7 @@ export function openChartMenu(pane, e) {
     app.panels?.onObjectsChanged?.();
   }
   const price = onPrice ? pane.main?.coordinateToPrice(y) : null;
+  const barTime = onPrice && !item ? pane.barTimeAt?.(x) : null;
   const priceTxt = price != null ? fmtPrice(price) : null;
 
   const rows = [];
@@ -67,7 +70,11 @@ export function openChartMenu(pane, e) {
     sep();
     row("d-remove", "trash", loc("Remove"), "Del", { danger: true });
   } else {
-    // At most 10 rows: the price under the mouse, then the chart. The rest is in the top bar.
+    // At most 11 rows: the bar and the price under the mouse, then the chart. The rest is in the top bar.
+    if (barTime != null) {
+      row("why", "why", loc("Why did it move?"));
+      sep();
+    }
     row("reset", "reset", loc("Reset chart view"), "Alt+R");
     if (priceTxt != null) {
       sep();
@@ -103,7 +110,7 @@ export function openChartMenu(pane, e) {
     if (!b || b.disabled) return;
     ev.stopPropagation();
     closeChartMenu();
-    await run(pane, b.dataset.act, { item, price });
+    await run(pane, b.dataset.act, { item, price, barTime, at: [e.clientX, e.clientY] });
   };
   setTimeout(() => {
     document.addEventListener("mousedown", outside, true);
@@ -133,7 +140,7 @@ export function closeChartMenu() {
   closeChartMenu.cleanup = null;
 }
 
-async function run(pane, act, { item, price }) {
+async function run(pane, act, { item, price, barTime, at }) {
   const app = pane.app;
   const d = pane.drawings;
   const save = () => {
@@ -142,6 +149,7 @@ async function run(pane, act, { item, price }) {
     app.panels?.onObjectsChanged?.();
   };
   switch (act) {
+    case "why": return openMoveCard(pane, barTime, at[0], at[1]);
     // ----- on a drawing -----
     case "d-alert": return app.alertOnSelectedDrawing(pane);
     case "d-clone": return pane.cloneDrawing(item);
