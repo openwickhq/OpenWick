@@ -466,20 +466,26 @@ select.tb {
   text-align: center;
   padding: 20px;
 }
+/* Bar replay's controls: a strip along the bottom of the pane, under the time scale, so they never
+   cover the candles or the volume. The chart gives up the strip's height while a replay runs
+   (--rp, set by .replaying), and the controls that float over the chart move up with it. */
+.pane.replaying { --rp: 44px; }
+.pane .chart { bottom: var(--rp, 0px); }
 .replay-bar {
   position: absolute;
-  left: 50%;
-  bottom: 36px;
-  transform: translateX(-50%);
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--rp, 44px);
+  box-sizing: border-box;
   z-index: 6;
   display: flex;
   gap: 4px;
   align-items: center;
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 4px 6px;
-  box-shadow: var(--shadow);
+  justify-content: center;
+  background: var(--chart-bg, var(--bg));
+  border-top: 1px solid var(--chart-border, var(--border));
+  padding: 0 8px;
 }
 .replay-bar button,
 .replay-bar select {
@@ -491,7 +497,7 @@ select.tb {
   padding: 0 8px;
 }
 .replay-bar button:hover {
-  background: var(--hover);
+  color: var(--text);
 }
 .replay-bar .hint {
   color: var(--muted);
@@ -1678,7 +1684,7 @@ kbd, .sc-keys kbd { display: inline-block; min-width: 20px; padding: 2px 6px; bo
 @media (max-width: 640px) { .ip-nav { width: 140px; } }
 
 /* ===== Chart navigation buttons and currency label ===== */
-.pane .nav-ctl { position: absolute; z-index: 6; left: 50%; bottom: 60px; transform: translateX(-50%); display: flex; gap: 4px; padding: 3px; border-radius: 8px; opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+.pane .nav-ctl { position: absolute; z-index: 6; left: 50%; bottom: calc(60px + var(--rp, 0px)); transform: translateX(-50%); display: flex; gap: 4px; padding: 3px; border-radius: 8px; opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
 .pane:hover .nav-ctl { opacity: 1; pointer-events: auto; }
 .pane .nav-ctl button { width: 30px; height: 30px; display: grid; place-items: center; padding: 0; border: 1px solid var(--border); border-radius: 6px; background: color-mix(in srgb, var(--dialog) 88%, transparent); color: var(--text); cursor: pointer; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3); backdrop-filter: blur(6px); }
 .pane .nav-ctl button:hover { background: var(--control-hover); border-color: var(--sel-border); }
@@ -1690,7 +1696,7 @@ kbd, .sc-keys kbd { display: inline-block; min-width: 20px; padding: 2px 6px; bo
 .pane .cur-label:hover { background: var(--hover); color: var(--text); }
 .pane .cur-label.converted { color: #e5a43a; }
 /* clock in the corner under the price scale: bar-close countdown on/off */
-.pane .cd-toggle { position: absolute; z-index: 4; right: 0; bottom: 0; display: grid; place-items: center; padding: 0; border: 0; border-left: 1px solid var(--chart-border); border-top: 1px solid var(--chart-border); background: var(--chart-bg); color: var(--chart-text); cursor: pointer; transition: background 0.15s ease, color 0.15s ease; }
+.pane .cd-toggle { position: absolute; z-index: 4; right: 0; bottom: var(--rp, 0px); display: grid; place-items: center; padding: 0; border: 0; border-left: 1px solid var(--chart-border); border-top: 1px solid var(--chart-border); background: var(--chart-bg); color: var(--chart-text); cursor: pointer; transition: background 0.15s ease, color 0.15s ease; }
 .pane .cd-toggle svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
 .pane .cd-toggle:hover { background: var(--hover); color: var(--text); }
 .pane .cd-toggle.off { color: var(--muted); opacity: 0.55; }

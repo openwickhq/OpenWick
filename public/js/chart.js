@@ -303,7 +303,7 @@ export class ChartPane {
       this.latestBtn.classList.toggle("hidden", !away);
       if (away) {
         this.latestBtn.style.right = `${this.chart.priceScale("right").width() + 12}px`;
-        this.latestBtn.style.bottom = `${this.chart.timeScale().height() + 12}px`;
+        this.latestBtn.style.bottom = `calc(${this.chart.timeScale().height() + 12}px + var(--rp, 0px))`;
       }
     });
   }
@@ -528,6 +528,7 @@ export class ChartPane {
       this.mtf = {};
       this.replay = null;
       this.el.querySelector(".replay-bar")?.remove();
+      this.el.classList?.remove("replaying");
       // Shown unconverted until this symbol's exchange rates are in (loadFx), then converted.
       this.fx = null;
       this.setDrawingItems(this.app.getDrawings(r.symbol));
@@ -2277,6 +2278,7 @@ export class ChartPane {
         ${this.app.panes.length > 1 ? `<label class="hint" title="${loc("Replay every chart in the layout to the same moment")}"><input type="checkbox" data-r="sync" ${this.app.settings.syncReplay ? "checked" : ""}> ${loc("All charts")}</label>` : ""}
         <button data-r="exit" title="${loc("Back to live")}">${loc("Exit")}</button>`;
       this.el.appendChild(bar);
+      this.el.classList?.add("replaying"); // room for the controls under the time scale (app.css)
       bar.addEventListener("click", (e) => {
         const r = e.target.closest("[data-r]")?.dataset.r;
         if (r === "back") this.replayStep(-1);
@@ -2319,6 +2321,7 @@ export class ChartPane {
       tag.className = "replay-bar follower";
       tag.innerHTML = `<span class="hint">${loc("Synced replay")}</span>`;
       this.el.appendChild(tag);
+      this.el.classList?.add("replaying"); // room for the controls under the time scale (app.css)
     } else {
       this.replay.index = i;
       if (pin) this.replay.pin = true;
@@ -2359,6 +2362,7 @@ export class ChartPane {
     if (wasFollower) this.showMsg("");
     this.replay = null;
     this.el.querySelector(".replay-bar")?.remove();
+    this.el.classList?.remove("replaying");
     this.render(true);
     this.startLive();
     if (!wasFollower) this.app.onReplayStop?.(this);

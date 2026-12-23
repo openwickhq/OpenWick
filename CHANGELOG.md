@@ -48,6 +48,7 @@ release on GitHub.
 ### Fixed
 
 - The chart's Settings button stays in reach on narrow windows, where the top bar used to push it off the edge.
+- Bar replay's controls sit in a strip under the chart instead of over its bottom, so they no longer cover the volume bars.
 - **Index charts ending a day early.** When Yahoo leaves the latest daily bar of an index unfinished, the bar is now completed from its current price.
 - **Panning a chart shown in another currency.** A live chart shown in another currency (Bitcoin in rupees, say) kept jumping back to the latest bar while it was being panned. Heikin Ashi, Renko and the other redrawn chart types had the same problem.
 - **Panning during a replay.** A playing bar replay, on the chart or of a trade in the journal, pulled the view back to its latest bar at every step. It now follows only while that bar is in view, so earlier bars can be looked at as it plays.
