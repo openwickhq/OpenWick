@@ -44,6 +44,7 @@ import * as logos from "./lib/logos.js";
 import * as notes from "./lib/notes.js";
 import * as journal from "./lib/journal.js";
 import * as headlines from "./lib/headlines.js";
+import * as mcp from "./lib/mcp.js";
 import * as markets from "./lib/markets-data.js";
 import { stockId, COUNTRIES, countryOf } from "./public/lib/markets.js";
 import { screenerUniverse, pickPeers } from "./public/lib/peers.js";
@@ -156,6 +157,30 @@ async function readText(req, limit = 300e6) {
   return Buffer.concat(chunks).toString("utf8");
 }
 
+// Headlines about a symbol and about its market between two times (ms), up to five of each, from the
+// ones kept on this computer (lib/headlines.js), after fetching the latest when the time is recent.
+async function headlinesAround(sym, from, to) {
+  const code = countryOf(sym)?.code || (/^(NSE|BSE):/.test(sym) ? "IN" : null);
+  const mkey = headlines.marketKey(code);
+  const feed = mkey === "market:india" ? "india" : mkey === "market:crypto" ? "crypto" : mkey;
+  if (to > Date.now() - 60 * 86400e3)
+    await Promise.all([sym, feed].filter(Boolean).map((s) => info.news(s).then((r) => headlines.remember(headlines.keyOf(s, r), r.items || [])).catch(() => {})));
+  const own = headlines.between(sym.toUpperCase(), from, to);
+  const seen = new Set(own.map((n) => n.title.toLowerCase().slice(0, 60)));
+  const market = mkey ? headlines.between(mkey, from, to).filter((n) => !seen.has(n.title.toLowerCase().slice(0, 60))) : [];
+  return { own: own.slice(0, 5), market: market.slice(0, 5) };
+}
+
+// What the MCP tools (lib/mcp.js) read.
+const MCP_DEPS = {
+  search: (text) => data.search(text),
+  quotes: (symbols) => data.getQuotes(symbols),
+  candles: async (symbol, tf, limit) => (await data.getCandles(symbol, tf, limit)).candles,
+  headlines: (symbol, from, to) => headlinesAround(symbol, from, to),
+  peers: async (symbol) => { const u = screenerUniverse(symbol); return u ? pickPeers(await SCREENS[u](), symbol, 8) : null; },
+  state: () => store.read("state", {}),
+};
+
 // The server only answers to this machine's browser. Writes need a custom header, which a random
 // website can't add to a cross-site request, so other pages can't drive your terminal.
 function allowed(req) {
@@ -165,6 +190,18 @@ function allowed(req) {
   const okHosts = new Set(["localhost", "127.0.0.1", "::1", ...lanAddresses()]);
   if (!okHosts.has(host)) return false;
   if (req.method !== "GET" && req.method !== "HEAD") {
+    // /mcp is for an AI app on this computer (lib/mcp.js), not a web page: it can't send the header,
+    // so a request there is refused when a page outside this computer sent it (browsers always say
+    // which page, in Origin), and when it isn't JSON. It only reads.
+    if (req.url.split("?")[0] === "/mcp") {
+      if (!/^application\/json\b/i.test(req.headers["content-type"] || "")) return false;
+      if (!req.headers.origin) return true;
+      try {
+        return ["localhost", "127.0.0.1", "[::1]"].includes(new URL(req.headers.origin).hostname);
+      } catch {
+        return false;
+      }
+    }
     if (req.headers["x-ow"] !== "1") return false;
     const origin = req.headers.origin;
     if (origin) {
@@ -311,6 +348,22 @@ async function handle(req, res) {
     return send(res, 400, "Bad URL");
   }
   const q = Object.fromEntries(url.searchParams);
+
+  // Read-only access for your own AI app (lib/mcp.js): JSON-RPC over POST, no sessions or streams.
+  if (p === "/mcp") {
+    if (req.method !== "POST") return send(res, 405, "OpenWick's MCP endpoint takes JSON-RPC messages by POST.", { Allow: "POST" });
+    let out;
+    try {
+      out = await mcp.handle(await readBody(req, 1e6), MCP_DEPS, VERSION);
+    } catch (e) {
+      return send(res, e.status || 400, { jsonrpc: "2.0", id: null, error: { code: /valid JSON/.test(e.message) ? -32700 : -32600, message: e.message } });
+    }
+    if (!out) {
+      res.writeHead(202);
+      return res.end();
+    }
+    return send(res, 200, out);
+  }
 
   if (!p.startsWith("/api/")) {
     // Home page at /, the charting app at /chart.
@@ -468,15 +521,7 @@ async function handle(req, res) {
     if (p === "/api/headlines") {
       const sym = String(q.symbol || ""), from = Number(q.from), to = Number(q.to);
       if (!sym || !Number.isFinite(from) || !Number.isFinite(to)) throw httpError(400, "Give a symbol, from and to");
-      const code = countryOf(sym)?.code || (/^(NSE|BSE):/.test(sym) ? "IN" : null);
-      const mkey = headlines.marketKey(code);
-      const feed = mkey === "market:india" ? "india" : mkey === "market:crypto" ? "crypto" : mkey;
-      if (to > Date.now() - 60 * 86400e3)
-        await Promise.all([sym, feed].filter(Boolean).map((s) => info.news(s).then((r) => headlines.remember(headlines.keyOf(s, r), r.items || [])).catch(() => {})));
-      const own = headlines.between(sym.toUpperCase(), from, to);
-      const seen = new Set(own.map((n) => n.title.toLowerCase().slice(0, 60)));
-      const market = mkey ? headlines.between(mkey, from, to).filter((n) => !seen.has(n.title.toLowerCase().slice(0, 60))) : [];
-      return send(res, 200, { own: own.slice(0, 5), market: market.slice(0, 5) });
+      return send(res, 200, await headlinesAround(sym, from, to));
     }
     if (p === "/api/financials") return send(res, 200, await info.financials(q.symbol, q.frequency));
     // Portfolio page: your holdings (imported from a Zerodha CSV/XLSX in the browser) stay in data/portfolio.json.

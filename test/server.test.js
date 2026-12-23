@@ -518,3 +518,17 @@ test('rectangle alerts use only new confirmed outside-to-inside closes, inclusiv
   await expect(104, [110, 100]);
   await expect(99, [110, 100, 104]);
 });
+
+test('mcp: an AI app on this computer can read, a web page elsewhere cannot', async () => {
+  const ping = (headers) => fetch(`${base}/mcp`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'ping' }) });
+  const ok = await ping({});
+  assert.equal(ok.status, 200);
+  assert.deepEqual(await ok.json(), { jsonrpc: '2.0', id: 1, result: {} });
+  assert.equal((await ping({ Origin: 'http://localhost:6274' })).status, 200, 'a local tool in a browser');
+  assert.equal((await ping({ Origin: 'https://example.com' })).status, 403, 'another website');
+  assert.equal((await ping({ 'Content-Type': 'text/plain' })).status, 403, 'a plain form post');
+  assert.equal((await fetch(`${base}/mcp`)).status, 405);
+  const note = await fetch(`${base}/mcp`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) });
+  assert.equal(note.status, 202);
+  assert.equal((await fetch(`${base}/api/state`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: '{}' })).status, 403, 'the app API still needs its header');
+});
