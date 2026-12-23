@@ -2265,4 +2265,5 @@ export default {
   "XIRR is the one yearly rate at which everything you added, grown to today, equals what you took out plus what is left, each amount counted from its own date. It is the fair return when money went in at different times, where CAGR would only fit a single sum. Years here are 365 days.": "XIRR 是这样一个年利率：按它把你投入的每笔钱增长到今天，正好等于你取出的钱加上剩余价值，每笔金额都从各自的日期算起。当资金在不同时间投入时，它才是公平的回报；CAGR 只适用于一次性投入。这里一年按 365 天计。",
   "As of": "截至",
   "How much": "金额",
+  "Back": "返回",
 };

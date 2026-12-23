@@ -10,7 +10,7 @@ import "./selects.js";
 import { country, setCountry, PICKS, placeName } from "./country.js";
 import { firstRun } from "./first-run.js";
 import { exchangeStatus } from "./market-status.js";
-import { adoptOld, onThemeChange as onTheme, toggleTheme } from "./theme.js";
+import { adoptOld, onThemeChange as onTheme, toggleTheme, currentPreset, PRESET_BY_ID } from "./theme.js";
 import { EXCHANGES, sessionNow, shortName, bigMoney } from "../lib/markets.js";
 import { trackVisit } from "./last-visit.js";
 
@@ -291,7 +291,7 @@ function openPagesMenu(btn, active) {
   const pages = [...LINKS, ["chart", "/chart", loc("Charts")]];
   // The "more" button folds into this menu with the page links, so its items come after them.
   m.innerHTML = pages.map(([k, href, label]) => `<button role="menuitem" data-href="${href}" class="${k === active ? "on" : ""}"><span class="cm-name">${label}</span></button>`).join("") +
-    `<div class="cm-sep"></div>${moreItems(active)}`;
+    `<div class="cm-sep"></div><button role="menuitem" data-more><span class="cm-name">${loc("More")}</span><span class="cm-ex">›</span></button>`;
   document.body.append(m);
   const r = btn.getBoundingClientRect();
   m.style.top = `${r.bottom + 8}px`;
@@ -299,41 +299,79 @@ function openPagesMenu(btn, active) {
   m.onclick = (e) => {
     const href = e.target.closest("[data-href]")?.dataset.href;
     if (href) location.href = href;
-    else moreClick(e, m, btn);
+    else if (e.target.closest("[data-more]")) {
+      e.stopPropagation();
+      openMoreMenu(btn, active);
+    }
   };
   wireMenu(m, btn);
 }
 
 // The "more" menu: the language, light or dark, and your notes, which people set or open now and then.
+// One panel: the language row opens the list of languages in place (with a way back), and the light
+// and dark switch changes the look straight away, leaving the menu open.
+const MM = {
+  lang: '<path d="M4 5.5h9M8.5 3.5v2M11 5.5c-.6 3.4-2.8 6.4-6.5 8.5M6.5 9c1.2 2.2 3 3.8 5.2 4.8M12.5 20.5l4-9 4 9M14 17.5h5" />',
+  look: '<circle cx="12" cy="12" r="8" /><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" stroke="none" />',
+  notes: '<path d="M14 4H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9zM14 4v5h5M8.5 13h7M8.5 16.5h4.5" />',
+  sun: '<circle cx="12" cy="12" r="3.6" /><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4" />',
+  moon: '<path d="M19.5 14.5A7.5 7.5 0 1 1 9.5 4.5a6 6 0 0 0 10 10z" />',
+  next: '<path d="M9.5 6.5 15 12l-5.5 5.5" />',
+  back: '<path d="M14.5 6.5 9 12l5.5 5.5" />',
+  check: '<path d="M5.5 12.5 10 17l8.5-9.5" />',
+};
+const mmIcon = (k, cls = "mm-ic") => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${MM[k]}</svg>`;
 const langName = () => (savedLang() === "auto" ? loc("Same as the system") : LANGS.find(([c]) => c === lang)?.[1] || lang);
-const moreItems = (active) =>
-  `<button role="menuitem" data-lang><span class="cm-name">${loc("Language")}</span><span class="cm-ex">${esc(langName())}</span></button>` +
-  `<button role="menuitem" data-theme><span class="cm-name">${loc("Light / dark")}</span></button>` +
-  `<button role="menuitem" data-href="/notes" class="${active === "notes" ? "on" : ""}"><span class="cm-name">${loc("Notes")}</span></button>`;
-function moreClick(e, m, btn) {
-  if (e.target.closest("[data-lang]")) {
-    e.stopPropagation();
-    m.remove();
-    openLangMenu(btn);
-  } else if (e.target.closest("[data-theme]")) {
-    m.remove();
-    toggleTheme();
-  }
+const lookBase = () => PRESET_BY_ID[currentPreset()]?.base || "dark";
+function moreMain(active) {
+  const base = lookBase();
+  return `<button role="menuitem" class="mm-row" data-lang>${mmIcon("lang")}<span class="mm-name">${loc("Language")}</span><span class="mm-val">${esc(langName())}</span>${mmIcon("next", "mm-go")}</button>` +
+    `<div class="mm-row mm-look">${mmIcon("look")}<span class="mm-name">${loc("Appearance")}</span><span class="mm-seg" role="radiogroup" aria-label="${esc(loc("Appearance"))}">` +
+    [["light", "sun", loc("Light")], ["dark", "moon", loc("Dark")]].map(([k, ic, label]) => `<button type="button" role="radio" data-look="${k}" aria-checked="${k === base}" class="${k === base ? "on" : ""}" title="${esc(label)}" aria-label="${esc(label)}">${mmIcon(ic, "mm-si")}</button>`).join("") +
+    `</span></div><div class="mm-sep"></div>` +
+    `<button role="menuitem" class="mm-row${active === "notes" ? " here" : ""}" data-href="/notes">${mmIcon("notes")}<span class="mm-name">${loc("Notes")}</span>${mmIcon("next", "mm-go")}</button>`;
 }
-function openMoreMenu(btn, active) {
+function moreLangs() {
+  const cur = savedLang();
+  return `<button class="mm-back" data-main aria-label="${esc(loc("Back"))}">${mmIcon("back", "mm-go")}<span>${loc("Language")}</span></button><div class="mm-list">` +
+    [["auto", loc("Same as the system")], ...LANGS].map(([code, name]) => `<button role="menuitemradio" class="mm-row mm-opt${code === cur ? " on" : ""}" aria-checked="${code === cur}" data-l="${code}"${code === "auto" ? "" : ` lang="${code}"`}><span class="mm-name">${esc(name)}</span>${code === cur ? mmIcon("check", "mm-ok") : ""}</button>`).join("") + "</div>";
+}
+function openMoreMenu(btn, active, view = "main") {
   document.querySelector(".country-menu")?.remove();
   const m = document.createElement("div");
   m.className = "dd-menu country-menu more-menu";
   m.setAttribute("role", "menu");
-  m.innerHTML = moreItems(active);
+  const place = () => {
+    const r = btn.getBoundingClientRect();
+    m.style.top = `${r.bottom + 8}px`;
+    m.style.left = `${Math.max(8, Math.min(r.right - m.offsetWidth, innerWidth - m.offsetWidth - 8))}px`;
+  };
+  const show = (v) => {
+    m.innerHTML = v === "lang" ? moreLangs() : moreMain(active);
+    m.classList.toggle("mm-langs", v === "lang");
+    place();
+    (m.querySelector(v === "lang" ? ".mm-opt.on" : "[data-lang]") || m.querySelector("button"))?.focus();
+  };
   document.body.append(m);
-  const r = btn.getBoundingClientRect();
-  m.style.top = `${r.bottom + 8}px`;
-  m.style.left = `${Math.max(8, Math.min(r.right - m.offsetWidth, innerWidth - m.offsetWidth - 8))}px`;
+  show(view);
   m.onclick = (e) => {
-    const href = e.target.closest("[data-href]")?.dataset.href;
+    const t = e.target;
+    const href = t.closest("[data-href]")?.dataset.href;
+    const look = t.closest("[data-look]")?.dataset.look;
+    const l = t.closest("[data-l]")?.dataset.l;
     if (href) location.href = href;
-    else moreClick(e, m, btn);
+    // Redrawing takes the clicked button out of the page, so the click mustn't reach the outside-click close.
+    else if (t.closest("[data-lang]")) e.stopPropagation(), show("lang");
+    else if (t.closest("[data-main]")) e.stopPropagation(), show("main");
+    else if (look) {
+      if (look !== lookBase()) toggleTheme();
+      m.querySelectorAll("[data-look]").forEach((b) => { b.classList.toggle("on", b.dataset.look === look); b.setAttribute("aria-checked", b.dataset.look === look); });
+    } else if (l) {
+      m.remove();
+      if (l === savedLang()) return;
+      setLang(l);
+      location.reload();
+    }
   };
   wireMenu(m, btn);
 }

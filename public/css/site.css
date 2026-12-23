@@ -584,6 +584,30 @@ button.h-btn { border: 0; cursor: pointer; font: inherit; font-weight: 600; }
 .h-nav.f4 .h-links { display: none; }
 .h-nav.f4 .h-menu { display: grid; }
 .h-nav.f4 .h-more { display: none; }
+/* the ⋯ menu (site.js openMoreMenu): icon rows, the current language, a light and dark switch */
+.dd-menu.country-menu.more-menu { width: 272px; padding: 6px; }
+.more-menu .mm-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 42px; padding: 0 10px; border: 0; border-radius: var(--menu-item-radius, 8px); background: transparent; color: var(--text); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.more-menu .mm-row:focus-visible, .more-menu .mm-back:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.more-menu .mm-look { cursor: default; }
+.more-menu .mm-ic { flex: none; width: 18px; height: 18px; fill: none; stroke: var(--muted); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.more-menu .mm-look .mm-ic { color: var(--muted); }
+.more-menu .mm-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.more-menu .mm-val { color: var(--muted); font-size: 13px; white-space: nowrap; }
+.more-menu .mm-go { flex: none; width: 16px; height: 16px; fill: none; stroke: var(--muted); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; margin-right: -4px; }
+.more-menu .mm-seg { display: flex; gap: 2px; padding: 2px; border: 1px solid var(--card-border); border-radius: 9px; }
+.more-menu .mm-seg button { display: grid; place-items: center; width: 32px; height: 26px; padding: 0; border: 0; border-radius: 7px; background: transparent; color: var(--muted); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.more-menu .mm-seg button.on { background: var(--accent); color: var(--accent-fg); }
+.more-menu .mm-seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.more-menu .mm-si { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.more-menu .mm-sep { height: 1px; margin: 6px 4px; background: var(--card-border); opacity: 0.6; }
+.more-menu .mm-row.here .mm-name { font-weight: 600; }
+.more-menu .mm-back { display: flex; align-items: center; gap: 8px; width: 100%; height: 38px; padding: 0 8px; margin-bottom: 4px; border: 0; border-bottom: 1px solid color-mix(in srgb, var(--card-border) 60%, transparent); border-radius: 0; background: transparent; color: var(--text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.more-menu .mm-back .mm-go { margin: 0; }
+.more-menu .mm-list { max-height: min(420px, 60vh); overflow-y: auto; }
+.more-menu .mm-opt { min-height: 36px; }
+.more-menu .mm-opt.on { font-weight: 600; background: transparent; }
+.more-menu .mm-opt.on:hover { background: var(--hover); }
+.more-menu .mm-ok { flex: none; width: 16px; height: 16px; fill: none; stroke: var(--text); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .h-nav.f6 .h-btn { display: none; }
 .dd-menu.pages-menu { width: 210px; }
 .pages-menu .cm-sep { height: 1px; margin: 4px 6px; background: var(--border); }

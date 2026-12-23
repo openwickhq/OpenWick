@@ -2265,4 +2265,5 @@ export default {
   "XIRR is the one yearly rate at which everything you added, grown to today, equals what you took out plus what is left, each amount counted from its own date. It is the fair return when money went in at different times, where CAGR would only fit a single sum. Years here are 365 days.": "XIRR は、入れたお金を今日まで増やした額が、引き出した額と残高の合計にちょうど等しくなる1つの年率です。各金額はそれぞれの日付から数えます。お金を別々の時期に入れたときの公正なリターンで、CAGR は一括投資にしか合いません。ここでの1年は365日です。",
   "As of": "基準日",
   "How much": "金額",
+  "Back": "戻る",
 };

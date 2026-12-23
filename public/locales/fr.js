@@ -2265,4 +2265,5 @@ export default {
   "XIRR is the one yearly rate at which everything you added, grown to today, equals what you took out plus what is left, each amount counted from its own date. It is the fair return when money went in at different times, where CAGR would only fit a single sum. Years here are 365 days.": "Le XIRR est le seul taux annuel pour lequel tout ce que vous avez versé, capitalisé jusqu'à aujourd'hui, égale ce que vous avez retiré plus ce qui reste, chaque montant compté à partir de sa date. C'est le rendement juste quand l'argent est entré à des moments différents ; le CAGR ne convient qu'à une somme unique. Une année compte ici 365 jours.",
   "As of": "Au",
   "How much": "Montant",
+  "Back": "Retour",
 };
