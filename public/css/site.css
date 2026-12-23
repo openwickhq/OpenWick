@@ -636,3 +636,27 @@ button.h-btn { border: 0; cursor: pointer; font: inherit; font-weight: 600; }
 /* The same top bar on every page: space for the scrollbar is always kept, so the bar doesn't shift
    between pages that scroll and pages that don't. */
 html { scrollbar-gutter: stable; }
+
+/* ---------- calculators (/calculators) ---------- */
+.calc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 16px; align-items: start; }
+.calc { padding: 18px 18px 16px; border-radius: 14px; background: var(--bg); border: 1.5px solid var(--card-border); }
+.calc h2 { margin: 0; font-size: 17px; color: var(--text); }
+.calc-about { margin: 4px 0 14px; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.calc-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
+.calc-f { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); min-width: 0; }
+.calc-f input, .calc-f select { height: 36px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--input); color: var(--text); font: inherit; font-size: 14px; font-variant-numeric: tabular-nums; min-width: 0; }
+.calc-f input:focus, .calc-f select:focus { outline: 0; border-color: var(--accent); }
+.calc-f input.bad { border-color: var(--down); }
+.calc-check { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text); cursor: pointer; }
+.calc-out { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+.calc-r { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 3px 0; font-size: 13px; }
+.calc-r span { color: var(--muted); }
+.calc-r b { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text); text-align: right; }
+.calc-r.big b { font-size: 22px; letter-spacing: -0.01em; }
+.calc-r.up b { color: var(--up); }
+.calc-r.down b { color: var(--down); }
+.calc-out p { margin: 6px 0 0; font-size: 12px; line-height: 1.45; }
+.calc-note, .calc-empty { color: var(--muted); }
+.calc-warn { color: var(--warn, #a86b00); }
+.calc-foot { margin: 22px 0 0; font-size: 12.5px; }
+@media (max-width: 420px) { .calc-fields { grid-template-columns: 1fr; } }

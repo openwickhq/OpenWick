@@ -47,6 +47,7 @@ const LINKS = [
   ["news", "/news", loc("News")],
   ["portfolio", "/portfolio", loc("Portfolio")],
   ["journal", "/journal", loc("Journal")],
+  ["calculators", "/calculators", loc("Calculators")],
 ];
 const NOTES_ICON = '<svg viewBox="0 0 24 24"><path d="M14 4H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9zM14 4v5h5M8.5 13h7M8.5 16.5h4.5" /></svg>';
 const LANG_ICON = '<svg viewBox="0 0 24 24"><path d="M4 5.5h9M8.5 3.5v2M11 5.5c-.6 3.4-2.8 6.4-6.5 8.5M6.5 9c1.2 2.2 3 3.8 5.2 4.8M12.5 20.5l4-9 4 9M14 17.5h5" /></svg>';
