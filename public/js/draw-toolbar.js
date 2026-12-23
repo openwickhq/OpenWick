@@ -2,7 +2,7 @@
 // Fibonacci levels, position size (long and short), style templates (draw-styles.js), edit text (notes), alert
 // (lines and rectangles), lock, clone and delete. One per chart; it follows the drawing
 // as the chart scrolls and hides while a drawing is being made or dragged.
-import { colorOf, DASHES, TOOL_BY_ID, levelColorOf, cleanLevelColors, POSITION_TOOLS, drawingSizing, positionLevels } from "./drawings.js";
+import { colorOf, DEFAULT_LINE, DASHES, TOOL_BY_ID, levelColorOf, cleanLevelColors, POSITION_TOOLS, drawingSizing, positionLevels } from "./drawings.js";
 import { cleanSizing, readSizing, moneyOf, fmtQty, fmtMoney, paperTicket } from "./position-size.js";
 import { LEVEL_TOOLS, levelsOf, levelsText, parseLevels, styleOf, applyStyle, resetStyle, sameStyle, templatesFor, saveTemplate, deleteTemplate, defaultFor, setDefault } from "./draw-styles.js";
 import { askText } from "./dialog.js";
@@ -10,7 +10,7 @@ import { esc } from "./api.js";
 import { loc, locx } from "./i18n.js";
 
 const PALETTE = [
-  "#f23645", "#ff9800", "#ffeb3b", "#4caf50", "#089981", "#00bcd4", "#2962ff", "#7c5cff", "#9c27b0", "#e91e63",
+  "#f23645", "#ff9800", "#ffeb3b", "#4caf50", "#089981", "#00bcd4", "#2962ff", "#2c3e50", "#9c27b0", "#e91e63",
   "#ffffff", "#d1d1d1", "#9e9e9e", "#787b86", "#5d606b", "#434651", "#2a2e39", "#1e1e1e", "#000000", "#8d6e63",
 ];
 const WIDTHS = [1, 2, 3, 4];
@@ -190,7 +190,7 @@ export class DrawToolbar {
     if (kind === "color")
       pop.innerHTML =
         `<div class="dtb-pal">${PALETTE.map((c) => `<button data-set="color:${c}" class="${c === colorOf(d) ? "on" : ""}" style="background:${c}" title="${c}"></button>`).join("")}</div>` +
-        `<label class="dtb-custom">${loc("Custom")} <input type="color" value="${/^#[0-9a-f]{6}$/i.test(colorOf(d)) ? colorOf(d) : "#7c5cff"}" /></label>`;
+        `<label class="dtb-custom">${loc("Custom")} <input type="color" value="${/^#[0-9a-f]{6}$/i.test(colorOf(d)) ? colorOf(d) : DEFAULT_LINE.light}" /></label>`;
     if (kind === "width")
       pop.innerHTML = WIDTHS.map((w) => `<button data-set="width:${w}" class="row ${Math.round(d.width || 1.5) === w ? "on" : ""}">${lineIcon(w, "solid")}<span>${w}px</span></button>`).join("");
     if (kind === "dash")

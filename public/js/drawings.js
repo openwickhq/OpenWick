@@ -350,8 +350,13 @@ export function magnetPrice(bar, price, mode, toY, weakPx = 12) {
   return y0 != null && y1 != null && Math.abs(y1 - y0) <= weakPx ? best : null;
 }
 
+// A drawing's default colour: a deep charcoal blue, lightened on dark themes so it stays visible.
+export const DEFAULT_LINE = { light: "#2c3e50", dark: "#9fb3c8" };
+const darkTheme = () => typeof document !== "undefined" && document.documentElement?.dataset?.theme === "dark";
 const COLORS = {
-  line: "#7c5cff",
+  get line() {
+    return darkTheme() ? DEFAULT_LINE.dark : DEFAULT_LINE.light;
+  },
   fib: "#787b86",
   up: "rgba(8,153,129,",
   down: "rgba(242,54,69,",

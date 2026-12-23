@@ -18,6 +18,7 @@ release on GitHub.
 
 ### Changed
 
+- **Drawings default to deep charcoal blue.** New drawings, and drawings never given a colour, are deep charcoal blue in light themes and a lighter shade of it in dark themes, so they stay visible. It replaces violet in the colour swatches too.
 - **Light mode uses the Chalk theme.** The light and dark button now switches between Chalk and Dark, and a new install follows the system with them. If you used the Light theme without changing its colours, light mode moves to Chalk; Light is still in Settings, Appearance.
 - **Global markets on the home page.** The home page heading reads "Global markets. On your machine."
 - **Buttons rounded like the panels.** Buttons in the chart window have the same corner radius as the panels around them.
