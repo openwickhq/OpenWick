@@ -1621,6 +1621,7 @@ export default {
   "Market summary": "Riepilogo del mercato",
   "See all on the chart ›": "Vedi tutto sul grafico ›",
   "Your watchlist": "La tua watchlist",
+  "Recently viewed": "Visti di recente",
   "Market breadth": "Ampiezza del mercato",
   "Every index ›": "Tutti gli indici ›",
   "All movers ›": "Tutti i titoli in movimento ›",

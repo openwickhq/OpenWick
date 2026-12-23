@@ -1621,6 +1621,7 @@ export default {
   "Market summary": "시장 요약",
   "See all on the chart ›": "차트에서 모두 보기 ›",
   "Your watchlist": "내 관심 종목",
+  "Recently viewed": "최근 본 종목",
   "Market breadth": "시장 폭",
   "Every index ›": "모든 지수 ›",
   "All movers ›": "모든 등락 종목 ›",

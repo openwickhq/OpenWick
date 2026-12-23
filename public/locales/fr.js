@@ -1621,6 +1621,7 @@ export default {
   "Market summary": "Résumé du marché",
   "See all on the chart ›": "Tout voir sur le graphique ›",
   "Your watchlist": "Votre liste de surveillance",
+  "Recently viewed": "Consultés récemment",
   "Market breadth": "Ampleur du marché",
   "Every index ›": "Tous les indices ›",
   "All movers ›": "Toutes les variations ›",

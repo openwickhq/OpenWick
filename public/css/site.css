@@ -272,6 +272,19 @@ table.sc .skeleton { height: 300px; }
 .b-sectors .v { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
 
 /* ---------- home: your watchlist as a compact list ---------- */
+/* Recently viewed on the home page: the last 8 symbols opened, as small cards. */
+.rv { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 900px) { .rv { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.rv-card { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 12px 14px; border-radius: 14px; background: var(--panel); border: 1px solid var(--border); color: var(--text); text-decoration: none; transition: transform 0.12s, border-color 0.12s; }
+.rv-card:hover { transform: translateY(-2px); border-color: var(--accent); }
+.rv-id { min-width: 0; flex: 1; }
+.rv-id b { display: block; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rv-id small { display: block; color: var(--muted); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rv-q { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rv-q span { display: block; font-size: 13.5px; font-weight: 600; }
+.rv-q small { display: block; font-size: 12px; font-weight: 600; }
+.rv-clear { border: 0; background: none; padding: 0; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; }
+.rv-clear:hover { color: var(--text); }
 .hw-list { padding: 8px 10px; }
 .hw-rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); column-gap: 18px; }
 .hw-rows.open { max-height: 560px; overflow-y: auto; }

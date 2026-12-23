@@ -20,6 +20,7 @@ const harness = () => {
     exchange: () => "YAHOO", isIntraday: (tf) => tf !== "1D", BY_ID: {},
     toCsv: (bars) => bars.map(({ close }) => close).join(","),
     download: (name, data) => downloads.push([name, data]),
+    rememberSymbol: () => {},
   };
   const a = runInNewContext(`({${["setSymbol", "syncChartDataActions", "updateTitle", "exportCsv"].map((n) => method(app, n)).join(",")}})`, ctx);
   a.settings = { bars: 240 };

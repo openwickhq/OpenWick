@@ -826,6 +826,7 @@ export default {
   "Market summary": "マーケット概況",
   "See all on the chart ›": "チャートですべて見る ›",
   "Your watchlist": "あなたのウォッチリスト",
+  "Recently viewed": "最近見た銘柄",
   "Market breadth": "騰落状況",
   "Every index ›": "すべての指数 ›",
   "All movers ›": "すべての値動き ›",

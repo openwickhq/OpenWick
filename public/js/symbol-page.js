@@ -8,6 +8,7 @@ import { renderSeasonals } from "./research.js";
 import { currencySign, countryByCode } from "../lib/markets.js";
 import { loc, locx } from "./i18n.js";
 import { sectorName, capName } from "./sector-names.js";
+import { rememberSymbol } from "./sym-search.js";
 
 await mountSite("");
 const id = decodeURIComponent(location.pathname.replace(/^\/symbol\/?/, "")) || new URLSearchParams(location.search).get("id") || "";
@@ -32,6 +33,7 @@ const pxSign = isStock ? (info.pence ? "" : currencySign(CUR)) : "";
 const pxUnit = isStock && info.pence ? "p" : "";
 const listName = countryByCode[info.country || "IN"].list;
 $("#openChart").href = chartUrl(info.symbol);
+rememberSymbol({ symbol: info.symbol, name: info.name, type: info.kind, exchange: info.exchange });
 
 // ---------- header ----------
 function drawHead(s = {}) {

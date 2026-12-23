@@ -121,11 +121,23 @@ export function recentSymbols() {
     return [];
   }
 }
+// Every symbol picked in search or opened on the chart or its own page: "Recent" in search and
+// "Recently viewed" on the home page. A caller that knows only the symbol (the chart) gets its name,
+// type and exchange from the last time it was kept, or from the built-in list.
 export function rememberSymbol(r) {
   if (!r?.symbol) return;
-  const list = [r, ...recentSymbols().filter((x) => x.symbol !== r.symbol)].slice(0, 12);
+  const recent = recentSymbols();
+  const known = recent.find((x) => x.symbol === r.symbol) || localRows().find((x) => x.symbol === r.symbol) || {};
+  const pick = (k) => r[k] || known[k] || undefined;
+  const entry = { symbol: r.symbol, name: pick("name"), type: pick("type"), exchange: pick("exchange") };
+  const list = [entry, ...recent.filter((x) => x.symbol !== r.symbol)].slice(0, 12);
   try {
     localStorage.setItem(RECENT_KEY, JSON.stringify(list));
+  } catch { /* storage off */ }
+}
+export function forgetRecent() {
+  try {
+    localStorage.removeItem(RECENT_KEY);
   } catch { /* storage off */ }
 }
 

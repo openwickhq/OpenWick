@@ -6,6 +6,7 @@ import { breadthHtml } from "./breadth.js";
 import { country, countryCode, home } from "./country.js";
 import { loc } from "./i18n.js";
 import { sectorName } from "./sector-names.js";
+import { recentSymbols, forgetRecent } from "./sym-search.js";
 
 await mountSite("home");
 onThemeChange(() => drawTiles());
@@ -135,6 +136,39 @@ $("#wlMore").onclick = (e) => {
   if (!wl.open) $("#wlBlock").scrollIntoView({ block: "nearest" });
 };
 
+// ---------- recently viewed ----------
+// The last 8 symbols opened on their own page or on the chart (kept on this computer by
+// sym-search.js), with today's prices. Hidden until there is one.
+const RV = 8;
+const rv = { quotes: {} };
+const rvSymbols = () => recentSymbols().slice(0, RV).map((r) => r.symbol);
+function drawRecent() {
+  const list = recentSymbols().slice(0, RV);
+  $("#rvBlock").hidden = !list.length;
+  $("#rvRows").innerHTML = list.map((r) => {
+    const q = rv.quotes[r.symbol] || {};
+    const label = q.label || r.symbol.split(":").pop().replace(/\.(NS|BO)$/, "");
+    const sub = r.name && r.name !== label ? r.name : q.title && q.title !== label ? q.title : r.exchange || "";
+    return `<a class="rv-card" href="${esc(pageUrl(r.symbol))}">${badge(r.symbol, label)}<span class="rv-id"><b>${esc(label)}</b><small>${esc(sub)}</small></span><span class="rv-q"><span>${fmtPrice(q.price)}</span><small class="${cls(q.changePct)}">${fmtPct(q.changePct)}</small></span></a>`;
+  }).join("");
+}
+async function refreshRecent() {
+  drawRecent();
+  const syms = rvSymbols();
+  if (!syms.length) return;
+  try {
+    Object.assign(rv.quotes, await api.quotes(syms));
+    drawRecent();
+  } catch { /* keep the last prices */ }
+}
+$("#rvClear").onclick = () => {
+  forgetRecent();
+  drawRecent();
+};
+// Back from a stock page (the browser may show this page from its cache) or a change in another tab.
+window.addEventListener("pageshow", (e) => e.persisted && refreshRecent());
+window.addEventListener("storage", (e) => e.key === "ow.recentSymbols" && refreshRecent());
+
 // ---------- lists ----------
 const listRow = (sym, title, sub, price, pct) =>
   `<a href="${pageUrl(sym)}"><span class="s"><b>${esc(title)}</b><span>${esc(sub || "")}</span></span><span class="p">${fmtPrice(price)}</span><span class="c ${cls(pct)}">${fmtPct(pct)}</span></a>`;
@@ -225,6 +259,7 @@ async function loadCalendar() {
 }
 
 loadTiles();
+refreshRecent();
 loadWatchlist();
 loadIndia();
 loadCrypto();
@@ -237,6 +272,7 @@ setInterval(async () => {
     drawTiles();
   } catch { /* keep the last prices */ }
   refreshWatchlist();
+  refreshRecent();
 }, 15000);
 
 // The top bar sits on the hero with no background of its own until the page scrolls past it.

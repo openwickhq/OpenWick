@@ -826,6 +826,7 @@ export default {
   "Market summary": "市場概覽",
   "See all on the chart ›": "在圖表上檢視全部 ›",
   "Your watchlist": "你的自選清單",
+  "Recently viewed": "最近瀏覽",
   "Market breadth": "市場寬度",
   "Every index ›": "所有指數 ›",
   "All movers ›": "所有漲跌榜 ›",

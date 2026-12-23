@@ -826,6 +826,7 @@ export default {
   "Market summary": "Resumen del mercado",
   "See all on the chart ›": "Ver todo en el gráfico ›",
   "Your watchlist": "Tu lista",
+  "Recently viewed": "Vistos recientemente",
   "Market breadth": "Amplitud de mercado",
   "Every index ›": "Todos los índices ›",
   "All movers ›": "Todos los movimientos ›",

@@ -25,7 +25,7 @@ import { UNNAMED, cleanName, layoutEntry, describeLayout } from "./layouts.js";
 import { parseIntervalInput, shortcutSections } from "./keys.js";
 import { FUND_INDICATORS } from "../lib/fund-metrics.js";
 import { openIndicatorPicker as openPicker } from "./ind-picker.js";
-import { openSymbolSearch } from "./sym-search.js";
+import { openSymbolSearch, rememberSymbol } from "./sym-search.js";
 import { initPickMenus, syncPickMenus } from "./pick-menus.js";
 import { ask, askText } from "./dialog.js";
 import { loc, locx, LANGS, savedLang, setLang } from "./i18n.js";
@@ -904,6 +904,7 @@ class App {
   }
 
   setSymbol(sym, pane = this.active) {
+    rememberSymbol({ symbol: sym });
     const targets = this.settings.syncSymbol ? this.panes : [pane];
     for (const p of targets) {
       p.cfg.symbol = sym;
