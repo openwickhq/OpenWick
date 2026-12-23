@@ -10,6 +10,16 @@ import { recentSymbols } from "./sym-search.js";
 import { trackVisit, visitFrom } from "./last-visit.js";
 import { movesSince } from "./big-moves.js";
 import { openDailyMoveCard } from "./move-card.js";
+import { homePicture } from "./home-picture.js";
+
+// Your own photo in place of the painting, if you picked one (Settings → Appearance).
+const myPicture = homePicture();
+if (myPicture) {
+  const art = document.querySelector(".hero-art");
+  art.style.backgroundImage = `url("${myPicture}")`;
+  art.classList.add("mine");
+  document.querySelector(".art-credit")?.remove();
+}
 
 await mountSite("home");
 onThemeChange(() => drawTiles());

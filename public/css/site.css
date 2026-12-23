@@ -477,6 +477,11 @@ button.h-btn { border: 0; cursor: pointer; font: inherit; font-weight: 600; }
   -webkit-mask-image: radial-gradient(ellipse 50% 50% at 52% 46%, #000 52%, rgba(0, 0, 0, 0.55) 72%, transparent 100%);
   mask-image: radial-gradient(ellipse 50% 50% at 52% 46%, #000 52%, rgba(0, 0, 0, 0.55) 72%, transparent 100%); }
 [data-theme="dark"] .home .hero-art { filter: brightness(0.9) saturate(0.95); }
+/* Your own photo (Settings → Appearance) hangs as the framed print in both themes: a bright photo
+   fading into the dark through the painting's oval would look like a spotlight. */
+.home .hero-art.mine { top: 20px; right: 26px; width: 318px; height: 393px; -webkit-mask-image: none; mask-image: none; filter: none;
+  border: 10px solid #fbf8f1; border-radius: 4px; box-sizing: content-box; transform: rotate(2.2deg);
+  box-shadow: 0 0 0 1px rgba(60, 40, 20, 0.1), 0 24px 50px -12px rgba(0, 0, 0, 0.5), 0 6px 14px rgba(0, 0, 0, 0.2); }
 /* Light theme: the dark painting would leave a brown oval on white, so it hangs as a framed print
    instead, a little crooked. */
 [data-theme="light"] .home .hero-art { top: 20px; right: 26px; width: 318px; height: 393px; -webkit-mask-image: none; mask-image: none;

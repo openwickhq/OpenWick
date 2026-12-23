@@ -2266,4 +2266,9 @@ export default {
   "Dots on big moves": "큰 움직임 점 표시",
   "Hide these dots": "이 점 숨기기",
   "Big-move dots are off. Settings → Events turns them back on.": "큰 움직임 점 표시를 껐습니다. 설정 → 이벤트에서 다시 켤 수 있습니다.",
+  "Home page picture": "홈 화면 사진",
+  "Choose a photo…": "사진 선택…",
+  "Use the painting": "그림으로 되돌리기",
+  "Your photo hangs in the same frame beside the headline on the home page. It's kept on this computer and changes straight away.": "사진은 홈 화면 제목 옆의 같은 액자에 걸립니다. 이 컴퓨터에 저장되며 바로 적용됩니다.",
+  "That photo couldn't be used. Try a JPEG or PNG under 20 MB.": "이 사진은 사용할 수 없습니다. 20MB 미만의 JPEG 또는 PNG를 사용해 보세요.",
 };

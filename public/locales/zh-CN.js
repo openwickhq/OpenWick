@@ -2266,4 +2266,9 @@ export default {
   "Dots on big moves": "大幅波动标记点",
   "Hide these dots": "隐藏这些点",
   "Big-move dots are off. Settings → Events turns them back on.": "大幅波动标记点已关闭。可在 设置 → 事件 中重新开启。",
+  "Home page picture": "首页图片",
+  "Choose a photo…": "选择照片…",
+  "Use the painting": "使用原画",
+  "Your photo hangs in the same frame beside the headline on the home page. It's kept on this computer and changes straight away.": "你的照片会挂在首页标题旁的同一个相框里。它保存在这台电脑上，并立即生效。",
+  "That photo couldn't be used. Try a JPEG or PNG under 20 MB.": "无法使用这张照片。请试试 20 MB 以内的 JPEG 或 PNG。",
 };

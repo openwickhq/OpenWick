@@ -2266,4 +2266,9 @@ export default {
   "Dots on big moves": "Points sur les fortes variations",
   "Hide these dots": "Masquer ces points",
   "Big-move dots are off. Settings → Events turns them back on.": "Les points des fortes variations sont masqués. Paramètres → Événements les réactive.",
+  "Home page picture": "Image de la page d'accueil",
+  "Choose a photo…": "Choisir une photo…",
+  "Use the painting": "Utiliser le tableau",
+  "Your photo hangs in the same frame beside the headline on the home page. It's kept on this computer and changes straight away.": "Votre photo est accrochée dans le même cadre, à côté du titre de la page d'accueil. Elle est conservée sur cet ordinateur et s'applique tout de suite.",
+  "That photo couldn't be used. Try a JPEG or PNG under 20 MB.": "Impossible d'utiliser cette photo. Essayez un JPEG ou un PNG de moins de 20 Mo.",
 };

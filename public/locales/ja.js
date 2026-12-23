@@ -2266,4 +2266,9 @@ export default {
   "Dots on big moves": "大きな値動きのドット",
   "Hide these dots": "このドットを隠す",
   "Big-move dots are off. Settings → Events turns them back on.": "大きな値動きのドットをオフにしました。設定 → イベント でオンに戻せます。",
+  "Home page picture": "ホームページの画像",
+  "Choose a photo…": "写真を選ぶ…",
+  "Use the painting": "絵画に戻す",
+  "Your photo hangs in the same frame beside the headline on the home page. It's kept on this computer and changes straight away.": "写真はホームページの見出しの横に、同じ額縁で飾られます。このコンピューターに保存され、すぐに反映されます。",
+  "That photo couldn't be used. Try a JPEG or PNG under 20 MB.": "この写真は使えませんでした。20 MB 未満の JPEG か PNG をお試しください。",
 };

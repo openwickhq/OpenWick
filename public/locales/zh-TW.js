@@ -2266,4 +2266,9 @@ export default {
   "Dots on big moves": "大幅波動標記點",
   "Hide these dots": "隱藏這些點",
   "Big-move dots are off. Settings → Events turns them back on.": "大幅波動標記點已關閉。可在 設定 → 事件 中重新開啟。",
+  "Home page picture": "首頁圖片",
+  "Choose a photo…": "選擇照片…",
+  "Use the painting": "使用原畫",
+  "Your photo hangs in the same frame beside the headline on the home page. It's kept on this computer and changes straight away.": "你的照片會掛在首頁標題旁的同一個相框裡。它保存在這台電腦上，並立即生效。",
+  "That photo couldn't be used. Try a JPEG or PNG under 20 MB.": "無法使用這張照片。請試試 20 MB 以內的 JPEG 或 PNG。",
 };

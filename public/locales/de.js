@@ -2266,4 +2266,9 @@ export default {
   "Dots on big moves": "Punkte bei großen Bewegungen",
   "Hide these dots": "Diese Punkte ausblenden",
   "Big-move dots are off. Settings → Events turns them back on.": "Die Punkte bei großen Bewegungen sind aus. Unter Einstellungen → Ereignisse lassen sie sich wieder einschalten.",
+  "Home page picture": "Bild der Startseite",
+  "Choose a photo…": "Foto auswählen…",
+  "Use the painting": "Das Gemälde verwenden",
+  "Your photo hangs in the same frame beside the headline on the home page. It's kept on this computer and changes straight away.": "Dein Foto hängt im selben Rahmen neben der Überschrift der Startseite. Es wird auf diesem Computer gespeichert und gilt sofort.",
+  "That photo couldn't be used. Try a JPEG or PNG under 20 MB.": "Dieses Foto ließ sich nicht verwenden. Versuche ein JPEG oder PNG unter 20 MB.",
 };

@@ -32,6 +32,7 @@ import { loc, locx, LANGS, savedLang, setLang } from "./i18n.js";
 import { PRICE_X, LOOKBACK, VOL_X, VOL_PRICE_X } from "./big-moves.js";
 import "./selects.js";
 import { initTopbarFit } from "./topbar-fit.js";
+import { homePicture, setHomePicture, clearHomePicture } from "./home-picture.js";
 import { trackVisit } from "./last-visit.js";
 
 trackVisit(); // for "Since you were last here" on the home page
@@ -1563,7 +1564,7 @@ class App {
 
   // Chart settings, laid out like the usual charting-app dialog: categories on the left, changes
   // preview on the charts at once, Cancel puts everything back, Ok keeps it.
-  openSettings() {
+  openSettings(at) {
     const before = structuredClone(this.settings);
     const DEFAULTS = {
       body: true, border: false, wick: true, bodyUp: null, bodyDown: null, borderUp: null, borderDown: null, wickUp: null, wickDown: null,
@@ -1585,7 +1586,7 @@ class App {
       ["network", loc("Network"), '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.5 3.6 5.3 3.6 8.5s-1.2 6-3.6 8.5c-2.4-2.5-3.6-5.3-3.6-8.5s1.2-6 3.6-8.5z"/>'],
       ["general", loc("General"), '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>'],
     ];
-    let page = this._settingsPage || "symbol";
+    let page = (this._settingsPage = at || this._settingsPage || "symbol");
     // The interface language is kept on this computer (i18n.js), not with the charts; Ok applies it.
     let pickedLang = savedLang();
     const langSelect = () => `<select class="st-select" data-lang>${[["auto", loc("Same as the system")], ...LANGS].map(([code, name]) => `<option value="${code}" ${code === pickedLang ? "selected" : ""}>${esc(name)}</option>`).join("")}</select>`;
@@ -1661,6 +1662,17 @@ class App {
       (SYMBOL_COLOURS.some((k) => v[k])
         ? `<div class="th-warn"><span>${esc(loc("Settings → Symbol has its own candle colours, and they come first."))}</span><button class="btn" data-th-symbol>${esc(loc("Use the theme's candle colours"))}</button></div>`
         : "") +
+      thFoot() + homePic();
+    const homePic = () => {
+      const mine = homePicture();
+      return head(loc("Home page picture")) +
+        `<div class="hp-row"><span class="hp-thumb${mine ? "" : " hp-default"}"${mine ? ` style="background-image:url('${mine}')"` : ""}></span><div class="hp-acts">` +
+        `<button class="btn" data-hp-pick>${esc(loc("Choose a photo…"))}</button>` +
+        (mine ? `<button class="btn" data-hp-clear>${esc(loc("Use the painting"))}</button>` : "") +
+        `<input type="file" accept="image/*" data-hp-file hidden></div></div>` +
+        note(esc(loc("Your photo hangs in the same frame beside the headline on the home page. It's kept on this computer and changes straight away.")));
+    };
+    const thFoot = () =>
       `<div class="th-foot"><button class="btn" data-th-reset ${th.edits[thId()] ? "" : "disabled"}>${esc(loc("Reset to preset"))}</button><span>${esc(loc("Saved on this computer. Every OpenWick page and pop-up uses it."))}</span></div>`;
     const body = () => ({
       appearance: appearance(),
@@ -1803,6 +1815,23 @@ class App {
       thOnColour(e.target);
       draw();
     }, true);
+    // The home page picture changes straight away, apart from Ok and Cancel (home-picture.js).
+    card.addEventListener("click", (e) => {
+      if (e.target.closest("[data-hp-pick]")) card.querySelector("[data-hp-file]").click();
+      if (e.target.closest("[data-hp-clear]")) {
+        clearHomePicture();
+        draw();
+      }
+    });
+    card.addEventListener("change", async (e) => {
+      if (!e.target.matches("[data-hp-file]")) return;
+      try {
+        await setHomePicture(e.target.files[0]);
+        draw();
+      } catch {
+        this.toast(esc(loc("That photo couldn't be used. Try a JPEG or PNG under 20 MB.")), "err");
+      }
+    });
     card.addEventListener("click", (e) => {
       const c = e.target.closest(".th-card[data-preset]");
       if (c) {
@@ -2293,7 +2322,13 @@ window.app = app;
 // A change made just before the page closes or is hidden is saved at once, not 0.4 s later.
 window.addEventListener("pagehide", () => app.flushSave(true));
 document.addEventListener("visibilitychange", () => document.visibilityState === "hidden" && app.flushSave(true));
-app.init().catch((e) => {
+app.init().then(() => {
+  // /chart#settings or /chart#settings/appearance (the site menu's Settings): open Settings at once.
+  const m = /^#settings(?:\/(\w+))?$/.exec(location.hash);
+  if (!m) return;
+  history.replaceState(null, "", location.pathname + location.search);
+  app.openSettings(m[1]);
+}).catch((e) => {
   console.error(e);
   document.body.insertAdjacentHTML(
     "beforeend",
