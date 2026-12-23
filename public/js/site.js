@@ -49,10 +49,7 @@ const LINKS = [
   ["journal", "/journal", loc("Journal")],
   ["calculators", "/calculators", loc("Calculators")],
 ];
-const NOTES_ICON = '<svg viewBox="0 0 24 24"><path d="M14 4H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9zM14 4v5h5M8.5 13h7M8.5 16.5h4.5" /></svg>';
-const LANG_ICON = '<svg viewBox="0 0 24 24"><path d="M4 5.5h9M8.5 3.5v2M11 5.5c-.6 3.4-2.8 6.4-6.5 8.5M6.5 9c1.2 2.2 3 3.8 5.2 4.8M12.5 20.5l4-9 4 9M14 17.5h5" /></svg>';
-// The language button's label: short, so the top bar keeps its room.
-const LANG_SHORT = { en: "EN", "zh-CN": "简体", "zh-TW": "繁體", ja: "日本語", ko: "한국어", es: "ES", "pt-BR": "PT", de: "DE", fr: "FR", it: "IT" };
+const MORE_ICON = '<svg viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.3" /><circle cx="12" cy="12" r="1.3" /><circle cx="18.5" cy="12" r="1.3" /></svg>';
 const GLOBE_ICON = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" /><path d="M3.5 12h17M12 3.5c2.4 2.5 3.6 5.3 3.6 8.5s-1.2 6-3.6 8.5c-2.4-2.5-3.6-5.3-3.6-8.5s1.2-6 3.6-8.5z" /></svg>';
 // Pages redraw their charts and colours when the theme changes (theme.js), with the base: "dark" or "light".
 export const onThemeChange = (fn) => onTheme((base) => fn(base));
@@ -291,10 +288,10 @@ function openPagesMenu(btn, active) {
   const m = document.createElement("div");
   m.className = "dd-menu country-menu pages-menu";
   m.setAttribute("role", "menu");
-  const pages = [...LINKS, ["notes", "/notes", loc("Notes")], ["chart", "/chart", loc("Charts")]];
+  const pages = [...LINKS, ["chart", "/chart", loc("Charts")]];
+  // The "more" button folds into this menu with the page links, so its items come after them.
   m.innerHTML = pages.map(([k, href, label]) => `<button role="menuitem" data-href="${href}" class="${k === active ? "on" : ""}"><span class="cm-name">${label}</span></button>`).join("") +
-    // On the narrowest bar the language button folds away too, so it's here.
-    (btn.closest(".h-nav")?.classList.contains("f5") ? `<div class="cm-sep"></div><button role="menuitem" data-lang><span class="cm-name">${loc("Language")}</span></button>` : "");
+    `<div class="cm-sep"></div>${moreItems(active)}`;
   document.body.append(m);
   const r = btn.getBoundingClientRect();
   m.style.top = `${r.bottom + 8}px`;
@@ -302,11 +299,41 @@ function openPagesMenu(btn, active) {
   m.onclick = (e) => {
     const href = e.target.closest("[data-href]")?.dataset.href;
     if (href) location.href = href;
-    else if (e.target.closest("[data-lang]")) {
-      e.stopPropagation();
-      m.remove();
-      openLangMenu(btn);
-    }
+    else moreClick(e, m, btn);
+  };
+  wireMenu(m, btn);
+}
+
+// The "more" menu: the language, light or dark, and your notes, which people set or open now and then.
+const langName = () => (savedLang() === "auto" ? loc("Same as the system") : LANGS.find(([c]) => c === lang)?.[1] || lang);
+const moreItems = (active) =>
+  `<button role="menuitem" data-lang><span class="cm-name">${loc("Language")}</span><span class="cm-ex">${esc(langName())}</span></button>` +
+  `<button role="menuitem" data-theme><span class="cm-name">${loc("Light / dark")}</span></button>` +
+  `<button role="menuitem" data-href="/notes" class="${active === "notes" ? "on" : ""}"><span class="cm-name">${loc("Notes")}</span></button>`;
+function moreClick(e, m, btn) {
+  if (e.target.closest("[data-lang]")) {
+    e.stopPropagation();
+    m.remove();
+    openLangMenu(btn);
+  } else if (e.target.closest("[data-theme]")) {
+    m.remove();
+    toggleTheme();
+  }
+}
+function openMoreMenu(btn, active) {
+  document.querySelector(".country-menu")?.remove();
+  const m = document.createElement("div");
+  m.className = "dd-menu country-menu more-menu";
+  m.setAttribute("role", "menu");
+  m.innerHTML = moreItems(active);
+  document.body.append(m);
+  const r = btn.getBoundingClientRect();
+  m.style.top = `${r.bottom + 8}px`;
+  m.style.left = `${Math.max(8, Math.min(r.right - m.offsetWidth, innerWidth - m.offsetWidth - 8))}px`;
+  m.onclick = (e) => {
+    const href = e.target.closest("[data-href]")?.dataset.href;
+    if (href) location.href = href;
+    else moreClick(e, m, btn);
   };
   wireMenu(m, btn);
 }
@@ -350,9 +377,7 @@ export async function mountSite(active) {
     <div class="h-search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></svg><input id="navQ" placeholder="${loc("Search")}" aria-label="${loc("Search")}" autocomplete="off" /><kbd class="h-kbd" aria-hidden="true">${mac ? "⌘K" : "Ctrl K"}</kbd><div class="h-results" id="navResults"></div></div>
     <div class="h-tools">
     <button class="h-country" id="countryBtn" title="${loc("Pick the market the pages show")}" aria-haspopup="menu">${GLOBE_ICON}<span>${esc(placeName(country()))}</span><svg class="chev" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5" /></svg></button>
-    <button class="h-country h-lang" id="langBtn" title="${loc("Language")}" aria-label="${loc("Language")}" aria-haspopup="menu">${LANG_ICON}<span>${esc(LANG_SHORT[lang] || lang)}</span><svg class="chev" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5" /></svg></button>
-    <a class="h-icon ${active === "notes" ? "active" : ""}" href="/notes" title="${loc("Notes")}" aria-label="${loc("Notes")}">${NOTES_ICON}</a>
-    <button class="h-icon" id="themeBtn" title="${loc("Light / dark")}"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" /></svg></button>
+    <button class="h-icon h-more ${active === "notes" ? "active" : ""}" id="moreBtn" title="${loc("More")}" aria-label="${loc("More")}" aria-haspopup="menu">${MORE_ICON}</button>
     </div>
     <a class="h-btn" href="/chart">${loc("Charts")}</a>
     <button class="h-icon h-menu" id="menuBtn" title="${loc("Menu")}" aria-label="${loc("Menu")}" aria-haspopup="menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" /></svg></button>`;
@@ -361,9 +386,9 @@ export async function mountSite(active) {
     e.stopPropagation();
     openCountryMenu($("#countryBtn"));
   };
-  $("#langBtn").onclick = (e) => {
+  $("#moreBtn").onclick = (e) => {
     e.stopPropagation();
-    openLangMenu($("#langBtn"));
+    openMoreMenu($("#moreBtn"), active);
   };
   $("#menuBtn").onclick = (e) => {
     e.stopPropagation();
@@ -388,7 +413,6 @@ export async function mountSite(active) {
   });
   // The theme is kept on this computer (theme.js). An older light or dark choice, kept with the charts
   // before, is taken over once.
-  $("#themeBtn").onclick = () => toggleTheme();
   try {
     const state = (await api.get("/api/state")) || {};
     adoptOld(state.settings?.theme);

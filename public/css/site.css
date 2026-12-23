@@ -556,7 +556,6 @@ button.h-btn { border: 0; cursor: pointer; font: inherit; font-weight: 600; }
 .country-menu .cm-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--down); }
 .country-menu .cm-dot.open { background: var(--up); opacity: 1; }
 .country-menu .cm-foot { padding: 8px 10px 6px; margin-top: 4px; border-top: 1px solid var(--border); font-size: 12px; line-height: 1.45; color: var(--muted); }
-.h-lang { padding: 0 10px; gap: 6px; }
 /* Long page names (Japanese, German) stay on one line: the search box gives up room first. */
 .h-links a, .h-btn { white-space: nowrap; }
 /* The search box belongs to the group on the right: narrower, and close to the buttons beside it. */
@@ -584,11 +583,11 @@ button.h-btn { border: 0; cursor: pointer; font: inherit; font-weight: 600; }
 .h-nav.f3 .h-links a { padding: 8px 6px; font-size: 14px; }
 .h-nav.f4 .h-links { display: none; }
 .h-nav.f4 .h-menu { display: grid; }
-.h-nav.f5 .h-lang, .h-nav.f5 .h-tools a.h-icon { display: none; }
+.h-nav.f4 .h-more { display: none; }
 .h-nav.f6 .h-btn { display: none; }
 .dd-menu.pages-menu { width: 210px; }
 .pages-menu .cm-sep { height: 1px; margin: 4px 6px; background: var(--border); }
-@media (max-width: 900px) { .h-nav .h-menu { display: grid; } }
+@media (max-width: 900px) { .h-nav .h-menu { display: grid; } .h-nav .h-more { display: none; } }
 
 /* Version badge above the home page headline: green when this is the newest release, grey when not. */
 .hero-ver { display: inline-flex; align-self: center; width: fit-content; align-items: center; gap: 7px; margin: 0 0 18px; padding: 5px 12px 5px 10px; border-radius: 999px; font-size: 12.5px; line-height: 1.2; text-decoration: none; color: var(--muted); background: color-mix(in srgb, var(--panel) 78%, transparent); border: 1px solid var(--border); backdrop-filter: blur(6px); }
