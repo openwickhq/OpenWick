@@ -2193,3 +2193,7 @@ body.chart-only-bare.chart-only .focus-peek { display: flex; gap: 6px; position:
 .fv-notes { max-width: 760px; margin: 0 auto; }
 .side-tabs button { padding: 0 5px; }
 .side-tabs .side-hide { width: 24px; flex: none; }
+
+/* Instant figures over bar charts (bar-tip.js). */
+.bar-tip { position: fixed; z-index: 1000; pointer-events: none; white-space: pre; padding: 6px 9px; border: 1px solid var(--card-border); border-radius: 7px; background: var(--bg); color: var(--text); font-size: 12px; line-height: 1.45; font-variant-numeric: tabular-nums; }
+.bar-tip::first-line { font-weight: 600; }

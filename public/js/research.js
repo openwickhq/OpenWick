@@ -245,7 +245,7 @@ export async function renderFinancials(el, app, opts = {}) {
       .reverse();
     const max = Math.max(...periods.map((x) => Math.abs(x.r || 0)), 1);
     const money = (v) => (v == null ? "—" : `$${(v / 1e6).toFixed(1)}B`);
-    bars = `<div class="fin-bars">${periods.map((x) => `<div class="fin-col"><div class="fin-stack"><div class="fin-bar rev" style="height:${(Math.abs(x.r || 0) / max) * 100}%" title="${loc("Revenue {value}", { value: money(x.r) })}"></div><div class="fin-bar ni ${x.n < 0 ? "neg" : ""}" style="height:${(Math.abs(x.n || 0) / max) * 100}%" title="${loc("Net income {value}", { value: money(x.n) })}"></div></div><div class="sub">${esc(x.p)}</div><div class="sub">${money(x.r)} · ${money(x.n)}</div></div>`).join("")}</div><div class="hint-text">${loc("Blue: revenue. Green: net income.")}</div>`;
+    bars = `<div class="fin-bars">${periods.map((x) => `<div class="fin-col" data-tip="${esc(`${x.p}\n${loc("Revenue {value}", { value: money(x.r) })}\n${loc("Net income {value}", { value: money(x.n) })}`)}"><div class="fin-stack"><div class="fin-bar rev" style="height:${(Math.abs(x.r || 0) / max) * 100}%"></div><div class="fin-bar ni ${x.n < 0 ? "neg" : ""}" style="height:${(Math.abs(x.n || 0) / max) * 100}%"></div></div><div class="sub">${esc(x.p)}</div><div class="sub">${money(x.r)} · ${money(x.n)}</div></div>`).join("")}</div><div class="hint-text">${loc("Blue: revenue. Green: net income.")}</div>`;
   }
   el.innerHTML = `<div class="tester"><div class="left">
       <h4 style="margin-top:0">${loc("{name} key stats", { name: esc(ticker(sym)) })}</h4>

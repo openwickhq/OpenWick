@@ -4,6 +4,7 @@
 import { esc } from "./api.js";
 import { bigMoney, currencySign } from "../lib/markets.js";
 import { loc, locx, lang } from "./i18n.js";
+import "./bar-tip.js";
 
 // ₹ in crore, with lakh crore for the biggest figures; negatives keep their sign.
 export function crore(v) {
@@ -62,8 +63,11 @@ function bars(labels, series, fmt, width = 640) {
       const v = s.values[i];
       if (v == null) return;
       const top = Math.min(y(v), y(0)), h = Math.max(1, Math.abs(y(v) - y(0)));
-      svg += `<rect x="${x0 + k * bw + 1}" y="${top}" width="${bw - 2}" height="${h}" rx="2" fill="${v < 0 ? "var(--down)" : s.color}"><title>${esc(`${loc(s.name)} ${lb}: ${fmt(v)}`)}</title></rect>`;
+      svg += `<rect x="${x0 + k * bw + 1}" y="${top}" width="${bw - 2}" height="${h}" rx="2" fill="${v < 0 ? "var(--down)" : s.color}"/>`;
     });
+    // One hover area per period, the full height of the chart: its figures for every series.
+    const tipText = [lb, ...series.filter((s) => s.values[i] != null).map((s) => `${loc(s.name)}: ${fmt(s.values[i])}`)].join("\n");
+    svg += `<rect class="fv-hit" x="${padL + slot * i}" y="${padT}" width="${slot}" height="${H - padT - padB}" fill="transparent" pointer-events="all" data-tip="${esc(tipText)}"/>`;
     svg += `<text x="${padL + slot * i + slot / 2}" y="${H - 8}" text-anchor="middle">${esc(lb)}</text>`;
   });
   svg += "</svg>";

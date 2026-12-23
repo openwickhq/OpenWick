@@ -5,6 +5,7 @@
 // Figures come from /api/company and /api/company/live, kept for five minutes per symbol.
 import { api, esc, fmtPrice, fmtPct } from "./api.js";
 import { loc } from "./i18n.js";
+import "./bar-tip.js";
 import { bigMoney, currencySign } from "../lib/markets.js";
 import { sectorName, capName } from "./sector-names.js";
 
@@ -64,7 +65,7 @@ function yearBars(title, values, labels, money) {
   const vs = values.slice(-4), ls = labels.slice(-4);
   if (!vs.some(ok)) return "";
   const max = Math.max(...vs.map((v) => (ok(v) ? Math.abs(v) : 0))) || 1;
-  return `<div class="d-yb"><div class="d-yb-top"><span>${esc(title)}</span><b>${money(vs.at(-1))}</b></div><div class="d-yb-bars">${vs.map((v, i) => `<span title="${esc(`${ls[i]}: ${money(v)}`)}"><i class="${ok(v) && v < 0 ? "neg" : ""}" style="height:${ok(v) ? Math.max(3, (Math.abs(v) / max) * 100) : 0}%"></i><small>${esc(ls[i])}</small></span>`).join("")}</div></div>`;
+  return `<div class="d-yb"><div class="d-yb-top"><span>${esc(title)}</span><b>${money(vs.at(-1))}</b></div><div class="d-yb-bars">${vs.map((v, i) => `<span data-tip="${esc(`${ls[i]}: ${money(v)}`)}"><i class="${ok(v) && v < 0 ? "neg" : ""}" style="height:${ok(v) ? Math.max(3, (Math.abs(v) / max) * 100) : 0}%"></i><small>${esc(ls[i])}</small></span>`).join("")}</div></div>`;
 }
 function yearLabel(d, cur) {
   const [y, m] = d.split("-").map(Number);
