@@ -10,6 +10,7 @@ release on GitHub.
 - **Position size on the long and short position tools.** Enter your account size and the risk per trade, as a percentage or a fixed amount, and the drawing shows how many shares or coins to trade and what you would lose at the stop and make at the target, in the chart's currency, with the same quantity whichever currency the chart is shown in.
 - **Paper trade a position plan.** The wallet button on a selected long or short drawing opens paper trading with the order ticket filled in from it: a limit, stop or market order at the entry, the stop and target, and the amount for the sized quantity. Check it and press Buy or Sell; nothing is sent until you do.
 - **Recently viewed on the home page.** The last 8 stocks, indices and coins you opened, on their own page or on the chart, with today's prices. Clear empties it.
+- **Pick an index for the home page's gainers and losers.** Show the day's top movers of any broad-market index, such as NIFTY 50, NIFTY MIDCAP 100, the Nasdaq-100 or the FTSE 100, instead of only the main list. The choice is remembered, See all opens the Movers page on the same index, and the lists update every minute.
 
 ### Changed
 
@@ -23,6 +24,7 @@ release on GitHub.
 - **Alerts made on a chart shown in another currency.** Alerts from a drawing, a zone or the chart's menu now use prices in the symbol's own currency, which alerts are checked in, and the alert dialog and the alerts list say which currency that is.
 - **The symbol details under the watchlist on a chart shown in another currency.** The open, previous close and day's range were partly converted while the price was not. They are now all in the symbol's own currency, like the price and the watchlist, and they no longer read Heikin Ashi or Renko bars as prices.
 - **Your home market is saved for the whole computer again.** Switching it from the globe in the top bar only changed the browser it was made in; the desktop app and other browsers on the same computer kept the old one.
+- **Top gainers and losers on the home page.** On a day when fewer than 8 stocks rose, the gainers list filled up with falling stocks, and the losers list did the same on a rising day. Each list now shows only stocks that moved its way.
 
 ## v0.6.1
 

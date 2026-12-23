@@ -2,7 +2,7 @@
 // country's movers, breadth and sectors, crypto movers, news and calendar.
 import { api, esc, fmtPrice, fmtPct } from "./api.js";
 import { $, chartUrl, pageUrl, cls, mountSite, onThemeChange, wireSearch, ago, badge } from "./site.js";
-import { breadthHtml } from "./breadth.js";
+import { breadthHtml, indexMembers, rowsOf, groupOf, slugOf } from "./breadth.js";
 import { country, countryCode, home } from "./country.js";
 import { loc } from "./i18n.js";
 import { sectorName } from "./sector-names.js";
@@ -187,17 +187,62 @@ function sectorMoves(all) {
   }
   return Object.entries(by).filter(([, g]) => g.n >= 2).map(([name, g]) => ({ ticker: name, changePct: g.s / g.w, href: `/movers?tab=sectors` }));
 }
+// ---------- the country's gainers and losers ----------
+// From the main list, or from one of its broad-market indices picked above them (NIFTY 50, NIFTY 100,
+// NIFTY MIDCAP 100…, the S&P 500, Nasdaq-100…). The pick is remembered per country on this computer,
+// and "See all" opens the Movers page on the same index.
+const MAIN = INDIA ? "NIFTY-500" : "ALL"; // the main list's slug, as on the Movers page
+const MV_KEY = `ow.homeIndex.${countryCode()}`;
+const mv = { stocks: [], picks: [], index: localStorage.getItem(MV_KEY) || MAIN };
+function drawMovers() {
+  const pick = mv.index !== MAIN ? mv.picks.find((p) => p.slug === mv.index) : null;
+  const label = pick?.name || loc(C.list);
+  const rows = rowsOf(mv.stocks, pick).filter((r) => r.changePct != null && r.price != null);
+  const up = rows.filter((r) => r.changePct > 0.0001).sort((a, b) => b.changePct - a.changePct).slice(0, 8);
+  const down = rows.filter((r) => r.changePct < -0.0001).sort((a, b) => a.changePct - b.changePct).slice(0, 8);
+  const none = (msg) => empty(rows.length ? loc(msg, { list: label }) : loc("No prices yet."));
+  $("#nseUp").innerHTML = up.map((r) => listRow(r.symbol, r.ticker, r.name, r.price, r.changePct)).join("") || none("No {list} stock is up today.");
+  $("#nseDown").innerHTML = down.map((r) => listRow(r.symbol, r.ticker, r.name, r.price, r.changePct)).join("") || none("No {list} stock is down today.");
+  $("#upList").textContent = $("#downList").textContent = label;
+  const q = pick ? `&index=${encodeURIComponent(pick.slug)}` : "";
+  $("#upMore").href = `/movers?tab=gainers${q}`;
+  $("#downMore").href = `/movers?tab=losers${q}`;
+}
+// The broad-market indices whose members are known; the picker shows only when there are two or more.
+async function loadMoverPicks() {
+  if (mv.picks.length) return;
+  try {
+    const members = await indexMembers();
+    const main = members.find((m) => m.all) || members.find((m) => slugOf(m.name) === MAIN);
+    const rest = members.filter((m) => m !== main && !m.all && groupOf(m.name) === "broad");
+    mv.picks = [...(main ? [{ ...main, slug: MAIN }] : []), ...rest.map((m) => ({ ...m, slug: slugOf(m.name) }))];
+  } catch {
+    mv.picks = [];
+  }
+  if (!mv.picks.some((p) => p.slug === mv.index)) mv.index = MAIN;
+  $("#mvIndex").innerHTML = mv.picks.map((p) => `<option value="${esc(p.slug)}">${esc(p.name)}</option>`).join("");
+  $("#mvIndex").value = mv.index;
+  $("#mvPick").hidden = mv.picks.length < 2;
+  drawMovers();
+}
+$("#mvIndex").onchange = (e) => {
+  mv.index = e.target.value;
+  localStorage.setItem(MV_KEY, mv.index);
+  drawMovers();
+};
+
 async function loadIndia() {
-  skeleton(["#nseUp", "#nseDown", "#sectors"]);
+  const again = mv.stocks.length > 0; // a refresh: keep what's shown if it fails
+  if (!again) skeleton(["#nseUp", "#nseDown", "#sectors"]);
   let all = [];
   try {
     all = await api.get(`/api/screener?universe=${H.universe}`);
     $("#breadth").innerHTML = breadthHtml(all);
-    const rows = all.filter((r) => r.changePct != null && r.price != null);
-    const sorted = [...rows].sort((a, b) => b.changePct - a.changePct);
-    $("#nseUp").innerHTML = sorted.slice(0, 8).map((r) => listRow(r.symbol, r.ticker, r.name, r.price, r.changePct)).join("") || empty(loc("No prices yet."));
-    $("#nseDown").innerHTML = sorted.slice(-8).reverse().map((r) => listRow(r.symbol, r.ticker, r.name, r.price, r.changePct)).join("") || empty(loc("No prices yet."));
+    mv.stocks = all;
+    drawMovers();
+    loadMoverPicks();
   } catch (e) {
+    if (again) return;
     $("#breadth").innerHTML = empty(loc("Breadth isn't available right now ({error}).", { error: e.message }));
     $("#nseUp").innerHTML = $("#nseDown").innerHTML = empty(loc("Prices aren't loading right now ({error}).", { error: e.message }));
   }
@@ -213,6 +258,7 @@ async function loadIndia() {
       return `<a href="${r.href || pageUrl(r.symbol)}"><span class="nm">${esc(INDIA ? r.ticker.replace(/^NIFTY /, "") : sectorName(r.ticker))}</span><span class="track"><span class="fill" style="${pos};background:${col}"></span></span><span class="v ${cls(r.changePct)}">${fmtPct(r.changePct)}</span></a>`;
     }).join("") || empty(loc("No sector prices yet."));
   } catch (e) {
+    if (again) return;
     $("#sectors").innerHTML = empty(loc("Sector prices aren't loading right now ({error}).", { error: e.message }));
   }
 }
@@ -274,6 +320,8 @@ setInterval(async () => {
   refreshWatchlist();
   refreshRecent();
 }, 15000);
+// The country's movers, breadth and sectors once a minute (the server's lists are a minute old at most).
+setInterval(() => !document.hidden && loadIndia(), 60e3);
 
 // The top bar sits on the hero with no background of its own until the page scrolls past it.
 {
