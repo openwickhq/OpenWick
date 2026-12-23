@@ -1952,4 +1952,13 @@ export default {
   "Skip stale quotes": "오래된 시세 건너뛰기",
   "Delayed feeds and feeds without a quote time are still checked unless marked stale.": "지연된 시세나 시세 시간이 없는 데이터도 오래된 것으로 표시되지 않았다면 확인합니다.",
   "Quote age when the alert fired: {age}": "알림이 발생했을 때 시세 경과 시간: {age}",
+  "Profit and growth": "이익과 성장",
+  "Revenue growth, quarter": "매출 성장률, 분기",
+  "Profit growth": "이익 성장률",
+  "Profit growth, quarter": "이익 성장률, 분기",
+  "By year": "연도별",
+  "{n} in the sector": "업종 내 {n}개",
+  "In these indices": "포함된 지수",
+  "Open the full stock page": "전체 종목 페이지 열기",
+  "Open the full index page": "전체 지수 페이지 열기",
 };

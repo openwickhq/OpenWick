@@ -22,6 +22,7 @@ import { openScriptEditor, signalRules } from "./script-editor.js";
 import { renderNews } from "./research.js";
 import { marketStatus as sharedStatus } from "./market-status.js";
 import { initViews } from "./views.js";
+import { loadStockCard, stockCardHtml, cardInfo } from "./stock-card.js";
 import { objectsPanel } from "./objects.js";
 import { notesPanel } from "./notes.js";
 import { isSection, sectionName, symbolsOf, exportList, importList, moveEntry, sectionsOf } from "./watchlist-io.js";
@@ -512,7 +513,6 @@ export function initPanels(app) {
   }
 
   // ---------- details card for the chart's symbol ----------
-  const newsCache = {};
   // "Market open · closes 15:30 IST", "Lunch break · reopens 13:00 Tokyo time"… (market-status.js)
   function marketStatus(s) {
     const m = sharedStatus(s, kindOf(s));
@@ -543,28 +543,26 @@ export function initPanels(app) {
     const prev = pct != null && price != null ? price / (1 + pct / 100) : null;
     const pos = hi != null && hi > lo ? Math.max(0, Math.min(100, ((price - lo) / (hi - lo)) * 100)) : 50;
     const [open, status] = marketStatus(s);
-    const sub = [q.title && q.title !== labelFor(s) ? q.title : "", marketFor(s), q.sector || (k === "index" ? loc("Index") : "")].filter(Boolean);
-    const news = newsCache[s];
-    box.innerHTML = `<div class="d-head">${badge(s)}<span class="d-sym">${esc(labelFor(s))}</span></div>
-      <div class="d-name">${sub.map(esc).join(" · ")}</div>
-      <div class="d-price">${fmtPrice(price)}<small>${cur}</small></div>
-      <div class="d-chg ${cls}">${abs == null ? "" : `${abs >= 0 ? "+" : ""}${fmtPrice(abs)}`} &nbsp;${fmtPct(pct)}</div>
-      <div class="d-status ${open ? "open" : ""}"><i></i>${esc(status)}</div>
-      ${hi != null ? `<div class="d-range">${loc("Day's range")}<div class="d-bar"><i style="left:${pos}%"></i></div><div><span>${fmtPrice(lo)}</span><span>${fmtPrice(hi)}</span></div></div>` : ""}
+    const ci = cardInfo(s);
+    const sub = [q.title && q.title !== labelFor(s) ? q.title : "", marketFor(s), q.sector || ci.sector || (k === "index" ? loc("Index") : ""), ci.cap].filter(Boolean);
+    const scroll = box.scrollTop;
+    box.innerHTML = `<div class="d-head">${badge(s)}<div class="d-id"><span class="d-sym">${esc(labelFor(s))}</span><span class="d-name">${sub.map(esc).join(" · ")}</span></div></div>
+      <div class="d-quote"><span class="d-price">${fmtPrice(price)}<small>${cur}</small></span>${pct == null ? "" : `<span class="d-pill ${cls}">${fmtPct(pct)}</span>`}</div>
+      <div class="d-line">${abs == null ? "<span></span>" : `<span class="${cls}">${abs >= 0 ? "+" : ""}${fmtPrice(abs)} <span class="muted">${loc("today")}</span></span>`}<span class="d-status ${open ? "open" : ""}"><i></i>${esc(status)}</span></div>
+      ${hi != null ? `<div class="d-range"><div class="d-range-top"><span>${loc("Day's range")}</span></div><div class="d-bar"><i style="left:${pos}%"></i></div><div class="d-range-ends"><span>${fmtPrice(lo)}</span><span>${fmtPrice(hi)}</span></div></div>` : ""}
       <div class="d-stats">
         <div>${loc("Open")}<b>${fmtPrice(today[0]?.open)}</b></div>
         <div>${loc("Prev close")}<b>${fmtPrice(prev)}</b></div>
         <div>${loc("Volume")}<b>${vol ? fmtNum(vol, 0) : "—"}</b></div>
-        <div>${loc("Chart")}<b>${esc(p.cfg.tf)} · ${esc(p.provider || exchange(s))}</b></div>
+        ${ci.marketCap ? `<div>${loc("Market cap")}<b>${esc(ci.marketCap)}</b></div>` : `<div>${loc("Chart")}<b>${esc(p.cfg.tf)} · ${esc(p.provider || exchange(s))}</b></div>`}
       </div>
-      ${news?.title ? `<a class="d-news" href="${esc(news.url)}" target="_blank" rel="noopener"><span>${loc("News")}</span>${esc(news.title)}</a>` : ""}`;
-    if (k !== "other" && !(s in newsCache)) {
-      newsCache[s] = null;
-      api.get(`/api/news?symbol=${encodeURIComponent(s)}`).then((r) => {
-        newsCache[s] = r.items?.[0] || {};
-        if (app.active?.cfg.symbol === s) drawDetails();
-      }).catch(() => { newsCache[s] = {}; });
-    }
+      ${stockCardHtml(s, price)}`;
+    box.scrollTop = scroll;
+    box.onclick = (e) => {
+      const peer = e.target.closest("[data-peer]")?.dataset.peer;
+      if (peer) app.setSymbol(peer);
+    };
+    loadStockCard(s, { news: k !== "other", redraw: () => app.active?.cfg.symbol === s && drawDetails() });
   }
   async function refreshQuotes() {
     const syms = [...new Set([...wlSymbols(), ...paperSymbols(), ...app.panes.map((p) => p.cfg.symbol)])];

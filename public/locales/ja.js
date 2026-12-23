@@ -1952,4 +1952,13 @@ export default {
   "Skip stale quotes": "古い気配値をスキップ",
   "Delayed feeds and feeds without a quote time are still checked unless marked stale.": "遅延データや時刻のない気配値も、古いと判定されていなければチェックします。",
   "Quote age when the alert fired: {age}": "アラート発生時の気配値の経過時間: {age}",
+  "Profit and growth": "利益と成長",
+  "Revenue growth, quarter": "売上成長率（四半期）",
+  "Profit growth": "利益成長率",
+  "Profit growth, quarter": "利益成長率（四半期）",
+  "By year": "年度別",
+  "{n} in the sector": "セクター内 {n} 社",
+  "In these indices": "構成されている指数",
+  "Open the full stock page": "銘柄ページをすべて開く",
+  "Open the full index page": "指数ページをすべて開く",
 };

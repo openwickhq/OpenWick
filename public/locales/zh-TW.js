@@ -1952,4 +1952,13 @@ export default {
   "Skip stale quotes": "略過過時行情",
   "Delayed feeds and feeds without a quote time are still checked unless marked stale.": "延遲行情和沒有報價時間的行情仍會檢查，除非被標記為過時。",
   "Quote age when the alert fired: {age}": "警示觸發時的行情經過時間：{age}",
+  "Profit and growth": "利潤與成長",
+  "Revenue growth, quarter": "營收成長，季度",
+  "Profit growth": "利潤成長",
+  "Profit growth, quarter": "利潤成長，季度",
+  "By year": "按年",
+  "{n} in the sector": "產業內 {n} 家",
+  "In these indices": "所屬指數",
+  "Open the full stock page": "開啟完整股票頁面",
+  "Open the full index page": "開啟完整指數頁面",
 };

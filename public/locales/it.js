@@ -1952,4 +1952,13 @@ export default {
   "Skip stale quotes": "Ignora le quotazioni obsolete",
   "Delayed feeds and feeds without a quote time are still checked unless marked stale.": "I dati in ritardo o senza orario di quotazione vengono comunque verificati, a meno che non siano contrassegnati come obsoleti.",
   "Quote age when the alert fired: {age}": "Età della quotazione al momento dell’avviso: {age}",
+  "Profit and growth": "Utili e crescita",
+  "Revenue growth, quarter": "Crescita dei ricavi, trimestre",
+  "Profit growth": "Crescita degli utili",
+  "Profit growth, quarter": "Crescita degli utili, trimestre",
+  "By year": "Per anno",
+  "{n} in the sector": "{n} nel settore",
+  "In these indices": "In questi indici",
+  "Open the full stock page": "Apri la pagina completa del titolo",
+  "Open the full index page": "Apri la pagina completa dell'indice",
 };

@@ -11,6 +11,7 @@ release on GitHub.
 - **Paper trade a position plan.** The wallet button on a selected long or short drawing opens paper trading with the order ticket filled in from it: a limit, stop or market order at the entry, the stop and target, and the amount for the sized quantity. Check it and press Buy or Sell; nothing is sent until you do.
 - **Recently viewed on the home page.** The last 8 stocks, indices and coins you opened, on their own page or on the chart, with today's prices. Clear empties it.
 - **Pick an index for the home page's gainers and losers.** Show the day's top movers of any broad-market index, such as NIFTY 50, NIFTY MIDCAP 100, the Nasdaq-100 or the FTSE 100, instead of only the main list. The choice is remembered, See all opens the Movers page on the same index, and the lists update every minute.
+- **Everything about the symbol in the chart's details card.** The card under the watchlist now shows the 52-week range, performance from one week to one year, RSI and moving-average distance, valuation, profit and growth, four years of revenue and profit, the balance sheet, the five biggest peers (click one to open it), the indices the stock is in, three headlines and a link to its full page. Indices show their range, performance and technicals.
 
 ### Changed
 
