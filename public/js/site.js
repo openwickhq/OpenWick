@@ -10,7 +10,7 @@ import "./selects.js";
 import { country, setCountry, PICKS, placeName } from "./country.js";
 import { firstRun } from "./first-run.js";
 import { exchangeStatus } from "./market-status.js";
-import { adoptOld, onThemeChange as onTheme, toggleTheme, currentPreset, PRESET_BY_ID } from "./theme.js";
+import { adoptOld, onThemeChange as onTheme, toggleTheme } from "./theme.js";
 import { EXCHANGES, sessionNow, shortName, bigMoney } from "../lib/markets.js";
 import { trackVisit } from "./last-visit.js";
 
@@ -45,11 +45,11 @@ const LINKS = [
   ["markets", "/movers", loc("Markets")],
   ["screener", "/screener", loc("Screener")],
   ["news", "/news", loc("News")],
-  ["portfolio", "/portfolio", loc("Portfolio")],
   ["journal", "/journal", loc("Journal")],
   ["calculators", "/calculators", loc("Calculators")],
 ];
-const MORE_ICON = '<svg viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.3" /><circle cx="12" cy="12" r="1.3" /><circle cx="18.5" cy="12" r="1.3" /></svg>';
+const MENU_ICON = '<svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" /></svg>';
+const MOON_ICON = '<svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" /></svg>';
 const GLOBE_ICON = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" /><path d="M3.5 12h17M12 3.5c2.4 2.5 3.6 5.3 3.6 8.5s-1.2 6-3.6 8.5c-2.4-2.5-3.6-5.3-3.6-8.5s1.2-6 3.6-8.5z" /></svg>';
 // Pages redraw their charts and colours when the theme changes (theme.js), with the base: "dark" or "light".
 export const onThemeChange = (fn) => onTheme((base) => fn(base));
@@ -282,91 +282,70 @@ function openLangMenu(btn) {
   wireMenu(m, btn);
 }
 
-// The page menu, for when the top bar has no room for the page links (narrow windows).
-function openPagesMenu(btn, active) {
-  document.querySelector(".country-menu")?.remove();
-  const m = document.createElement("div");
-  m.className = "dd-menu country-menu pages-menu";
-  m.setAttribute("role", "menu");
-  const pages = [...LINKS, ["chart", "/chart", loc("Charts")]];
-  // The "more" button folds into this menu with the page links, so its items come after them.
-  m.innerHTML = pages.map(([k, href, label]) => `<button role="menuitem" data-href="${href}" class="${k === active ? "on" : ""}"><span class="cm-name">${label}</span></button>`).join("") +
-    `<div class="cm-sep"></div><button role="menuitem" data-more><span class="cm-name">${loc("More")}</span><span class="cm-ex">›</span></button>`;
-  document.body.append(m);
-  const r = btn.getBoundingClientRect();
-  m.style.top = `${r.bottom + 8}px`;
-  m.style.left = `${Math.max(8, Math.min(r.right - m.offsetWidth, innerWidth - m.offsetWidth - 8))}px`;
-  m.onclick = (e) => {
-    const href = e.target.closest("[data-href]")?.dataset.href;
-    if (href) location.href = href;
-    else if (e.target.closest("[data-more]")) {
-      e.stopPropagation();
-      openMoreMenu(btn, active);
-    }
-  };
-  wireMenu(m, btn);
-}
-
-// The "more" menu: the language, light or dark, and your notes, which people set or open now and then.
-// One panel: the language row opens the list of languages in place (with a way back), and the light
-// and dark switch changes the look straight away, leaving the menu open.
+// The site menu (☰, next to the brand): Portfolio, Notes, the language and Settings, and on a narrow
+// window the page links too. The language row opens the list of languages in the same panel, with a
+// way back; Settings opens the chart's Settings window.
 const MM = {
-  lang: '<path d="M4 5.5h9M8.5 3.5v2M11 5.5c-.6 3.4-2.8 6.4-6.5 8.5M6.5 9c1.2 2.2 3 3.8 5.2 4.8M12.5 20.5l4-9 4 9M14 17.5h5" />',
-  look: '<circle cx="12" cy="12" r="8" /><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" stroke="none" />',
+  markets: '<path d="M4.5 19.5h15M7.5 16v-5M12 16V6.5M16.5 16v-8" />',
+  screener: '<path d="M4.5 5.5h15l-5.8 7v6l-3.4-1.8v-4.2z" />',
+  news: '<rect x="4" y="5" width="16" height="14" rx="2" /><path d="M8 9h8M8 12.5h8M8 16h4.5" />',
+  journal: '<path d="M6.5 18V6A1.5 1.5 0 0 1 8 4.5h10V17H8A1.5 1.5 0 0 0 6.5 18.5 1.5 1.5 0 0 0 8 20h10" /><path d="M10 8.5h5" />',
+  calculators: '<rect x="5.5" y="3.5" width="13" height="17" rx="2" /><path d="M8.5 7.5h7M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01" />',
+  chart: '<path d="M8.5 4v3M8.5 15v4.5M15.5 7v3M15.5 17v3" /><rect x="6.5" y="7" width="4" height="8" rx="1" /><rect x="13.5" y="10" width="4" height="7" rx="1" />',
+  portfolio: '<path d="M12 4a8 8 0 1 0 8 8h-8z" /><path d="M15 3.6A8 8 0 0 1 20.4 9H15z" />',
   notes: '<path d="M14 4H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9zM14 4v5h5M8.5 13h7M8.5 16.5h4.5" />',
-  sun: '<circle cx="12" cy="12" r="3.6" /><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4" />',
-  moon: '<path d="M19.5 14.5A7.5 7.5 0 1 1 9.5 4.5a6 6 0 0 0 10 10z" />',
+  lang: '<path d="M4 5.5h9M8.5 3.5v2M11 5.5c-.6 3.4-2.8 6.4-6.5 8.5M6.5 9c1.2 2.2 3 3.8 5.2 4.8M12.5 20.5l4-9 4 9M14 17.5h5" />',
+  settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
   next: '<path d="M9.5 6.5 15 12l-5.5 5.5" />',
   back: '<path d="M14.5 6.5 9 12l5.5 5.5" />',
   check: '<path d="M5.5 12.5 10 17l8.5-9.5" />',
 };
 const mmIcon = (k, cls = "mm-ic") => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${MM[k]}</svg>`;
 const langName = () => (savedLang() === "auto" ? loc("Same as the system") : LANGS.find(([c]) => c === lang)?.[1] || lang);
-const lookBase = () => PRESET_BY_ID[currentPreset()]?.base || "dark";
-function moreMain(active) {
-  const base = lookBase();
-  return `<button role="menuitem" class="mm-row" data-lang>${mmIcon("lang")}<span class="mm-name">${loc("Language")}</span><span class="mm-val">${esc(langName())}</span>${mmIcon("next", "mm-go")}</button>` +
-    `<div class="mm-row mm-look">${mmIcon("look")}<span class="mm-name">${loc("Appearance")}</span><span class="mm-seg" role="radiogroup" aria-label="${esc(loc("Appearance"))}">` +
-    [["light", "sun", loc("Light")], ["dark", "moon", loc("Dark")]].map(([k, ic, label]) => `<button type="button" role="radio" data-look="${k}" aria-checked="${k === base}" class="${k === base ? "on" : ""}" title="${esc(label)}" aria-label="${esc(label)}">${mmIcon(ic, "mm-si")}</button>`).join("") +
-    `</span></div><div class="mm-sep"></div>` +
-    `<button role="menuitem" class="mm-row${active === "notes" ? " here" : ""}" data-href="/notes">${mmIcon("notes")}<span class="mm-name">${loc("Notes")}</span>${mmIcon("next", "mm-go")}</button>`;
+function menuMain(active, header) {
+  const link = ([k, href, label]) => `<button role="menuitem" class="mm-row${k === active ? " here" : ""}" data-href="${href}">${mmIcon(k)}<span class="mm-name">${esc(label)}</span></button>`;
+  // The page links and Charts join the menu when the top bar has folded them away.
+  const hidden = (sel) => { const el = header.querySelector(sel); return !el || !el.offsetParent; };
+  const pages = hidden(".h-links") ? [...LINKS, ...(hidden(".h-btn") ? [["chart", "/chart", loc("Charts")]] : [])] : [];
+  return (pages.length ? pages.map(link).join("") + '<div class="mm-sep"></div>' : "") +
+    [["portfolio", "/portfolio", loc("Portfolio")], ["notes", "/notes", loc("Notes")]].map(link).join("") +
+    '<div class="mm-sep"></div>' +
+    `<button role="menuitem" class="mm-row" data-lang>${mmIcon("lang")}<span class="mm-name">${loc("Language")}</span><span class="mm-val">${esc(langName())}</span>${mmIcon("next", "mm-go")}</button>` +
+    `<button role="menuitem" class="mm-row" data-href="/chart#settings/appearance">${mmIcon("settings")}<span class="mm-name">${loc("Settings")}</span></button>`;
 }
-function moreLangs() {
+function menuLangs() {
   const cur = savedLang();
   return `<button class="mm-back" data-main aria-label="${esc(loc("Back"))}">${mmIcon("back", "mm-go")}<span>${loc("Language")}</span></button><div class="mm-list">` +
     [["auto", loc("Same as the system")], ...LANGS].map(([code, name]) => `<button role="menuitemradio" class="mm-row mm-opt${code === cur ? " on" : ""}" aria-checked="${code === cur}" data-l="${code}"${code === "auto" ? "" : ` lang="${code}"`}><span class="mm-name">${esc(name)}</span>${code === cur ? mmIcon("check", "mm-ok") : ""}</button>`).join("") + "</div>";
 }
-function openMoreMenu(btn, active, view = "main") {
+function openSiteMenu(btn, active) {
+  const open = document.querySelector(".site-menu");
   document.querySelector(".country-menu")?.remove();
+  if (open) return; // the ☰ button again closes it
+  const header = btn.closest("header");
   const m = document.createElement("div");
-  m.className = "dd-menu country-menu more-menu";
+  m.className = "dd-menu country-menu site-menu";
   m.setAttribute("role", "menu");
-  const place = () => {
+  const show = (v) => {
+    m.innerHTML = v === "lang" ? menuLangs() : menuMain(active, header);
     const r = btn.getBoundingClientRect();
     m.style.top = `${r.bottom + 8}px`;
-    m.style.left = `${Math.max(8, Math.min(r.right - m.offsetWidth, innerWidth - m.offsetWidth - 8))}px`;
-  };
-  const show = (v) => {
-    m.innerHTML = v === "lang" ? moreLangs() : moreMain(active);
-    m.classList.toggle("mm-langs", v === "lang");
-    place();
-    (m.querySelector(v === "lang" ? ".mm-opt.on" : "[data-lang]") || m.querySelector("button"))?.focus();
+    m.style.left = `${Math.max(8, Math.min(r.left, innerWidth - m.offsetWidth - 8))}px`;
+    (m.querySelector(v === "lang" ? ".mm-opt.on" : ".mm-row.here") || m.querySelector("button"))?.focus();
   };
   document.body.append(m);
-  show(view);
+  btn.setAttribute("aria-expanded", "true");
+  new MutationObserver(() => m.isConnected || btn.setAttribute("aria-expanded", "false")).observe(document.body, { childList: true });
+  show("main");
   m.onclick = (e) => {
     const t = e.target;
     const href = t.closest("[data-href]")?.dataset.href;
-    const look = t.closest("[data-look]")?.dataset.look;
     const l = t.closest("[data-l]")?.dataset.l;
     if (href) location.href = href;
     // Redrawing takes the clicked button out of the page, so the click mustn't reach the outside-click close.
     else if (t.closest("[data-lang]")) e.stopPropagation(), show("lang");
     else if (t.closest("[data-main]")) e.stopPropagation(), show("main");
-    else if (look) {
-      if (look !== lookBase()) toggleTheme();
-      m.querySelectorAll("[data-look]").forEach((b) => { b.classList.toggle("on", b.dataset.look === look); b.setAttribute("aria-checked", b.dataset.look === look); });
-    } else if (l) {
+    else if (l) {
       m.remove();
       if (l === savedLang()) return;
       setLang(l);
@@ -410,28 +389,25 @@ export async function mountSite(active) {
   const header = $("header.h-nav");
   const mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
   header.innerHTML = `<a class="h-brand" href="/">${LOGO}<span>OpenWick</span></a>
+    <button class="h-icon h-menu${["portfolio", "notes"].includes(active) ? " active" : ""}" id="menuBtn" title="${loc("Menu")}" aria-label="${loc("Menu")}" aria-haspopup="menu" aria-expanded="false">${MENU_ICON}</button>
     <nav class="h-links">${LINKS.map(([k, href, label]) => `<a href="${href}" class="${k === active ? "active" : ""}"${k === active ? ' aria-current="page"' : ""}>${label}</a>`).join("")}</nav>
     <span class="spacer"></span>
     <div class="h-search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></svg><input id="navQ" placeholder="${loc("Search")}" aria-label="${loc("Search")}" autocomplete="off" /><kbd class="h-kbd" aria-hidden="true">${mac ? "⌘K" : "Ctrl K"}</kbd><div class="h-results" id="navResults"></div></div>
     <div class="h-tools">
     <button class="h-country" id="countryBtn" title="${loc("Pick the market the pages show")}" aria-haspopup="menu">${GLOBE_ICON}<span>${esc(placeName(country()))}</span><svg class="chev" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5" /></svg></button>
-    <button class="h-icon h-more ${active === "notes" ? "active" : ""}" id="moreBtn" title="${loc("More")}" aria-label="${loc("More")}" aria-haspopup="menu">${MORE_ICON}</button>
+    <button class="h-icon" id="themeBtn" title="${loc("Light / dark")}" aria-label="${loc("Light / dark")}">${MOON_ICON}</button>
     </div>
-    <a class="h-btn" href="/chart">${loc("Charts")}</a>
-    <button class="h-icon h-menu" id="menuBtn" title="${loc("Menu")}" aria-label="${loc("Menu")}" aria-haspopup="menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" /></svg></button>`;
+    <a class="h-btn" href="/chart">${loc("Charts")}</a>`;
   wireSearch($("#navQ"), $("#navResults"));
   $("#countryBtn").onclick = (e) => {
     e.stopPropagation();
     openCountryMenu($("#countryBtn"));
   };
-  $("#moreBtn").onclick = (e) => {
-    e.stopPropagation();
-    openMoreMenu($("#moreBtn"), active);
-  };
   $("#menuBtn").onclick = (e) => {
     e.stopPropagation();
-    openPagesMenu($("#menuBtn"), active);
+    openSiteMenu($("#menuBtn"), active);
   };
+  $("#themeBtn").onclick = () => toggleTheme();
   fitHeader(header);
   // Star buttons anywhere on the page (captured first, so a star inside a link or row only opens the menu).
   document.addEventListener("click", (e) => {

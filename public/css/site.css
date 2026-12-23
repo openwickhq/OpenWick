@@ -14,9 +14,8 @@ html.page body { background: var(--bg); }
 /* Hover darkens the link; the current page is dark and underlined. No fills. */
 .h-links a:hover { color: var(--text); }
 .h-links a.active { color: var(--text); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 9px; }
-/* Market, language, notes and theme sit together as one quiet group before the main button. */
+/* The market picker and the light or dark switch sit together before the main button. */
 .h-tools { display: flex; align-items: center; gap: 2px; }
-.h-nav .h-menu { display: none; }
 .h-tools .h-country { padding: 0 9px 0 8px; gap: 6px; }
 .h-tools .h-icon { width: 36px; height: 36px; }
 .h-kbd { flex: none; padding: 2px 6px; border-radius: 6px; border: 1px solid var(--border); background: transparent; color: var(--muted); font: 500 11px/1.4 inherit; font-family: inherit; letter-spacing: .02em; }
@@ -550,10 +549,15 @@ button.h-btn { border: 0; cursor: pointer; font: inherit; font-weight: 600; }
 .h-country svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .h-country svg.chev { width: 14px; height: 14px; opacity: .6; margin-left: -2px; }
 .dd-menu.country-menu { display: block; position: fixed; z-index: 1000; width: 310px; }
+/* The top bar's menus take the page's own colour and the cards' border, not a grey surface (menus.css). */
+.dd-menu.country-menu { background: var(--bg) !important; border-color: var(--card-border) !important; border-radius: 12px !important; }
+.dd-menu.site-menu { padding: 6px !important; }
 .country-menu .cm-title { padding: 8px 10px 4px; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .country-menu button { display: grid; grid-template-columns: 1fr auto 8px; align-items: center; gap: 10px; width: 100%; min-height: 36px; padding: 0 10px; border: 0; border-radius: var(--menu-item-r, 6px); background: transparent; color: var(--text); font: inherit; font-size: 13.5px; text-align: left; cursor: pointer; }
-.country-menu button:hover, .country-menu button:focus-visible { background: var(--hover); outline: none; }
-.country-menu button.on { background: var(--accent-soft); font-weight: 500; }
+/* No fills: the current choice is bold, the keyboard focus a ring. */
+.country-menu button:hover { background: transparent; }
+.country-menu button:focus-visible { background: transparent; outline: 2px solid var(--accent); outline-offset: -2px; }
+.country-menu button.on { background: transparent !important; font-weight: 700; }
 .country-menu .cm-name { white-space: nowrap; }
 .country-menu .cm-ex { font-size: 12px; color: var(--muted); white-space: nowrap; }
 .country-menu .cm-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--down); }
@@ -585,36 +589,29 @@ button.h-btn { border: 0; cursor: pointer; font: inherit; font-weight: 600; }
 .h-nav.f3 .h-links { gap: 0; }
 .h-nav.f3 .h-links a { padding: 8px 6px; font-size: 14px; }
 .h-nav.f4 .h-links { display: none; }
-.h-nav.f4 .h-menu { display: grid; }
-.h-nav.f4 .h-more { display: none; }
-/* the ⋯ menu (site.js openMoreMenu): icon rows, the current language, a light and dark switch */
-.dd-menu.country-menu.more-menu { width: 272px; padding: 6px; }
-.more-menu .mm-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 42px; padding: 0 10px; border: 0; border-radius: var(--menu-item-radius, 8px); background: transparent; color: var(--text); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
-.more-menu .mm-row:focus-visible, .more-menu .mm-back:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.more-menu .mm-look { cursor: default; }
-.more-menu .mm-ic { flex: none; width: 18px; height: 18px; fill: none; stroke: var(--muted); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.more-menu .mm-look .mm-ic { color: var(--muted); }
-.more-menu .mm-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.more-menu .mm-val { color: var(--muted); font-size: 13px; white-space: nowrap; }
-.more-menu .mm-go { flex: none; width: 16px; height: 16px; fill: none; stroke: var(--muted); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; margin-right: -4px; }
-.more-menu .mm-seg { display: flex; gap: 2px; padding: 2px; border: 1px solid var(--card-border); border-radius: 9px; }
-.more-menu .mm-seg button { display: grid; place-items: center; width: 32px; height: 26px; padding: 0; border: 0; border-radius: 7px; background: transparent; color: var(--muted); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
-.more-menu .mm-seg button.on { background: var(--accent); color: var(--accent-fg); }
-.more-menu .mm-seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.more-menu .mm-si { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.more-menu .mm-sep { height: 1px; margin: 6px 4px; background: var(--card-border); opacity: 0.6; }
-.more-menu .mm-row.here .mm-name { font-weight: 600; }
-.more-menu .mm-back { display: flex; align-items: center; gap: 8px; width: 100%; height: 38px; padding: 0 8px; margin-bottom: 4px; border: 0; border-bottom: 1px solid color-mix(in srgb, var(--card-border) 60%, transparent); border-radius: 0; background: transparent; color: var(--text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
-.more-menu .mm-back .mm-go { margin: 0; }
-.more-menu .mm-list { max-height: min(420px, 60vh); overflow-y: auto; }
-.more-menu .mm-opt { min-height: 36px; }
-.more-menu .mm-opt.on { font-weight: 600; background: transparent; }
-.more-menu .mm-opt.on:hover { background: var(--hover); }
-.more-menu .mm-ok { flex: none; width: 16px; height: 16px; fill: none; stroke: var(--text); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* the site menu (site.js openSiteMenu): ☰ beside the brand, a row each with a dark line icon, no fills */
+.h-nav .h-menu svg { stroke-width: 2; }
+.h-brand + .h-menu { margin-left: -8px; }
+.dd-menu.country-menu.site-menu { width: 264px; padding: 6px; }
+.site-menu .mm-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 40px; padding: 0 10px; border: 0; border-radius: var(--menu-item-radius, 8px); background: transparent; color: var(--text); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.site-menu .mm-row:hover, .site-menu .mm-back:hover, .site-menu .mm-opt.on { background: transparent; }
+.site-menu .mm-row:focus-visible, .site-menu .mm-back:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; background: transparent; }
+.site-menu .mm-ic { flex: none; width: 18px; height: 18px; fill: none; stroke: var(--text); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.site-menu .mm-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.site-menu .mm-val { color: var(--muted); font-size: 13px; white-space: nowrap; }
+.site-menu .mm-go { flex: none; width: 16px; height: 16px; fill: none; stroke: var(--text); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; margin-right: -4px; }
+.site-menu .mm-sep { height: 1px; margin: 6px 4px; background: var(--card-border); opacity: 0.6; }
+.site-menu .mm-row.here .mm-name { font-weight: 700; }
+.site-menu .mm-row.here::after { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.site-menu .mm-back { display: flex; align-items: center; gap: 8px; width: 100%; height: 38px; padding: 0 8px; margin-bottom: 4px; border: 0; border-bottom: 1px solid color-mix(in srgb, var(--card-border) 60%, transparent); border-radius: 0; background: transparent; color: var(--text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.site-menu .mm-back .mm-go { margin: 0; }
+.site-menu .mm-list { max-height: min(420px, 60vh); overflow-y: auto; }
+.site-menu .mm-opt { min-height: 36px; }
+.site-menu .mm-opt.on { font-weight: 700; }
+.site-menu .mm-ok { flex: none; width: 16px; height: 16px; fill: none; stroke: var(--text); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .h-nav.f6 .h-btn { display: none; }
 .dd-menu.pages-menu { width: 210px; }
 .pages-menu .cm-sep { height: 1px; margin: 4px 6px; background: var(--border); }
-@media (max-width: 900px) { .h-nav .h-menu { display: grid; } .h-nav .h-more { display: none; } }
 
 /* Version badge above the home page headline: green when this is the newest release, grey when not. */
 .hero-ver { display: inline-flex; align-self: center; width: fit-content; align-items: center; gap: 7px; margin: 0 0 18px; padding: 5px 12px 5px 10px; border-radius: 999px; font-size: 12.5px; line-height: 1.2; text-decoration: none; color: var(--muted); background: color-mix(in srgb, var(--panel) 78%, transparent); border: 1px solid var(--border); backdrop-filter: blur(6px); }
