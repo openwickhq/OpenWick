@@ -61,7 +61,7 @@ export function initPanels(app) {
     bottom = $("#bottomBody"),
     bottomEl = $("#bottom");
   const objects = objectsPanel(side, app);
-  // The side panel opens on the watchlist (the second tab, after the chart symbol's overview).
+  // The side panel opens on the watchlist, its first tab; the chart symbol's overview is second.
   let sideTab = "watchlist",
     bottomTab = "tester";
   const P = {};
