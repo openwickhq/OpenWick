@@ -9,7 +9,7 @@ import { countryCode } from "./country.js";
 import * as calc from "../lib/calc.js";
 
 // ---------- what you typed, kept ----------
-const SAVE = "ow.calculators.v2";
+const SAVE = "ow.calculators.v3";
 let saved = {};
 try {
   saved = JSON.parse(localStorage.getItem(SAVE) || "{}") || {};
@@ -82,11 +82,11 @@ const CALCS = [
       ["account", "num", loc("Account size"), "100000", { money: true }],
       ["riskMode", "seg", loc("Risk per trade"), "pct", { options: [["pct", loc("% of account")], ["amt", loc("Amount")]] }],
       ["riskPct", "num", loc("Risk (%)"), "1", { unit: "%", show: (v) => v.riskMode === "pct" }],
-      ["riskAmt", "num", loc("Risk amount"), "", { money: true, show: (v) => v.riskMode === "amt" }],
+      ["riskAmt", "num", loc("Risk amount"), "1000", { money: true, show: (v) => v.riskMode === "amt" }],
       ["h", "head", loc("Trade")],
-      ["entry", "num", loc("Entry price"), ""],
+      ["entry", "num", loc("Entry price"), "250"],
       ["stopMode", "seg", loc("Stop-loss"), "price", { options: [["price", loc("Price")], ["pct", loc("% away")]] }],
-      ["stop", "num", loc("Stop-loss price"), "", { show: (v) => v.stopMode === "price" }],
+      ["stop", "num", loc("Stop-loss price"), "240", { show: (v) => v.stopMode === "price" }],
       ["stopPct", "num", loc("Stop distance (%)"), "2", { unit: "%", show: (v) => v.stopMode === "pct" }],
       ["side", "seg", loc("Side"), "long", { options: SIDES(), show: (v) => v.stopMode === "pct" }],
       ["h", "head", loc("Options")],
@@ -129,13 +129,13 @@ const CALCS = [
     fields: () => [
       ["h", "head", loc("Trade")],
       ["side", "seg", loc("Side"), "long", { options: SIDES() }],
-      ["entry", "num", loc("Entry price"), ""],
-      ["stop", "num", loc("Stop-loss price"), ""],
-      ["targets", "rows", loc("Targets"), [{ price: "", share: "" }], { max: 4, add: loc("Add a target"), cols: [["price", loc("Target price")], ["share", loc("Close (%)"), { unit: "%", placeholder: loc("equal") }]] }],
+      ["entry", "num", loc("Entry price"), "100"],
+      ["stop", "num", loc("Stop-loss price"), "95"],
+      ["targets", "rows", loc("Targets"), [{ price: "110", share: "50" }, { price: "120", share: "50" }], { max: 4, add: loc("Add a target"), cols: [["price", loc("Target price")], ["share", loc("Close (%)"), { unit: "%", placeholder: loc("equal") }]] }],
       ["h", "head", loc("Optional")],
-      ["qty", "num", loc("Quantity"), "", { hint: loc("For the amounts made and lost.") }],
+      ["qty", "num", loc("Quantity"), "100", { hint: loc("For the amounts made and lost.") }],
       ["costs", "num", loc("Fees for the round trip"), "0", { money: true }],
-      ["winRate", "num", loc("Your win rate"), "", { unit: "%", hint: loc("How often trades like this reach the targets.") }],
+      ["winRate", "num", loc("Your win rate"), "45", { unit: "%", hint: loc("How often trades like this reach the targets.") }],
     ],
     run: (v) => {
       const r = calc.tradePlan({ side: v.side, entry: v.entry, stop: v.stop, targets: v.targets.map((t) => ({ price: t.price, share: t.share })), qty: v.qty, costs: v.costs, winRate: v.winRate });
@@ -166,12 +166,12 @@ const CALCS = [
     title: loc("Average price"), about: loc("Your average cost over several buys and sells, the profit so far, and what it takes to reach a target average."),
     fields: () => [
       ["h", "head", loc("Trades")],
-      ["trades", "rows", loc("Trades"), [{ side: "buy", price: "", qty: "" }, { side: "buy", price: "", qty: "" }], { max: 20, add: loc("Add a trade"), cols: [["side", loc("Buy or sell"), { seg: [["buy", loc("Buy")], ["sell", loc("Sell")]] }], ["price", loc("Price")], ["qty", loc("Quantity")]] }],
+      ["trades", "rows", loc("Trades"), [{ side: "buy", price: "100", qty: "10" }, { side: "buy", price: "80", qty: "10" }], { max: 20, add: loc("Add a trade"), cols: [["side", loc("Buy or sell"), { seg: [["buy", loc("Buy")], ["sell", loc("Sell")]] }], ["price", loc("Price")], ["qty", loc("Quantity")]] }],
       ["fees", "num", loc("Fees per order"), "0", { money: true }],
-      ["now", "num", loc("Current price"), "", { hint: loc("For the profit on what you still hold.") }],
+      ["now", "num", loc("Current price"), "95", { hint: loc("For the profit on what you still hold.") }],
       ["h", "head", loc("Reach a target average")],
-      ["at", "num", loc("Next buy at"), ""],
-      ["target", "num", loc("Target average"), ""],
+      ["at", "num", loc("Next buy at"), "75"],
+      ["target", "num", loc("Target average"), "85"],
     ],
     run: (v) => {
       const l = calc.positionLedger({ trades: v.trades, fees: v.fees, price: v.now });
@@ -204,15 +204,15 @@ const CALCS = [
     fields: () => [
       ["h", "head", loc("Position")],
       ["side", "seg", loc("Side"), "long", { options: SIDES() }],
-      ["entry", "num", loc("Entry price"), ""],
+      ["entry", "num", loc("Entry price"), "60000"],
       ["leverage", "num", loc("Leverage"), "10", { unit: "×" }],
-      ["qty", "num", loc("Quantity"), "", { hint: loc("Contracts or coins, for the margin in money.") }],
+      ["qty", "num", loc("Quantity"), "0.1", { hint: loc("Contracts or coins, for the margin in money.") }],
       ["h", "head", loc("Exchange")],
       ["mm", "num", loc("Maintenance margin"), "0.5", { unit: "%", hint: loc("The exchange's rate for your position's size.") }],
       ["fee", "num", loc("Fee to close"), "0.05", { unit: "%", hint: loc("The taker fee.") }],
       ["extra", "num", loc("Margin added"), "0", { money: true, show: (v) => v.qty > 0 }],
       ["h", "head", loc("Exit")],
-      ["exit", "num", loc("Exit price"), "", { hint: loc("For the profit and the return on margin.") }],
+      ["exit", "num", loc("Exit price"), "63000", { hint: loc("For the profit and the return on margin.") }],
     ],
     run: (v) => {
       const r = calc.futuresPosition({ side: v.side, entry: v.entry, leverage: v.leverage, maintenancePct: v.mm, feePct: v.fee, qty: v.qty, extraMargin: v.extra, exit: v.exit });
@@ -241,8 +241,8 @@ const CALCS = [
       ["h", "head", loc("Trade")],
       ["market", "select", loc("Market"), countryCode() === "IN" ? "IN-delivery" : CUR_OF[countryCode()] ? countryCode() : "US", { options: CHARGE_MARKETS() }],
       ["qty", "num", loc("Quantity"), "100"],
-      ["buy", "num", loc("Buy price"), ""],
-      ["sell", "num", loc("Sell price"), ""],
+      ["buy", "num", loc("Buy price"), "1000"],
+      ["sell", "num", loc("Sell price"), "1050"],
       ["h", "head", loc("Your broker")],
       ["commMode", "seg", loc("Commission"), "flat", { options: [["flat", loc("Per order")], ["pct", loc("% of value")], ["cap", loc("% up to a maximum")]] }],
       ["commission", "num", loc("Commission per order"), "0", { money: true, show: (v) => v.commMode === "flat" }],
@@ -324,7 +324,7 @@ const CALCS = [
       ["mode", "seg", loc("Work out"), "value", { options: [["value", loc("What it grows to")], ["goal", loc("For a goal")]] }],
       ["amount", "num", loc("Amount invested"), "100000", { money: true, show: (v) => v.mode === "value" }],
       ["target", "num", loc("Goal"), "1000000", { money: true, show: (v) => v.mode === "goal" }],
-      ["have", "num", loc("Amount you have"), "", { money: true, show: (v) => v.mode === "goal", hint: loc("For the return it would need.") }],
+      ["have", "num", loc("Amount you have"), "300000", { money: true, show: (v) => v.mode === "goal", hint: loc("For the return it would need.") }],
       ["rate", "num", loc("Yearly return"), "10", { unit: "%" }],
       ["years", "num", loc("Years"), "10"],
       ["h", "head", loc("Options")],
@@ -366,12 +366,12 @@ const CALCS = [
     id: "cagr", group: "investing",
     title: loc("CAGR"), about: loc("The steady yearly growth rate between two values, from a number of years or two dates."),
     fields: () => [
-      ["start", "num", loc("Start value"), ""],
-      ["end", "num", loc("End value"), ""],
+      ["start", "num", loc("Start value"), "100000"],
+      ["end", "num", loc("End value"), "250000"],
       ["period", "seg", loc("Period"), "years", { options: [["years", loc("Years")], ["dates", loc("Dates")]] }],
-      ["years", "num", loc("Years"), "", { show: (v) => v.period === "years" }],
-      ["from", "date", loc("From"), "", { show: (v) => v.period === "dates" }],
-      ["to", "date", loc("To"), "", { show: (v) => v.period === "dates" }],
+      ["years", "num", loc("Years"), "8", { show: (v) => v.period === "years" }],
+      ["from", "date", loc("From"), "2018-01-01", { show: (v) => v.period === "dates" }],
+      ["to", "date", loc("To"), "2026-01-01", { show: (v) => v.period === "dates" }],
       ["h", "head", loc("Options")],
       ["income", "num", loc("Cash paid out along the way"), "0", { hint: loc("Dividends or interest received, counted with the end value.") }],
     ],
@@ -401,15 +401,15 @@ const CALCS = [
     title: loc("Return in your currency"), about: loc("An investment priced in another currency: its own return and the exchange rate's, together and in money."),
     fields: () => [
       ["mode", "seg", loc("Enter values as"), "prices", { options: [["prices", loc("Prices and rates")], ["pct", loc("Percent changes")]] }],
-      ["buy", "num", loc("Buy price"), "", { show: (v) => v.mode === "prices", hint: loc("In the investment's currency.") }],
-      ["sell", "num", loc("Sell or current price"), "", { show: (v) => v.mode === "prices" }],
-      ["rateBuy", "num", loc("Exchange rate when bought"), "", { show: (v) => v.mode === "prices", hint: loc("Units of your currency for one unit of the investment's, such as 83.2 rupees a dollar.") }],
-      ["rateSell", "num", loc("Exchange rate now or when sold"), "", { show: (v) => v.mode === "prices" }],
-      ["local", "num", loc("Its return in its currency"), "", { unit: "%", signed: true, show: (v) => v.mode === "pct" }],
-      ["fx", "num", loc("Its currency against yours"), "", { unit: "%", signed: true, show: (v) => v.mode === "pct", hint: loc("How much the investment's currency rose (or fell) against yours.") }],
+      ["buy", "num", loc("Buy price"), "150", { show: (v) => v.mode === "prices", hint: loc("In the investment's currency.") }],
+      ["sell", "num", loc("Sell or current price"), "200", { show: (v) => v.mode === "prices" }],
+      ["rateBuy", "num", loc("Exchange rate when bought"), "75", { show: (v) => v.mode === "prices", hint: loc("Units of your currency for one unit of the investment's, such as 83.2 rupees a dollar.") }],
+      ["rateSell", "num", loc("Exchange rate now or when sold"), "85", { show: (v) => v.mode === "prices" }],
+      ["local", "num", loc("Its return in its currency"), "20", { unit: "%", signed: true, show: (v) => v.mode === "pct" }],
+      ["fx", "num", loc("Its currency against yours"), "10", { unit: "%", signed: true, show: (v) => v.mode === "pct", hint: loc("How much the investment's currency rose (or fell) against yours.") }],
       ["h", "head", loc("Optional")],
-      ["amount", "num", loc("Amount invested"), "", { money: true, hint: loc("In your currency.") }],
-      ["years", "num", loc("Years held"), "", { hint: loc("For the yearly rates.") }],
+      ["amount", "num", loc("Amount invested"), "100000", { money: true, hint: loc("In your currency.") }],
+      ["years", "num", loc("Years held"), "5", { hint: loc("For the yearly rates.") }],
     ],
     run: (v) => {
       const r = calc.currencyReturn({ ...(v.mode === "prices" ? { buy: v.buy, sell: v.sell, rateBuy: v.rateBuy, rateSell: v.rateSell } : { localPct: v.local, fxPct: v.fx }), amount: v.amount, years: v.years });
