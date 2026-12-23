@@ -323,11 +323,3 @@ setInterval(async () => {
 // The country's movers, breadth and sectors once a minute (the server's lists are a minute old at most).
 setInterval(() => !document.hidden && loadIndia(), 60e3);
 
-// The top bar sits on the hero with no background of its own until the page scrolls past it.
-{
-  const nav = document.querySelector(".h-nav");
-  const photo = document.querySelector(".cosmos");
-  const onScroll = () => nav?.classList.toggle("scrolled", window.scrollY > (photo?.offsetHeight || 600) - 140);
-  window.addEventListener("scroll", onScroll, { passive: true });
-  onScroll();
-}

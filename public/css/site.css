@@ -11,12 +11,9 @@ html.page body { background: var(--bg); }
 .h-nav .spacer { flex: 1; }
 .h-links { display: flex; gap: 2px; margin-left: 14px; }
 .h-links a { position: relative; color: color-mix(in srgb, var(--text) 68%, transparent); text-decoration: none; padding: 7px 13px; border-radius: 999px; font-size: 14.5px; font-weight: 500; border: 1px solid transparent; }
-/* Hover: a pebble, almost clear, with a faint edge; it just appears, no sliding. */
-.h-links a:hover, .h-icon:hover { color: var(--text); background: rgba(255, 255, 255, .045); border-color: rgba(255, 255, 255, .09); }
-[data-theme="light"] .h-links a:hover, [data-theme="light"] .h-icon:hover { background: rgba(0, 0, 0, .03); border-color: rgba(0, 0, 0, .07); }
-/* The current page: a soft filled pill. */
-.h-links a.active { color: var(--text); background: rgba(255, 255, 255, .07); border-color: rgba(255, 255, 255, .1); }
-[data-theme="light"] .h-links a.active { background: rgba(0, 0, 0, .05); border-color: rgba(0, 0, 0, .08); }
+/* Hover darkens the link; the current page is dark and underlined. No fills. */
+.h-links a:hover { color: var(--text); }
+.h-links a.active { color: var(--text); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 9px; }
 /* Market, language, notes and theme sit together as one quiet group before the main button. */
 .h-tools { display: flex; align-items: center; gap: 2px; }
 .h-nav .h-menu { display: none; }
@@ -25,8 +22,7 @@ html.page body { background: var(--bg); }
 .h-kbd { flex: none; padding: 2px 6px; border-radius: 6px; border: 1px solid var(--border); background: transparent; color: var(--muted); font: 500 11px/1.4 inherit; font-family: inherit; letter-spacing: .02em; }
 .h-search:focus-within .h-kbd { display: none; }
 .h-icon { width: 38px; height: 38px; display: grid; place-items: center; border: 1px solid transparent; border-radius: 50%; background: transparent; color: var(--text); cursor: pointer; }
-.h-icon.active { background: rgba(255, 255, 255, .06); border-color: rgba(255, 255, 255, .12); }
-[data-theme="light"] .h-icon.active { background: rgba(0, 0, 0, .04); border-color: rgba(0, 0, 0, .09); }
+.h-icon.active { border-color: var(--card-border); }
 .h-icon svg, .h-search svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 /* main button: white on the dark theme, black on the light one */
 .h-btn { background: #f5f5f5; color: #0a0a0a; text-decoration: none; font-weight: 600; padding: 9px 18px; border-radius: 999px; }
@@ -35,7 +31,7 @@ html.page body { background: var(--bg); }
 [data-theme="light"] .h-btn:hover { background: #000000; }
 
 /* search boxes */
-.h-search { position: relative; display: flex; align-items: center; gap: 8px; width: 260px; height: 40px; padding: 0 14px; border-radius: 999px; background: var(--panel-2); color: var(--muted); }
+.h-search { position: relative; display: flex; align-items: center; gap: 8px; width: 260px; height: 40px; padding: 0 14px; border-radius: 999px; background: var(--bg); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 16%, var(--bg)); color: var(--muted); }
 .h-search:focus-within { outline: 2px solid var(--accent); }
 .h-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; font-size: 14px; }
 .h-search.big { width: min(640px, 100%); height: 56px; padding: 0 20px; margin: 30px auto 0; background: var(--panel); border: 1px solid var(--border); box-shadow: var(--shadow); }
@@ -479,7 +475,7 @@ button.h-btn { border: 0; cursor: pointer; font: inherit; font-weight: 600; }
 .home .cosmos { position: absolute; top: 0; left: 0; right: 0; height: 540px; z-index: 0; overflow: hidden; pointer-events: none;
   background: radial-gradient(ellipse 38% 62% at 76% 34%, rgba(150, 100, 52, 0.13), transparent 72%); }
 [data-theme="light"] .home .cosmos { background: radial-gradient(ellipse 40% 64% at 76% 34%, rgba(176, 124, 70, 0.12), transparent 72%); }
-.home .hero-art { position: absolute; z-index: -1; top: -64px; right: -36px; width: 460px; height: 548px; pointer-events: none;
+.home .hero-art { position: absolute; z-index: -1; top: 6px; right: -30px; width: 420px; height: 492px; pointer-events: none;
   background: center top / cover no-repeat;
   background-image: image-set(url("/img/tulips-1x.webp") 1x, url("/img/tulips-2x.webp") 2x);
   -webkit-mask-image: radial-gradient(ellipse 50% 50% at 52% 46%, #000 52%, rgba(0, 0, 0, 0.55) 72%, transparent 100%);
@@ -487,7 +483,7 @@ button.h-btn { border: 0; cursor: pointer; font: inherit; font-weight: 600; }
 [data-theme="dark"] .home .hero-art { filter: brightness(0.9) saturate(0.95); }
 /* Light theme: the dark painting would leave a brown oval on white, so it hangs as a framed print
    instead, a little crooked. */
-[data-theme="light"] .home .hero-art { top: 6px; right: 20px; width: 330px; height: 408px; -webkit-mask-image: none; mask-image: none;
+[data-theme="light"] .home .hero-art { top: 20px; right: 26px; width: 318px; height: 393px; -webkit-mask-image: none; mask-image: none;
   border: 10px solid #fbf8f1; border-radius: 4px; box-sizing: content-box; transform: rotate(2.2deg);
   box-shadow: 0 0 0 1px rgba(60, 40, 20, 0.1), 0 24px 50px -12px rgba(60, 40, 20, 0.35), 0 6px 14px rgba(60, 40, 20, 0.12); }
 /* The label under the painting, like a museum card. */
@@ -500,24 +496,6 @@ button.h-btn { border: 0; cursor: pointer; font: inherit; font-weight: 600; }
   .art-credit { display: none; }
 }
 .home main { position: relative; z-index: 1; }
-
-/* Over the hero the top bar has no background or border of its own; it only gets one once the
-   page scrolls past it (home.js adds .scrolled), fading in. */
-.home .h-nav { background: transparent; border-bottom-color: transparent; backdrop-filter: none; transition: background 0.35s ease, border-color 0.35s ease, backdrop-filter 0.35s ease; }
-.home .h-nav.scrolled { background: color-mix(in srgb, var(--bg) 88%, transparent); border-bottom-color: var(--border); backdrop-filter: blur(10px); }
-.home .h-nav:not(.scrolled) .h-brand, .home .h-nav:not(.scrolled) .h-links a { font-weight: 600; }
-.home .h-nav:not(.scrolled) .h-search { backdrop-filter: blur(8px); }
-/* dark theme over the hero */
-[data-theme="dark"] .home .h-nav:not(.scrolled) .h-brand, [data-theme="dark"] .home .h-nav:not(.scrolled) .h-links a { color: #fff; text-shadow: 0 1px 10px rgba(0, 0, 0, 0.9), 0 0 2px rgba(0, 0, 0, 0.6); }
-[data-theme="dark"] .home .h-nav:not(.scrolled) .h-icon { color: #fff; filter: drop-shadow(0 1px 6px rgba(0, 0, 0, 0.9)); }
-[data-theme="dark"] .home .h-nav:not(.scrolled) .h-search { background: rgba(255, 255, 255, 0.08); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14); }
-[data-theme="dark"] .home .h-nav:not(.scrolled) .h-search, [data-theme="dark"] .home .h-nav:not(.scrolled) .h-search input::placeholder { color: rgba(255, 255, 255, 0.6); }
-/* light theme over the hero */
-[data-theme="light"] .home .h-nav:not(.scrolled) .h-brand, [data-theme="light"] .home .h-nav:not(.scrolled) .h-links a { color: #111; text-shadow: 0 1px 10px rgba(255, 255, 255, 0.9); }
-[data-theme="light"] .home .h-nav:not(.scrolled) .h-icon { color: #111; }
-[data-theme="light"] .home .h-nav:not(.scrolled) .h-search { background: rgba(255, 255, 255, 0.55); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12); }
-[data-theme="light"] .home .h-nav:not(.scrolled) .h-search, [data-theme="light"] .home .h-nav:not(.scrolled) .h-search input::placeholder { color: rgba(0, 0, 0, 0.55); }
-[data-theme="light"] .home .h-nav:not(.scrolled) .h-search input { color: #111; }
 
 /* hero text: a band short enough that the market summary shows without scrolling */
 .home .hero { position: relative; min-height: 476px; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; text-align: left; padding: 24px min(520px, 38%) 64px 0; box-sizing: border-box; }
@@ -567,12 +545,9 @@ button.h-btn { border: 0; cursor: pointer; font: inherit; font-weight: 600; }
 
 /* ---------- country picker (top bar) ---------- */
 .h-country { display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 12px 0 10px; border: 1px solid transparent; border-radius: 999px; background: transparent; color: var(--text); font: inherit; font-size: 14px; cursor: pointer; white-space: nowrap; }
-.h-country:hover { background: rgba(255, 255, 255, .045); border-color: rgba(255, 255, 255, .09); }
-[data-theme="light"] .h-country:hover { background: rgba(0, 0, 0, .03); border-color: rgba(0, 0, 0, .07); }
+.h-country:hover svg.chev { opacity: 1; }
 .h-country svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .h-country svg.chev { width: 14px; height: 14px; opacity: .6; margin-left: -2px; }
-[data-theme="dark"] .home .h-nav:not(.scrolled) .h-country { color: #fff; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.8); }
-[data-theme="light"] .home .h-nav:not(.scrolled) .h-country { color: #111; }
 .dd-menu.country-menu { display: block; position: fixed; z-index: 1000; width: 310px; }
 .country-menu .cm-title { padding: 8px 10px 4px; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .country-menu button { display: grid; grid-template-columns: 1fr auto 8px; align-items: center; gap: 10px; width: 100%; min-height: 36px; padding: 0 10px; border: 0; border-radius: var(--menu-item-r, 6px); background: transparent; color: var(--text); font: inherit; font-size: 13.5px; text-align: left; cursor: pointer; }
@@ -659,3 +634,7 @@ button.h-btn { border: 0; cursor: pointer; font: inherit; font-weight: 600; }
 .cx-ad .b-ad-bar { height: 10px; }
 .cx-top3 a { margin-right: 8px; color: var(--text); font-weight: 600; text-decoration: none; }
 .cx-top3 a:hover { text-decoration: underline; }
+
+/* The same top bar on every page: space for the scrollbar is always kept, so the bar doesn't shift
+   between pages that scroll and pages that don't. */
+html { scrollbar-gutter: stable; }
