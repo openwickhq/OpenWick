@@ -1989,4 +1989,6 @@ export default {
   "Partly with its sector: {sector} stocks moved {spct} (median) while {index} moved {pct}.": "一部は業種と同じ動き：{index} が {pct} の間、{sector} の銘柄は {spct}（中央値）動きました。",
   "Mostly its own move: {index} moved only {pct} and {sector} stocks {spct} (median) at the same time.": "主に独自の値動き：同じ時間に {index} は {pct}、{sector} の銘柄は {spct}（中央値）しか動いていません。",
   "median of the {n} largest companies": "上位 {n} 社の中央値",
+  "In the news then": "当時のニュース",
+  "No headlines saved from that time. OpenWick keeps the headlines it fetches, so later bars will have them.": "その時期のニュースは保存されていません。OpenWick は取得したニュースを保存するので、今後の足には表示されます。",
 };

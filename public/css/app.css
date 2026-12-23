@@ -2242,3 +2242,9 @@ body:has(> .main) :is(.tb, .drawbar button, .side-tabs button, .view-tabs button
 .move-card .mc-x:empty { display: none; }
 .move-card .mc-say { margin: 8px 0 0; padding-top: 9px; border-top: 1px solid var(--border); line-height: 1.45; }
 .move-card .mc-note { margin: 6px 0 0; color: var(--muted); font-size: 11px; }
+.move-card .mc-news { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
+.move-card .mc-news-h { font-weight: 600; margin-bottom: 2px; }
+.move-card .mc-news .mc-hl { display: block; padding: 5px 0; color: var(--text); text-decoration: none; line-height: 1.35; }
+.move-card .mc-news a:hover { text-decoration: underline; }
+.move-card .mc-news .mc-hl span { display: block; color: var(--muted); font-size: 11px; margin-top: 1px; }
+.move-card .mc-none { margin: 2px 0 0; color: var(--muted); font-size: 11.5px; line-height: 1.4; }

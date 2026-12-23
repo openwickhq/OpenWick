@@ -1989,4 +1989,6 @@ export default {
   "Partly with its sector: {sector} stocks moved {spct} (median) while {index} moved {pct}.": "일부는 업종과 함께: {index}이(가) {pct} 움직이는 동안 {sector} 종목은 {spct}(중앙값) 움직였습니다.",
   "Mostly its own move: {index} moved only {pct} and {sector} stocks {spct} (median) at the same time.": "주로 자체 움직임: 같은 시간 {index}은(는) {pct}, {sector} 종목은 {spct}(중앙값)만 움직였습니다.",
   "median of the {n} largest companies": "상위 {n}개 기업의 중앙값",
+  "In the news then": "당시 뉴스",
+  "No headlines saved from that time. OpenWick keeps the headlines it fetches, so later bars will have them.": "그 시기의 뉴스가 저장되어 있지 않습니다. OpenWick은 가져온 뉴스를 보관하므로 이후 봉에는 표시됩니다.",
 };

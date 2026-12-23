@@ -1989,4 +1989,6 @@ export default {
   "Partly with its sector: {sector} stocks moved {spct} (median) while {index} moved {pct}.": "部分隨產業波動：{sector} 股票變動 {spct}（中位數），而 {index} 變動 {pct}。",
   "Mostly its own move: {index} moved only {pct} and {sector} stocks {spct} (median) at the same time.": "主要是自身的波動：同一時間 {index} 僅變動 {pct}，{sector} 股票變動 {spct}（中位數）。",
   "median of the {n} largest companies": "最大的 {n} 家公司的中位數",
+  "In the news then": "當時的新聞",
+  "No headlines saved from that time. OpenWick keeps the headlines it fetches, so later bars will have them.": "沒有儲存那段時間的新聞。OpenWick 會保存它取得的新聞，所以之後的K線會有。",
 };

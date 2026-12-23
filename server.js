@@ -43,8 +43,9 @@ import { mergeCalendar, scheduledEvents } from "./lib/world-calendar.js";
 import * as logos from "./lib/logos.js";
 import * as notes from "./lib/notes.js";
 import * as journal from "./lib/journal.js";
+import * as headlines from "./lib/headlines.js";
 import * as markets from "./lib/markets-data.js";
-import { stockId, COUNTRIES } from "./public/lib/markets.js";
+import { stockId, COUNTRIES, countryOf } from "./public/lib/markets.js";
 import { screenerUniverse, pickPeers } from "./public/lib/peers.js";
 
 // Every request to the internet from here on goes through the proxy set in Settings → Network.
@@ -455,7 +456,26 @@ async function handle(req, res) {
       }
       return send(res, 200, q.region === "world" ? await data.economicCalendar() : indiaEvents());
     }
-    if (p === "/api/news") return send(res, 200, await info.news(q.symbol));
+    if (p === "/api/news") {
+      const r = await info.news(q.symbol);
+      headlines.remember(headlines.keyOf(q.symbol, r), r.items || []);
+      return send(res, 200, r);
+    }
+    // Headlines about a symbol and about its market between two times (ms), from the ones kept on
+    // this computer (lib/headlines.js), after fetching the latest when the time is recent.
+    if (p === "/api/headlines") {
+      const sym = String(q.symbol || ""), from = Number(q.from), to = Number(q.to);
+      if (!sym || !Number.isFinite(from) || !Number.isFinite(to)) throw httpError(400, "Give a symbol, from and to");
+      const code = countryOf(sym)?.code || (/^(NSE|BSE):/.test(sym) ? "IN" : null);
+      const mkey = headlines.marketKey(code);
+      const feed = mkey === "market:india" ? "india" : mkey === "market:crypto" ? "crypto" : mkey;
+      if (to > Date.now() - 60 * 86400e3)
+        await Promise.all([sym, feed].filter(Boolean).map((s) => info.news(s).then((r) => headlines.remember(headlines.keyOf(s, r), r.items || [])).catch(() => {})));
+      const own = headlines.between(sym.toUpperCase(), from, to);
+      const seen = new Set(own.map((n) => n.title.toLowerCase().slice(0, 60)));
+      const market = mkey ? headlines.between(mkey, from, to).filter((n) => !seen.has(n.title.toLowerCase().slice(0, 60))) : [];
+      return send(res, 200, { own: own.slice(0, 5), market: market.slice(0, 5) });
+    }
     if (p === "/api/financials") return send(res, 200, await info.financials(q.symbol, q.frequency));
     // Portfolio page: your holdings (imported from a Zerodha CSV/XLSX in the browser) stay in data/portfolio.json.
     if (p === "/api/portfolio") {

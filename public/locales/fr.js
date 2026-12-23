@@ -1989,4 +1989,6 @@ export default {
   "Partly with its sector: {sector} stocks moved {spct} (median) while {index} moved {pct}.": "En partie avec son secteur : les actions {sector} ont bougé de {spct} (médiane) pendant que {index} bougeait de {pct}.",
   "Mostly its own move: {index} moved only {pct} and {sector} stocks {spct} (median) at the same time.": "Surtout un mouvement propre : {index} n'a bougé que de {pct} et les actions {sector} de {spct} (médiane) au même moment.",
   "median of the {n} largest companies": "médiane des {n} plus grandes entreprises",
+  "In the news then": "Dans l'actualité à ce moment",
+  "No headlines saved from that time. OpenWick keeps the headlines it fetches, so later bars will have them.": "Aucun titre enregistré pour cette période. OpenWick conserve les titres qu'il récupère, donc les barres suivantes en auront.",
 };

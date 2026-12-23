@@ -1,8 +1,10 @@
 // "Why did it move?": a card for one bar of the chart (right-click a bar, or click a big-move dot).
 // It shows the bar's move and how unusual it was for the symbol (big-moves.js moveAt), next to what
 // the symbol's home market did over the same bar: its main index in each of the six markets, Bitcoin
-// for crypto. Then one plain sentence: a normal-sized move, with the market, partly with it, mostly
-// its own, or against it. It says what happened at the same time, never what caused it.
+// for crypto, and the median of its largest same-industry peers. Then one plain sentence: a
+// normal-sized move, with the market or sector, partly with either, mostly its own, or against the
+// market. Below, headlines about it and its market from around then (lib/headlines.js keeps them).
+// It says what happened at the same time, never what caused it.
 import { api, esc, ticker } from "./api.js";
 import { lang, loc } from "./i18n.js";
 import { moveAt, LOOKBACK } from "./big-moves.js";
@@ -25,6 +27,17 @@ function barsOf(symbol, tf, limit) {
 const pct = (v) => `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(2)}%`;
 const cls = (v) => (v >= 0 ? "up" : "down");
 const times = (m) => (m.x != null ? loc("{x}× its usual move", { x: m.x.toFixed(1) }) : "");
+
+// The headlines part: up to four, about the symbol first, then its market; nothing while loading.
+const shortDate = (ms) => new Date(ms).toLocaleString(lang, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+function newsHtml(news, old) {
+  if (!news) return "";
+  const head = `<div class="mc-news-h">${esc(loc("In the news then"))}</div>`;
+  if (!news.length)
+    return old ? `<div class="mc-news">${head}<p class="mc-none">${esc(loc("No headlines saved from that time. OpenWick keeps the headlines it fetches, so later bars will have them."))}</p></div>` : "";
+  return `<div class="mc-news">${head}${news.map((n) =>
+    `<${n.url ? `a href="${esc(n.url)}" target="_blank" rel="noopener"` : "div"} class="mc-hl">${esc(n.title)}<span>${esc([n.source, shortDate(n.time)].filter(Boolean).join(" · "))}</span></${n.url ? "a" : "div"}>`).join("")}</div>`;
+}
 
 let card = null;
 export function closeMoveCard() {
@@ -65,17 +78,23 @@ export async function openMoveCard(pane, time, x, y) {
   el.className = "move-card";
   el.setAttribute("role", "dialog");
   el.setAttribute("aria-label", loc("Why did it move?"));
+  // A bar older than the news feeds reach (about two months) has only the headlines kept since.
+  const old = time * 1000 < Date.now() - 60 * 86400e3;
   const vol = stock.vol != null && stock.vol >= 1.5 ? loc("volume {v}× average", { v: stock.vol.toFixed(1) }) : "";
   const row = (label, m, extra = "") =>
     `<div class="mc-row"><span class="mc-name">${esc(label)}</span><b class="${cls(m.pct)}">${pct(m.pct)}</b><span class="mc-x">${esc([times(m), extra].filter(Boolean).join(" · "))}</span></div>`;
   // The sector: the median move of its largest peers over the same bar (public/lib/peers.js).
-  const draw = (market, sector, state) => {
+  // st: market and sector moves (sector: the median move of its largest peers over the same bar,
+  // public/lib/peers.js), a loading state, and the headlines once they're in.
+  const st = { market: null, sector: null, state: bench?.self ? "self" : bench ? "loading" : null, news: null };
+  const draw = () => {
+    const { market, sector, state } = st;
     const v = verdictOf(stock, market, sector);
     const vars = { symbol: name, index: bench?.name, pct: market ? pct(market.pct) : "", sector: sector ? sectorName(sector.name) : "", spct: sector ? pct(sector.pct) : "" };
     const sentence = state === "self" && v !== "normal" ? loc("{symbol} is the benchmark its market is compared with.", vars)
       : state === "loading" ? loc("Loading {index}…", vars)
-      : state === "missing" ? loc("No {index} bar for this time, so the market can't be compared.", vars)
       : v === "normal" ? (market ? loc("A normal-sized move for {symbol}. {index} moved {pct} at the same time.", vars) : loc("A normal-sized move for {symbol}.", vars))
+      : state === "missing" ? loc("No {index} bar for this time, so the market can't be compared.", vars)
       : v === "market" ? loc("It moved with its market: {index} moved {pct} at the same time.", vars)
       : v === "sector" ? loc("It moved with its sector: {sector} stocks moved {spct} (median) while {index} moved {pct}.", vars)
       : v === "partly" ? loc("Partly with its market and sector: {index} moved {pct} and {sector} stocks {spct} (median).", vars)
@@ -89,10 +108,11 @@ export async function openMoveCard(pane, time, x, y) {
       row(name, stock, vol) + (market ? row(bench.name, market) : "") +
       (sector ? row(sectorName(sector.name), sector, loc("median of the {n} largest companies", { n: sector.n })) : "") +
       (sentence ? `<p class="mc-say">${esc(sentence)}</p>` : "") +
+      newsHtml(st.news, old) +
       `<p class="mc-note">${esc(loc("What moved at the same time, not what caused it."))}</p>`;
     el.querySelector(".mc-x-btn").onclick = closeMoveCard;
   };
-  draw(null, null, bench?.self ? "self" : bench ? "loading" : null);
+  draw();
   document.body.appendChild(el);
   const place = () => {
     const w = el.offsetWidth, h = el.offsetHeight;
@@ -104,8 +124,19 @@ export async function openMoveCard(pane, time, x, y) {
     document.addEventListener("mousedown", outside, true);
     document.addEventListener("keydown", onKey, true);
   });
-  if (!bench || bench.self) return;
+  if (!bench) return;
   const tfSec = parseTf(tf).seconds;
+  // Headlines from half a bar before it (at least 3 hours) to its end (at least 3 hours after it starts).
+  const pad = Math.max(tfSec / 2, 3 * 3600);
+  api.get(`/api/headlines?symbol=${encodeURIComponent(sym)}&from=${(time - pad) * 1000}&to=${(time + Math.max(tfSec, 3 * 3600)) * 1000}`)
+    .catch(() => ({ own: [], market: [] }))
+    .then((r) => {
+      if (card !== el) return;
+      st.news = [...(r.own || []), ...(r.market || [])].slice(0, 4);
+      draw();
+      place();
+    });
+  if (bench.self) return;
   // Enough bars of each to reach back from now to this bar, with the LOOKBACK before it.
   const limit = Math.max(120, pane.bars.length - i + LOOKBACK + 10);
   const moveOf = (list) => {
@@ -120,13 +151,14 @@ export async function openMoveCard(pane, time, x, y) {
     // At least three peers with a bar at that time, or the median says too little.
     return pcts.length >= 3 ? { name: r.sector, pct: median(pcts), x: null, n: pcts.length } : null;
   }).catch(() => null);
-  const market = await marketP;
+  st.market = await marketP;
   if (card !== el) return; // closed, or another bar's card opened meanwhile
-  draw(market, null, market ? null : "missing");
+  st.state = st.market ? null : "missing";
+  draw();
   place();
-  if (!market) return;
-  const sector = await sectorP;
-  if (card !== el || !sector) return;
-  draw(market, sector, null);
+  if (!st.market) return;
+  st.sector = await sectorP;
+  if (card !== el || !st.sector) return;
+  draw();
   place();
 }
