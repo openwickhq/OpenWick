@@ -7,6 +7,7 @@ release on GitHub.
 
 ### Added
 
+- **Dividends on the portfolio page.** For each holding, what it paid in the last 12 months with today's quantity, its yield on cost and current yield, and the months its ex-dates usually fall in, with a month-by-month chart of the year ahead if each payment came again, and the total in your home currency and in each currency paid. It is an estimate from past payments, not a forecast.
 - **Your own home page picture.** Settings → Appearance lets you hang a photo of your own in the frame beside the home page headline, in place of the tulip painting.
 - **Read-only access for your own AI app.** AI apps that support MCP can connect to `http://127.0.0.1:3777/mcp` while OpenWick runs and look up quotes, bars, why a symbol moved on a day, the World view and your watchlists. Nothing can be changed through it, and the journal and portfolio aren't offered. See the local API guide.
 - **World view on the Markets page.** A World tab shows the six markets' benchmarks and Bitcoin side by side, day by day over the last 15 weekdays, each day shaded by how big the move was for that market, with worldwide rises and falls marked. Click a day for its Why did it move? card.

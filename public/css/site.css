@@ -854,3 +854,28 @@ table.wb td.wb-none { color: var(--muted); font-size: 12px; }
 .go .go-ar { flex: none; width: 22px; height: 22px; padding: 4px; border-radius: 50%; background: var(--accent); fill: none; stroke: var(--accent-fg); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .go.sm { height: 26px; gap: 6px; padding: 0 4px 0 10px; font-size: 12px; }
 .go.sm .go-ar { width: 17px; height: 17px; padding: 3px; stroke-width: 2.4; }
+
+/* Portfolio: dividends of the last 12 months (portfolio-dividends.js) */
+.pf-div .block-head h2 small { white-space: normal; }
+.pf-div-chart { margin-bottom: 16px; }
+.pf-div-cards .val { display: flex; flex-wrap: wrap; column-gap: 14px; row-gap: 2px; }
+.pf-div-cur { font-size: 16px; line-height: 1.4; white-space: nowrap; }
+.pf-div-bars { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 8px; align-items: end; height: 190px; padding-top: 6px; }
+.pf-div-col { display: flex; flex-direction: column; align-items: stretch; height: 100%; min-width: 0; }
+.pf-div-v { min-height: 16px; font-size: 11px; color: var(--muted); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: clip; font-variant-numeric: tabular-nums; }
+.pf-div-track { flex: 1; display: flex; align-items: flex-end; border-bottom: 1.5px solid var(--card-border); }
+.pf-div-bar { width: 100%; background: var(--accent); border-radius: 4px 4px 0 0; }
+.pf-div-bar.zero { height: 0; }
+.pf-div-m { margin-top: 6px; font-size: 11.5px; color: var(--muted); text-align: center; white-space: nowrap; overflow: hidden; }
+.pf-div-note { margin: 12px 0 0; font-size: 12.5px; line-height: 1.55; max-width: 900px; }
+.pf-div .sc-wrap { border: 0; background: transparent; overflow-x: auto; }
+.pf-div table.sc th { background: var(--bg); }
+.pf-div table.sc td.l small { display: block; }
+.pf-div table.sc tbody tr:hover td { background: transparent; }
+@media (max-width: 600px) {
+  .pf-div-bars { gap: 3px; height: 150px; }
+  .pf-div-v { display: none; }
+  .pf-div-m { font-size: 10px; }
+  .pf-div .block-head h2 small { display: block; margin: 6px 0 0; line-height: 1.4; }
+  .pf-div table.sc td.l small { max-width: 170px; overflow: hidden; text-overflow: ellipsis; }
+}

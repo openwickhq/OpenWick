@@ -12,6 +12,7 @@ import SYMBOLS from "./symbol-index.js";
 import { ask, notice } from "./dialog.js";
 import { loc, locx } from "./i18n.js";
 import { sectorName } from "./sector-names.js";
+import { createDividends } from "./portfolio-dividends.js";
 
 await mountSite("portfolio");
 let pf = { holdings: [], source: null, realised: 0 };
@@ -35,14 +36,16 @@ const yahoo = (s) => (s.includes(":") ? s : `YAHOO:${s}.NS`);
 const curOf = (s) => { const c = currencyOf(yahoo(s)); return c === "GBX" ? "GBP" : c || "INR"; };
 const unitOf = (s) => (currencyOf(yahoo(s)) === "GBX" ? 0.01 : 1);
 let fx = { [BASE]: 1 }; // currency -> its value in BASE
-async function loadFx() {
-  const need = [...new Set(pf.holdings.map((h) => curOf(h.symbol)))].filter((c) => !(c in fx));
+async function loadFx(extra = []) {
+  const need = [...new Set([...pf.holdings.map((h) => curOf(h.symbol)), ...extra])].filter((c) => !(c in fx));
   if (!need.length) return;
   try {
     const q = await api.quotes(need.map((c) => `YAHOO:${c}${BASE}=X`));
     for (const c of need) if (q[`YAHOO:${c}${BASE}=X`]?.price) fx[c] = q[`YAHOO:${c}${BASE}=X`].price;
   } catch { /* converted once the rate loads */ }
 }
+// Dividends of the last 12 months (portfolio-dividends.js), drawn with the holdings.
+const dividends = createDividends({ box: $("#divBlock"), base: BASE, money, yahoo, ensureFx: async (curs) => { const n = Object.keys(fx).length; await loadFx(curs); if (Object.keys(fx).length > n) draw(); } });
 const label = (s) => (s.includes(":") ? s.split(":")[1].replace(/\.(L|T|DE|HK)$/, "") : s);
 // Symbols without their exchange, typed in the Add box or in a file, go to the market picked in the
 // top bar first, then to whichever market lists them: AAPL, SHEL, 7203, RELIANCE; SHEL.L and
@@ -246,6 +249,7 @@ function draw() {
   }));
   $("#table").querySelectorAll("[data-edit]").forEach((b) => (b.onclick = () => editDialog(pf.holdings.find((h) => h.symbol === b.dataset.edit))));
   drawSectors(R, total);
+  dividends.update(R, fx);
 }
 
 // The benchmark the sector weights are compared with: the picked country's main index.
