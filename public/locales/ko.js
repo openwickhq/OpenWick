@@ -1607,7 +1607,7 @@ export default {
   "Crypto top 500": "암호화폐 상위 500",
   "Crypto most traded": "거래 많은 암호화폐",
   "Size by": "크기 기준",
-  "Your markets.": "당신의 시장.",
+  "Global markets.": "글로벌 시장.",
   "On your machine.": "당신의 컴퓨터에서.",
   "Hans Bollongier, Floral Still Life, 1639": "한스 볼롱히르, 〈꽃 정물〉, 1639년",
   "Painted two years after tulip mania, the first famous market bubble, burst.": "최초의 유명한 시장 거품인 튤립 파동이 꺼진 지 2년 뒤에 그려졌습니다.",

@@ -813,7 +813,7 @@ export default {
   "Search all": "搜索全部",
   "Open {symbol}": "打开 {symbol}",
   "as typed": "按输入内容",
-  "Your markets.": "你的市场。",
+  "Global markets.": "全球市场。",
   "On your machine.": "在你自己的电脑上。",
   "Hans Bollongier, Floral Still Life, 1639": "汉斯·博隆吉尔，《花卉静物》，1639 年",
   "Painted two years after tulip mania, the first famous market bubble, burst.": "画于郁金香狂热——第一个著名的市场泡沫——破灭两年之后。",

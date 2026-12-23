@@ -1607,7 +1607,7 @@ export default {
   "Crypto top 500": "Krypto Top 500",
   "Crypto most traded": "Meistgehandelte Kryptos",
   "Size by": "Größe nach",
-  "Your markets.": "Deine Märkte.",
+  "Global markets.": "Globale Märkte.",
   "On your machine.": "Auf deinem Rechner.",
   "Hans Bollongier, Floral Still Life, 1639": "Hans Bollongier, Blumenstillleben, 1639",
   "Painted two years after tulip mania, the first famous market bubble, burst.": "Gemalt zwei Jahre nachdem die Tulpenmanie, die erste berühmte Marktblase, geplatzt war.",

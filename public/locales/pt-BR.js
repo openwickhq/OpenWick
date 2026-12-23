@@ -813,7 +813,7 @@ export default {
   "Search all": "Pesquisar tudo",
   "Open {symbol}": "Abrir {symbol}",
   "as typed": "como digitado",
-  "Your markets.": "Seus mercados.",
+  "Global markets.": "Mercados globais.",
   "On your machine.": "No seu computador.",
   "Hans Bollongier, Floral Still Life, 1639": "Hans Bollongier, Natureza-morta com flores, 1639",
   "Painted two years after tulip mania, the first famous market bubble, burst.": "Pintado dois anos depois do estouro da mania das tulipas, a primeira grande bolha do mercado.",

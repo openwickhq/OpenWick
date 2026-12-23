@@ -1607,7 +1607,7 @@ export default {
   "Crypto top 500": "Top 500 crypto",
   "Crypto most traded": "Cryptos les plus échangées",
   "Size by": "Taille selon",
-  "Your markets.": "Vos marchés.",
+  "Global markets.": "Marchés mondiaux.",
   "On your machine.": "Sur votre machine.",
   "Hans Bollongier, Floral Still Life, 1639": "Hans Bollongier, Nature morte aux fleurs, 1639",
   "Painted two years after tulip mania, the first famous market bubble, burst.": "Peint deux ans après l’éclatement de la tulipomanie, la première grande bulle de marché.",
