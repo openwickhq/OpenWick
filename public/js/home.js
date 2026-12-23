@@ -6,7 +6,7 @@ import { breadthHtml, indexMembers, rowsOf, groupOf, slugOf } from "./breadth.js
 import { country, countryCode, home } from "./country.js";
 import { loc } from "./i18n.js";
 import { sectorName } from "./sector-names.js";
-import { recentSymbols, forgetRecent } from "./sym-search.js";
+import { recentSymbols } from "./sym-search.js";
 
 await mountSite("home");
 onThemeChange(() => drawTiles());
@@ -161,13 +161,11 @@ async function refreshRecent() {
     drawRecent();
   } catch { /* keep the last prices */ }
 }
-$("#rvClear").onclick = () => {
-  forgetRecent();
-  drawRecent();
-};
 // Back from a stock page (the browser may show this page from its cache) or a change in another tab.
 window.addEventListener("pageshow", (e) => e.persisted && refreshRecent());
 window.addEventListener("storage", (e) => e.key === "ow.recentSymbols" && refreshRecent());
+// A recent taken out with the × in a search box on this page.
+window.addEventListener("ow:recents", drawRecent);
 
 // ---------- lists ----------
 const listRow = (sym, title, sub, price, pct) =>

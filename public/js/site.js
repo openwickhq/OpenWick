@@ -2,7 +2,7 @@
 // page links, light/dark switch and the "Charts" button.
 import { api, esc, fmtNum, ticker, logoUrl, logoImg } from "./api.js";
 import { loc, locx, lang, LANGS, savedLang, setLang } from "./i18n.js";
-import { FILTERS, POPULAR, POPULAR_TITLE, categoryOf, recentSymbols, rememberSymbol, localSearch } from "./sym-search.js";
+import { FILTERS, POPULAR, POPULAR_TITLE, categoryOf, recentSymbols, rememberSymbol, localSearch, forgetSymbol, forgetButton } from "./sym-search.js";
 import INDEX_NAMES from "./index-names.js";
 import SYMBOLS from "./symbol-index.js";
 import { askText, notice } from "./dialog.js";
@@ -65,7 +65,7 @@ export function wireSearch(input, box) {
   // the press and the release land on the same link and the click opens it.
   let pressing = false, redraw = false;
   const keep = (r) => filter === "all" || categoryOf(r) === filter;
-  const rowHtml = (r, i) => `<a href="${pageUrl(r.symbol)}" data-i="${i}" class="${i === sel ? "sel" : ""}"><b class="with-logo">${logoUrl(r.symbol) ? `<span class="badge logo sm" data-bg="transparent" data-t="">${logoImg(logoUrl(r.symbol))}</span>` : ""}${esc(ticker(r.symbol))}</b><span class="t">${esc(r.exchange || r.type || "")}</span><span class="n">${esc(r.name || "")}</span></a>`;
+  const rowHtml = (r, i, recent = false) => `<a href="${pageUrl(r.symbol)}" data-i="${i}" class="${i === sel ? "sel" : ""} ${recent ? "recent" : ""}">${recent ? forgetButton(r.symbol) : ""}<b class="with-logo">${logoUrl(r.symbol) ? `<span class="badge logo sm" data-bg="transparent" data-t="">${logoImg(logoUrl(r.symbol))}</span>` : ""}${esc(ticker(r.symbol))}</b><span class="t">${esc(r.exchange || r.type || "")}</span><span class="n">${esc(r.name || "")}</span></a>`;
   const draw = (open = true) => {
     if (pressing) { redraw = true; return; }
     const q = input.value.trim();
@@ -77,7 +77,7 @@ export function wireSearch(input, box) {
       const popular = POPULAR[filter].filter((r) => !seen.has(r.symbol));
       items = [...recent, ...popular];
       let i = 0;
-      if (recent.length) html += `<div class="hs-h">${loc("Recent")}</div>${recent.map((r) => rowHtml(r, i++)).join("")}`;
+      if (recent.length) html += `<div class="hs-h">${loc("Recent")}</div>${recent.map((r) => rowHtml(r, i++, true)).join("")}`;
       html += `<div class="hs-h">${loc(POPULAR_TITLE.all)}</div>${popular.map((r) => rowHtml(r, i++)).join("")}`;
     } else {
       items = results.filter(keep).slice(0, 12);
@@ -114,7 +114,7 @@ export function wireSearch(input, box) {
   // Pressing a filter tab or a result mustn't take the focus away: that closes the list, and a
   // slow click would then land on nothing.
   box.onmousedown = (e) => {
-    if (e.target.closest("[data-f]")) e.preventDefault();
+    if (e.target.closest("[data-f], [data-forget]")) e.preventDefault();
     else if (e.target.closest("a[data-i]") && e.button === 0) {
       e.preventDefault();
       pressing = true;
@@ -125,6 +125,15 @@ export function wireSearch(input, box) {
     }
   };
   box.onclick = (e) => {
+    // The × on a recent row takes it out of the list instead of opening it.
+    const x = e.target.closest("[data-forget]");
+    if (x) {
+      e.preventDefault();
+      forgetSymbol(x.dataset.forget);
+      sel = 0;
+      draw();
+      return;
+    }
     const f = e.target.closest("[data-f]");
     if (f) { filter = f.dataset.f; sel = 0; draw(); return; }
     const a = e.target.closest("a[data-i]");

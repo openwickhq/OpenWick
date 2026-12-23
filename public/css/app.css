@@ -2197,3 +2197,13 @@ body.chart-only-bare.chart-only .focus-peek { display: flex; gap: 6px; position:
 /* Instant figures over bar charts (bar-tip.js). */
 .bar-tip { position: fixed; z-index: 1000; pointer-events: none; white-space: pre; padding: 6px 9px; border: 1px solid var(--card-border); border-radius: 7px; background: var(--bg); color: var(--text); font-size: 12px; line-height: 1.45; font-variant-numeric: tabular-nums; }
 .bar-tip::first-line { font-weight: 600; }
+
+/* The × on a recent search result (sym-search.js forgetButton): takes it out of Recent. Shown on
+   the row under the pointer or picked with the arrow keys, and always on touch screens. */
+/* Every row keeps the room, so the exchange column lines up with and without the ×. */
+.ss-row, .ss-card .ss-row, .h-results a { position: relative; padding-right: 40px; }
+.rs-x { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; color: var(--muted); cursor: pointer; opacity: 0; }
+.rs-x svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.rs-x:hover { color: var(--text); box-shadow: inset 0 0 0 1px var(--card-border); }
+:is(.ss-row, .h-results a).recent:is(:hover, .sel) .rs-x { opacity: 1; }
+@media (hover: none) { .rs-x { opacity: 1; } }

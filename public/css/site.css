@@ -277,8 +277,6 @@ table.sc .skeleton { height: 300px; }
 .rv-px { font-size: 21px; font-weight: 700; letter-spacing: -0.015em; overflow: hidden; text-overflow: ellipsis; }
 .rv-nm { margin-top: 8px; color: var(--muted); font-size: 11.5px; opacity: 0.85; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rv-nm:empty { display: none; }
-.rv-clear { border: 0; background: none; padding: 0; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; }
-.rv-clear:hover { color: var(--text); }
 .hw-list { padding: 8px 10px; }
 .hw-rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); column-gap: 18px; }
 .hw-rows.open { max-height: 560px; overflow-y: auto; }

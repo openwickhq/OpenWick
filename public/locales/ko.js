@@ -1969,4 +1969,5 @@ export default {
   "Target hit {result}": "목표 도달 {result}",
   "Stopped out {result}": "손절 {result}",
   "Open P&L {result}": "평가 손익 {result}",
+  "Remove from recent": "최근 항목에서 삭제",
 };

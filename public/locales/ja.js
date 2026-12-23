@@ -1969,4 +1969,5 @@ export default {
   "Target hit {result}": "目標到達 {result}",
   "Stopped out {result}": "損切り {result}",
   "Open P&L {result}": "含み損益 {result}",
+  "Remove from recent": "最近の項目から削除",
 };

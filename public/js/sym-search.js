@@ -135,11 +135,17 @@ export function rememberSymbol(r) {
     localStorage.setItem(RECENT_KEY, JSON.stringify(list));
   } catch { /* storage off */ }
 }
-export function forgetRecent() {
+// Takes one symbol out of the recent list (the × on a recent row in search). The "ow:recents" event
+// lets other parts of the same page (the home page's Recently viewed) redraw.
+export function forgetSymbol(symbol) {
   try {
-    localStorage.removeItem(RECENT_KEY);
+    localStorage.setItem(RECENT_KEY, JSON.stringify(recentSymbols().filter((r) => r.symbol !== symbol)));
   } catch { /* storage off */ }
+  window.dispatchEvent(new Event("ow:recents"));
 }
+export const forgetButton = (symbol) =>
+  `<span class="rs-x" role="button" data-forget="${esc(symbol)}" title="${esc(loc("Remove from recent"))}" aria-label="${esc(loc("Remove from recent"))}">${X_ICON}</span>`;
+const X_ICON = '<svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17" /></svg>';
 
 const initials = (r) => (ticker(r.symbol).replace(/^\^/, "") || "?").slice(0, 1);
 // The typed text in bold inside the ticker.
@@ -182,9 +188,9 @@ export function openSymbolSearch(app, initial = "", onPick = null, title = "Symb
     if (onPick) onPick(sym);
     else app.setSymbol(sym);
   };
-  const row = (r, i, term) => {
+  const row = (r, i, term, recent = false) => {
     const logo = logoUrl(r.symbol);
-    return `<div class="ss-row ${i === sel ? "sel" : ""}" data-i="${i}">
+    return `<div class="ss-row ${i === sel ? "sel" : ""} ${recent ? "recent" : ""}" data-i="${i}">${recent ? forgetButton(r.symbol) : ""}
       <span class="ss-logo">${logo ? logoImg(logo) : `<i>${esc(initials(r))}</i>`}</span>
       <span class="ss-tk">${mark(ticker(r.symbol), term)}</span>
       <span class="ss-name">${mark(r.name || "", term.length >= 3 ? term : "")}</span>
@@ -202,7 +208,7 @@ export function openSymbolSearch(app, initial = "", onPick = null, title = "Symb
       const popular = POPULAR[filter].filter((r) => !seen.has(r.symbol));
       shown = [...recent, ...popular];
       let i = 0;
-      if (recent.length) html += `<div class="ss-h">${loc("Recent")}</div>${recent.map((r) => row(r, i++, "")).join("")}`;
+      if (recent.length) html += `<div class="ss-h">${loc("Recent")}</div>${recent.map((r) => row(r, i++, "", true)).join("")}`;
       html += `<div class="ss-h">${loc(POPULAR_TITLE[filter])}</div>${popular.map((r) => row(r, i++, "")).join("")}`;
     } else {
       shown = results.filter(keep);
@@ -267,6 +273,14 @@ export function openSymbolSearch(app, initial = "", onPick = null, title = "Symb
     }
   };
   list.onclick = (e) => {
+    const x = e.target.closest("[data-forget]");
+    if (x) {
+      forgetSymbol(x.dataset.forget);
+      sel = 0;
+      draw();
+      q.focus();
+      return;
+    }
     const f = e.target.closest("[data-f]");
     if (f) return setFilter(f.dataset.f);
     const it = e.target.closest(".ss-row");

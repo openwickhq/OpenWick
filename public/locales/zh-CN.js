@@ -1969,4 +1969,5 @@ export default {
   "Target hit {result}": "已达目标 {result}",
   "Stopped out {result}": "已止损 {result}",
   "Open P&L {result}": "浮动盈亏 {result}",
+  "Remove from recent": "从最近中移除",
 };

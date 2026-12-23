@@ -1969,4 +1969,5 @@ export default {
   "Target hit {result}": "Obiettivo raggiunto {result}",
   "Stopped out {result}": "Stop colpito {result}",
   "Open P&L {result}": "P&L aperto {result}",
+  "Remove from recent": "Rimuovi dai recenti",
 };
