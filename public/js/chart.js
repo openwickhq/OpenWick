@@ -1020,7 +1020,7 @@ export class ChartPane {
     // Settings → Status line decides which parts show.
     const stl = this.app.settings;
     if (b && (stl.legendOhlc !== false || stl.legendChange !== false))
-      html += `<span class="ohlc ${cls}">${stl.legendOhlc !== false ? `<span><b>O</b>${fmtPrice(b.open)}</span><span><b>H</b>${fmtPrice(b.high)}</span><span><b>L</b>${fmtPrice(b.low)}</span><span><b>C</b>${fmtPrice(b.close)}</span>` : ""}${stl.legendChange !== false ? `<span>${fmtPct(chg)}</span>` : ""}</span>`;
+      html += `<span class="ohlc ${cls}">${stl.legendOhlc !== false ? `<span><b>O</b>${fmtPrice(b.open)}</span><span><b>H</b>${fmtPrice(b.high)}</span><span><b>L</b>${fmtPrice(b.low)}</span><span><b>C</b>${fmtPrice(b.close)}</span>` : ""}${stl.legendChange !== false ? `<span class="lg-chg ${cls}">${fmtPct(chg)}</span>` : ""}</span>`;
     // Settings → Status line → Data source and delay: off unless turned on.
     const quote = this.quoteBadgeText();
     html += `</div><div class="row lg-quote"${quote ? "" : " hidden"}>${quote}</div>`;
