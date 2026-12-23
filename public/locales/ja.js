@@ -1991,4 +1991,7 @@ export default {
   "median of the {n} largest companies": "上位 {n} 社の中央値",
   "In the news then": "当時のニュース",
   "No headlines saved from that time. OpenWick keeps the headlines it fetches, so later bars will have them.": "その時期のニュースは保存されていません。OpenWick は取得したニュースを保存するので、今後の足には表示されます。",
+  "{symbol} in {cur}": "{symbol}（{cur}建て）",
+  "{own} in {native}, and {native} {rate} against {cur}": "{native}建てで {own}、{native} は {cur} に対して {rate}",
+  "Most of the move in {cur} came from the exchange rate: {native} moved {rate} against {cur}.": "{cur}建ての値動きの大半は為替によるものです：{native} は {cur} に対して {rate} 動きました。",
 };

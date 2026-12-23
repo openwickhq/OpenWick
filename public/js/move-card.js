@@ -3,14 +3,17 @@
 // the symbol's home market did over the same bar: its main index in each of the six markets, Bitcoin
 // for crypto, and the median of its largest same-industry peers. Then one plain sentence: a
 // normal-sized move, with the market or sector, partly with either, mostly its own, or against the
-// market. Below, headlines about it and its market from around then (lib/headlines.js keeps them).
+// market. On a chart shown in another currency, the move in that currency split into the symbol's
+// own move and the exchange rate's (the comparisons stay in its own currency). Below, headlines about it and its market from around then (lib/headlines.js keeps them).
 // It says what happened at the same time, never what caused it.
 import { api, esc, ticker } from "./api.js";
 import { lang, loc } from "./i18n.js";
 import { moveAt, LOOKBACK } from "./big-moves.js";
 import { sectorName } from "./sector-names.js";
 import { median } from "../lib/peers.js";
-import { benchmarkOf, barCovering, verdictOf } from "./move-facts.js";
+import { benchmarkOf, barCovering, verdictOf, currencySplit } from "./move-facts.js";
+import { currencyOf } from "./currency.js";
+import { fiatOf } from "./fx.js";
 import { parseTf } from "../lib/series.js";
 
 // ---------- the card ----------
@@ -80,6 +83,12 @@ export async function openMoveCard(pane, time, x, y) {
   el.setAttribute("aria-label", loc("Why did it move?"));
   // A bar older than the news feeds reach (about two months) has only the headlines kept since.
   const old = time * 1000 < Date.now() - 60 * 86400e3;
+  // The chart in another currency: the move as shown, and how much of it was the exchange rate.
+  const fx = currencySplit(bars, i, pane.fx);
+  const native = fiatOf(currencyOf(sym)), shownCur = pane.fx?.code;
+  const fxRow = fx ? `<div class="mc-row"><span class="mc-name">${esc(loc("{symbol} in {cur}", { symbol: name, cur: shownCur }))}</span><b class="${cls(fx.total)}">${pct(fx.total)}</b><span class="mc-x">${esc(loc("{own} in {native}, and {native} {rate} against {cur}", { own: pct(fx.own), rate: pct(fx.rate), native, cur: shownCur }))}</span></div>` : "";
+  const fxSay = fx && Math.abs(fx.rate) >= 0.25 && Math.abs(fx.rate) > Math.abs(fx.own)
+    ? `<p class="mc-say">${esc(loc("Most of the move in {cur} came from the exchange rate: {native} moved {rate} against {cur}.", { cur: shownCur, native, rate: pct(fx.rate) }))}</p>` : "";
   const vol = stock.vol != null && stock.vol >= 1.5 ? loc("volume {v}× average", { v: stock.vol.toFixed(1) }) : "";
   const row = (label, m, extra = "") =>
     `<div class="mc-row"><span class="mc-name">${esc(label)}</span><b class="${cls(m.pct)}">${pct(m.pct)}</b><span class="mc-x">${esc([times(m), extra].filter(Boolean).join(" · "))}</span></div>`;
@@ -105,9 +114,9 @@ export async function openMoveCard(pane, time, x, y) {
       : "";
     el.innerHTML = `<div class="mc-head"><span>${esc(loc("Why did it move?"))}</span><button class="mc-x-btn" aria-label="${esc(loc("Close"))}" title="${esc(loc("Close"))}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>` +
       `<div class="mc-when">${esc(name)} · ${esc(tf)} · ${esc(barDate(pane, time))}</div>` +
-      row(name, stock, vol) + (market ? row(bench.name, market) : "") +
+      row(fx ? loc("{symbol} in {cur}", { symbol: name, cur: native }) : name, stock, vol) + fxRow + (market ? row(bench.name, market) : "") +
       (sector ? row(sectorName(sector.name), sector, loc("median of the {n} largest companies", { n: sector.n })) : "") +
-      (sentence ? `<p class="mc-say">${esc(sentence)}</p>` : "") +
+      (sentence ? `<p class="mc-say">${esc(sentence)}</p>` : "") + fxSay +
       newsHtml(st.news, old) +
       `<p class="mc-note">${esc(loc("What moved at the same time, not what caused it."))}</p>`;
     el.querySelector(".mc-x-btn").onclick = closeMoveCard;

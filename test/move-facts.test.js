@@ -55,6 +55,8 @@ test("moveAt gives any bar's move, its size against the usual one and its volume
   assert.equal(moveAt(bars, 99), null);
 });
 
+import { currencySplit } from "../public/js/move-facts.js";
+import { convertBars } from "../public/js/fx.js";
 import { pickPeers, listId, screenerUniverse, median } from "../public/lib/peers.js";
 
 test("peers: the largest companies of the same industry, or of the sector when the industry is too small", () => {
@@ -78,4 +80,17 @@ test("peers: the largest companies of the same industry, or of the sector when t
   assert.equal(median([3, 1, 2]), 2);
   assert.equal(median([4, 1, 3, 2]), 2.5);
   assert.equal(median([]), null);
+});
+
+test("a move in another currency splits into the symbol's own move and the exchange rate's", () => {
+  // US dollar stock shown in rupees: INR per USD goes 80 -> 84 (the dollar +5%), the stock +10%
+  const fx = { from: null, to: { times: [0, 86400], closes: [80, 84] } };
+  const bars = [{ time: 0, close: 100 }, { time: 86400, close: 110 }];
+  const s = currencySplit(bars, 1, fx);
+  assert.ok(Math.abs(s.own - 10) < 1e-9 && Math.abs(s.rate - 5) < 1e-9 && Math.abs(s.total - 15.5) < 1e-9);
+  // the same total as the converted bars the chart draws
+  const shown = convertBars(bars, fx.from, fx.to);
+  assert.ok(Math.abs((shown[1].close / shown[0].close - 1) * 100 - s.total) < 1e-9);
+  assert.equal(currencySplit(bars, 1, null), null);
+  assert.equal(currencySplit(bars, 0, fx), null);
 });

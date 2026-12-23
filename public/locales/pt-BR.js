@@ -1991,4 +1991,7 @@ export default {
   "median of the {n} largest companies": "mediana das {n} maiores empresas",
   "In the news then": "Nas notícias na época",
   "No headlines saved from that time. OpenWick keeps the headlines it fetches, so later bars will have them.": "Nenhuma manchete salva daquele momento. O OpenWick guarda as manchetes que busca, então as barras seguintes as terão.",
+  "{symbol} in {cur}": "{symbol} em {cur}",
+  "{own} in {native}, and {native} {rate} against {cur}": "{own} em {native}, e o {native} {rate} contra o {cur}",
+  "Most of the move in {cur} came from the exchange rate: {native} moved {rate} against {cur}.": "A maior parte do movimento em {cur} veio do câmbio: o {native} se moveu {rate} contra o {cur}.",
 };

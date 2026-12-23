@@ -1991,4 +1991,7 @@ export default {
   "median of the {n} largest companies": "最大的 {n} 家公司的中位數",
   "In the news then": "當時的新聞",
   "No headlines saved from that time. OpenWick keeps the headlines it fetches, so later bars will have them.": "沒有儲存那段時間的新聞。OpenWick 會保存它取得的新聞，所以之後的K線會有。",
+  "{symbol} in {cur}": "{symbol}（{cur}）",
+  "{own} in {native}, and {native} {rate} against {cur}": "以 {native} 計 {own}，{native} 兌 {cur} {rate}",
+  "Most of the move in {cur} came from the exchange rate: {native} moved {rate} against {cur}.": "以 {cur} 計的漲跌大部分來自匯率：{native} 兌 {cur} 變動 {rate}。",
 };

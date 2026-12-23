@@ -1,6 +1,8 @@
 // What the "Why did it move?" card (move-card.js) works out, kept apart from the page so it can be
-// tested: each market's benchmark, the benchmark bar for a bar's time, and the one-word verdict.
+// tested: each market's benchmark, the benchmark bar for a bar's time, the one-word verdict, and a
+// move split into the symbol's own part and the exchange rate's when the chart shows another currency.
 import { countryOf } from "../lib/markets.js";
+import { crossRate } from "./fx.js";
 
 // Each market's benchmark: the index the app shows first for it, and Bitcoin for crypto.
 export const BENCHMARKS = {
@@ -52,4 +54,16 @@ export function verdictOf(stock, market, sector = null) {
   if (pm) return "partly-market";
   if (ps) return "partly-sector";
   return rm > -0.25 ? "own" : "against";
+}
+
+// Bar i's close-to-close move, in % of bars in their own currency, as the chart shows it in another
+// one (fx: the chart's { from, to } USD rate series, fx.js): { total, own, rate }, where rate is how
+// much the symbol's currency moved against the shown one, so (1 + total) = (1 + own) × (1 + rate).
+export function currencySplit(bars, i, fx) {
+  const b = bars?.[i], prev = bars?.[i - 1];
+  if (!fx || !b || !(prev?.close > 0)) return null;
+  const k0 = crossRate(fx.from, fx.to, prev.time), k1 = crossRate(fx.from, fx.to, b.time);
+  if (!(k0 > 0) || !(k1 > 0)) return null;
+  const own = b.close / prev.close - 1, rate = k1 / k0 - 1;
+  return { total: ((1 + own) * (1 + rate) - 1) * 100, own: own * 100, rate: rate * 100 };
 }

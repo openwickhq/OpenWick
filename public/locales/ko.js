@@ -1991,4 +1991,7 @@ export default {
   "median of the {n} largest companies": "상위 {n}개 기업의 중앙값",
   "In the news then": "당시 뉴스",
   "No headlines saved from that time. OpenWick keeps the headlines it fetches, so later bars will have them.": "그 시기의 뉴스가 저장되어 있지 않습니다. OpenWick은 가져온 뉴스를 보관하므로 이후 봉에는 표시됩니다.",
+  "{symbol} in {cur}": "{symbol} ({cur} 기준)",
+  "{own} in {native}, and {native} {rate} against {cur}": "{native} 기준 {own}, {native}는 {cur} 대비 {rate}",
+  "Most of the move in {cur} came from the exchange rate: {native} moved {rate} against {cur}.": "{cur} 기준 움직임의 대부분은 환율에서 나왔습니다: {native}는 {cur} 대비 {rate} 움직였습니다.",
 };
