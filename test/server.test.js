@@ -421,6 +421,28 @@ test('yahoo intraday: the latest-trade point joins its candle instead of making 
   }
 });
 
+test('yahoo daily: today\'s bar left empty is completed from the quote, an older empty day is left out', async () => {
+  const { parseYahoo } = await import('../lib/providers.js');
+  const day = (d) => Date.UTC(2026, 11, d, 1, 30) / 1000; // 09:30 in Hong Kong
+  const chart = (meta, rows) => ({ chart: { result: [{ meta: { gmtoffset: 28800, ...meta }, timestamp: [day(18), day(21), day(22), day(23)],
+    indicators: { quote: [{ open: rows.map((r) => r?.[0] ?? null), high: rows.map((r) => r?.[1] ?? null),
+      low: rows.map((r) => r?.[2] ?? null), close: rows.map((r) => r?.[3] ?? null), volume: rows.map((r) => r?.[4] ?? null) }] } }] } });
+  const rows = [[100, 102, 99, 101, 5], [101, 104, 100, 103, 6], null, [104, 106, 103.5, null, 0]];
+  const quote = { regularMarketPrice: 105, regularMarketTime: Date.UTC(2026, 11, 23, 8, 8) / 1000, regularMarketDayHigh: 106.5, regularMarketDayLow: 103 };
+  const midnight = (d) => Date.UTC(2026, 11, d) / 1000;
+  let bars = parseYahoo(chart(quote, rows), '1D');
+  assert.deepEqual(bars.map((b) => b.time), [midnight(18), midnight(21), midnight(23)], 'the empty 22nd stays out');
+  assert.deepEqual([bars[2].open, bars[2].high, bars[2].low, bars[2].close], [104, 106.5, 103, 105]);
+  // No open either: it opens at the last close.
+  bars = parseYahoo(chart(quote, [...rows.slice(0, 3), null]), '1D');
+  assert.deepEqual([bars[2].open, bars[2].high, bars[2].low, bars[2].close], [103, 106.5, 103, 105]);
+  // A quote from another day (the market hasn't opened yet): the empty bar stays out.
+  bars = parseYahoo(chart({ ...quote, regularMarketTime: Date.UTC(2026, 11, 21, 8) / 1000 }, rows), '1D');
+  assert.equal(bars.length, 2);
+  bars = parseYahoo(chart({}, rows), '1D');
+  assert.equal(bars.length, 2);
+});
+
 test('movers and breadth pages, and the index member lists they use', async () => {
   for (const [p, title] of [['/movers', 'Markets'], ['/breadth', 'Markets'], ['/markets', 'Markets'], ['/notes', 'Notes']]) {
     const page = await (await fetch(`${base}${p}`)).text();
