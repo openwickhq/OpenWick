@@ -646,9 +646,9 @@ html { scrollbar-gutter: stable; }
 .cx-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 30px; }
 @media (max-width: 1000px) { .cx-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) { .cx-tiles { grid-template-columns: minmax(0, 1fr); gap: 10px; } .cx-tile { padding: 16px; gap: 14px; } .cx-hero { padding: 22px 0 20px; } .cx-hero h1 { font-size: 28px; } }
-.cx-tile { display: flex; align-items: center; gap: 16px; padding: 22px 20px; border: 1px solid var(--border); border-radius: 16px; color: var(--text); text-decoration: none; }
+.cx-tile { display: flex; align-items: center; gap: 16px; padding: 22px 20px; border: 1px solid var(--card-border); border-radius: 16px; color: var(--text); text-decoration: none; }
 .cx-tile:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.cx-tic { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border: 1px solid var(--border); border-radius: 13px; }
+.cx-tic { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border: 1px solid var(--card-border); border-radius: 13px; }
 .cx-ic { width: 23px; height: 23px; fill: none; stroke: var(--text); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .cx-tt { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
 .cx-tt b { font-size: 16px; font-weight: 650; letter-spacing: -0.01em; }
