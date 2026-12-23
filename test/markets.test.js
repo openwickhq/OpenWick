@@ -201,3 +201,13 @@ test('LSE follows British Summer Time and falls back to weekdays outside covered
   assert.equal(outside.open, true);
   assert.equal(outside.closes, '16:30');
 });
+
+test("holidayOn names a full-day closure from the exchange's calendar", async () => {
+  const { holidayOn } = await import("../public/lib/markets.js");
+  assert.equal(holidayOn("US", "2026-11-26"), "Thanksgiving Day");
+  assert.equal(holidayOn("NSE", "2026-11-24"), "Guru Nanak Jayanti");
+  assert.equal(holidayOn("US", "2026-12-24"), null, "an early close still trades");
+  assert.equal(holidayOn("US", "2026-12-22"), null);
+  assert.equal(holidayOn("TSE", "2026-01-01"), null, "no calendar for it");
+  assert.equal(holidayOn(undefined, "2026-12-25"), null);
+});

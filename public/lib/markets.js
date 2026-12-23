@@ -111,6 +111,9 @@ function sessionsOn(key, { date, day }, ext = false) {
   if (cal?.holidays[date]) return [];
   return day >= 1 && day <= 5 ? sessionsOf(key, ext) : [];
 }
+// The name of the holiday closing the exchange all day on a local date ("YYYY-MM-DD"), from its
+// calendar; null when it trades, or when OpenWick has no calendar for it.
+export const holidayOn = (key, date) => CALENDARS[key]?.holidays[date] || null;
 const dayMs = 86400e3;
 // A year past the exchange's published calendar: holidays aren't known, so regular hours apply.
 const unknownYear = (key, date) => {

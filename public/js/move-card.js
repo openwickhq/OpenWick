@@ -13,6 +13,7 @@ import { moveAt, LOOKBACK } from "./big-moves.js";
 import { sectorName } from "./sector-names.js";
 import { median } from "../lib/peers.js";
 import { benchmarkOf, barCovering, verdictOf, currencySplit, otherMarkets, worldMove } from "./move-facts.js";
+import { holidayOn } from "../lib/markets.js";
 import { currencyOf } from "./currency.js";
 import { fiatOf } from "./fx.js";
 import { parseTf } from "../lib/series.js";
@@ -44,7 +45,8 @@ function newsHtml(news, old) {
 }
 
 // The other markets that day, two to a line: each benchmark's move, or, with no bar that day,
-// closed on a Saturday or Sunday and a dash on a weekday (a holiday, a day not in yet, or a day
+// closed on a Saturday or Sunday or a holiday in the exchange's calendar (markets.js holidayOn), and
+// a dash on another weekday (a holiday OpenWick has no calendar for, a day not in yet, or a day
 // missing from the data: the sources can't tell them apart).
 function worldHtml(world) {
   if (!world?.length) return "";
@@ -52,8 +54,8 @@ function worldHtml(world) {
   // A weekend bar (crypto trades every day): one line instead of a list of closed markets.
   if (world[0].weekend && world.every((w) => !w.m || w.b.name === "Bitcoin") && world.some((w) => !w.m))
     return `<div class="mc-world">${head}<p class="mc-none">${esc(loc("Stock markets were closed that day."))}${world.find((w) => w.m) ? ` ${esc(loc("Bitcoin moved {pct}.", { pct: pct(world.find((w) => w.m).m.pct) }))}` : ""}</p></div>`;
-  return `<div class="mc-world">${head}<div class="mc-grid">${world.map(({ b, m, weekend }) =>
-    `<span class="mc-w"><span>${esc(b.name)}</span>${m ? `<b class="${cls(m.pct)}">${pct(m.pct)}</b>` : weekend ? `<b class="mc-closed">${esc(loc("closed"))}</b>` : `<b class="mc-closed" title="${esc(loc("No bar for that day: a holiday, or not in the data"))}">—</b>`}</span>`).join("")}</div></div>`;
+  return `<div class="mc-world">${head}<div class="mc-grid">${world.map(({ b, m, weekend, holiday }) =>
+    `<span class="mc-w"><span>${esc(b.name)}</span>${m ? `<b class="${cls(m.pct)}">${pct(m.pct)}</b>` : weekend || holiday ? `<b class="mc-closed"${holiday ? ` title="${esc(holiday)}"` : ""}>${esc(loc("closed"))}</b>` : `<b class="mc-closed" title="${esc(loc("No bar for that day: a holiday, or not in the data"))}">—</b>`}</span>`).join("")}</div></div>`;
 }
 
 let card = null;
@@ -197,7 +199,7 @@ export async function openMoveCardFor(src, time, x, y) {
   // bars couldn't be loaded is left out.
   const weekend = [0, 6].includes(new Date(time * 1000).getUTCDay());
   if (tfSec === 86400)
-    Promise.all(otherMarkets(bench).map((b) => barsOf(b.symbol, tf, Math.max(300, limit)).then((list) => ({ b, m: moveOf(list), weekend }), () => null)))
+    Promise.all(otherMarkets(bench).map((b) => barsOf(b.symbol, tf, Math.max(300, limit)).then((list) => ({ b, m: moveOf(list), weekend, holiday: holidayOn(b.exchange, new Date(time * 1000).toISOString().slice(0, 10)) }), () => null)))
       .then((list) => {
         if (card !== el) return;
         st.world = list.filter(Boolean);

@@ -6,12 +6,12 @@ import { crossRate } from "./fx.js";
 
 // Each market's benchmark: the index the app shows first for it, and Bitcoin for crypto.
 export const BENCHMARKS = {
-  IN: { symbol: "YAHOO:^NSEI", name: "NIFTY 50" },
-  US: { symbol: "YAHOO:^GSPC", name: "S&P 500" },
-  GB: { symbol: "YAHOO:^FTSE", name: "FTSE 100" },
-  JP: { symbol: "YAHOO:^N225", name: "Nikkei 225" },
-  DE: { symbol: "YAHOO:^GDAXI", name: "DAX" },
-  HK: { symbol: "YAHOO:^HSI", name: "Hang Seng" },
+  IN: { symbol: "YAHOO:^NSEI", name: "NIFTY 50", exchange: "NSE" },
+  US: { symbol: "YAHOO:^GSPC", name: "S&P 500", exchange: "US" },
+  GB: { symbol: "YAHOO:^FTSE", name: "FTSE 100", exchange: "LSE" },
+  JP: { symbol: "YAHOO:^N225", name: "Nikkei 225", exchange: "TSE" },
+  DE: { symbol: "YAHOO:^GDAXI", name: "DAX", exchange: "XETRA" },
+  HK: { symbol: "YAHOO:^HSI", name: "Hang Seng", exchange: "HKEX" },
   CRYPTO: { symbol: "BINANCE:BTCUSDT", name: "Bitcoin" },
 };
 
