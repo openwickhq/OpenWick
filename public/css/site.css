@@ -66,7 +66,7 @@ html.page body { background: var(--bg); }
 .block-head a { color: var(--accent); text-decoration: none; font-weight: 500; }
 .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 @media (max-width: 900px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.tile { display: block; padding: 14px 16px 10px; border-radius: 14px; background: var(--bg); border: 1px solid var(--border); color: var(--text); text-decoration: none; }
+.tile { display: block; padding: 14px 16px 10px; border-radius: 14px; background: var(--bg); border: 1.5px solid var(--border); color: var(--text); text-decoration: none; }
 .tile .nm { font-size: 13px; font-weight: 600; letter-spacing: 0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tile-q { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 6px; white-space: nowrap; }
 .tile .px { font-size: 21px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.015em; overflow: hidden; text-overflow: ellipsis; }
@@ -75,7 +75,7 @@ html.page body { background: var(--bg); }
 .cols.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .cols.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (max-width: 900px) { .cols.three, .cols.two { grid-template-columns: 1fr; } .h-links { display: none; } }
-.panel { padding: 16px 18px; border-radius: 14px; background: var(--bg); border: 1px solid var(--border); min-width: 0; }
+.panel { padding: 16px 18px; border-radius: 14px; background: var(--bg); border: 1.5px solid var(--border); min-width: 0; }
 .panel h3 { margin: 0 0 10px; font-size: 16px; color: var(--text); }
 .panel h3 small { color: var(--muted); font-weight: 400; font-size: 12px; margin-left: 6px; }
 .list a { display: grid; grid-template-columns: minmax(0, 1fr) auto 80px; gap: 12px; align-items: center; padding: 8px 6px; border-radius: 8px; color: var(--text); text-decoration: none; }
@@ -273,7 +273,7 @@ table.sc .skeleton { height: 300px; }
    today's move come first, then the ticker above them and the company name below, smallest. */
 .rv { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 @media (max-width: 900px) { .rv { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.rv-card { display: flex; flex-direction: column; min-width: 0; padding: 14px 16px; border-radius: 14px; background: var(--bg); border: 1px solid var(--border); color: var(--text); text-decoration: none; }
+.rv-card { display: flex; flex-direction: column; min-width: 0; padding: 14px 16px; border-radius: 14px; background: var(--bg); border: 1.5px solid var(--border); color: var(--text); text-decoration: none; }
 .rv-tk { font-size: 13px; font-weight: 600; letter-spacing: 0.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rv-q { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 6px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .rv-px { font-size: 21px; font-weight: 700; letter-spacing: -0.015em; overflow: hidden; text-overflow: ellipsis; }
