@@ -16,7 +16,7 @@ release on GitHub.
 
 ### Changed
 
-- **One top bar on every page.** The home page's bar now matches the others, the current page is marked with an underline instead of a grey pill, the search box is outlined, and the bar no longer shifts between pages that scroll and pages that don't.
+- **One top bar on every page.** The home page's bar now matches the others, the page links are bolder, the current page is marked with an underline instead of a grey pill, the search box is outlined, and the bar no longer shifts between pages that scroll and pages that don't.
 - **Long and short positions, reworked.** One click places a ready position (stop 1.5 average bar ranges away, target at 2:1). Separate handles move the entry, the stop, the target and the width, each keeping the others where they are. The tags sit outside the box, and after the entry the box shades what the price did and shows Target hit, Stopped out or the open P&L.
 - **Figures on financial bar charts show at once.** Pointing at a year or quarter in the Financials view, on a stock's page or in the Stock panel shows its figures straight away, every series of that period together.
 - **A new look for the chart window.** The top bar, drawing tools, chart, side panel and strategy tester are now separate rounded panels with a gap between them, and the drawing tools sit in a compact bar in a bar that runs the full height of the window. The side panels open from named tabs along the top of the panel (Watchlist, Stock, Alerts, Calendar and Objects, on one line) instead of the icon strip on the right; the arrow at the end of the tabs hides the panel. The new Stock tab shows everything about the chart's symbol at full height.
