@@ -28,7 +28,7 @@ import { openIndicatorPicker as openPicker } from "./ind-picker.js";
 import { openSymbolSearch, rememberSymbol } from "./sym-search.js";
 import { initPickMenus, syncPickMenus } from "./pick-menus.js";
 import { ask, askText } from "./dialog.js";
-import { loc, locx, LANGS, savedLang, setLang } from "./i18n.js";
+import { loc, locx, LANGS, lang, savedLang, setLang } from "./i18n.js";
 import { PRICE_X, LOOKBACK, VOL_X, VOL_PRICE_X } from "./big-moves.js";
 import "./selects.js";
 import { initTopbarFit } from "./topbar-fit.js";
@@ -1690,7 +1690,7 @@ class App {
         row(check("nseHours", loc("Shade {exchange} hours on crypto and forex (intraday)", { exchange: loc(EXCHANGES[homeExchange()].name) })), "") +
         head(loc("Crosshair")) + row(check("syncCrosshair", loc("Sync crosshair across charts")), ""),
       events: head(loc("On the chart")) + row(check("bigMoves", loc("Dots on big moves")), "") +
-        note(esc(loc("A small dot over a bar that rose, or under one that fell, far more than usual for that symbol: at least {x} times the average move of the {n} bars before it, or {vx} times on {v} times the average volume.", { x: PRICE_X, n: LOOKBACK, vx: VOL_PRICE_X.toLocaleString(savedLang()), v: VOL_X }))) +
+        note(esc(loc("A small dot over a bar that rose, or under one that fell, far more than usual for that symbol: at least {x} times the average move of the {n} bars before it, or {vx} times on {v} times the average volume.", { x: PRICE_X, n: LOOKBACK, vx: VOL_PRICE_X.toLocaleString(lang), v: VOL_X }))) +
         row(check("corpActions", loc("Dividends and splits")), "") +
         note(esc(loc("Marked under the bar as D (dividend) and S (split), for UK, Japanese, German, Hong Kong and Indian stocks (the US price feed doesn't list them)."))) +
         row(check("journalMarks", loc("My trades from the Journal")), "") +
