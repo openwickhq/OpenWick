@@ -1966,4 +1966,7 @@ export default {
   "Show tools": "ツールを表示",
   "Hide the drawing tools and this toolbar": "描画ツールとこのツールバーを隠す",
   "Show the drawing tools and the chart toolbar": "描画ツールとチャートのツールバーを表示",
+  "Target hit {result}": "目標到達 {result}",
+  "Stopped out {result}": "損切り {result}",
+  "Open P&L {result}": "含み損益 {result}",
 };

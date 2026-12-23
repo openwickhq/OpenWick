@@ -1966,4 +1966,7 @@ export default {
   "Show tools": "Werkzeuge zeigen",
   "Hide the drawing tools and this toolbar": "Zeichenwerkzeuge und diese Leiste ausblenden",
   "Show the drawing tools and the chart toolbar": "Zeichenwerkzeuge und die Chart-Leiste zeigen",
+  "Target hit {result}": "Ziel erreicht {result}",
+  "Stopped out {result}": "Ausgestoppt {result}",
+  "Open P&L {result}": "Offener G/V {result}",
 };

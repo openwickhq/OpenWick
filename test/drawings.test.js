@@ -184,7 +184,7 @@ test("A drawing's points can be grabbed by their handles", () => {
   assert.equal(layer.hitTest(30, 50), d);
 });
 
-import { positionLevels, rrForTarget, fmtRR, TARGET_HANDLE } from "../public/js/drawings.js";
+import { positionLevels, rrForTarget, fmtRR, TARGET_HANDLE, WIDTH_HANDLE, positionOutcome } from "../public/js/drawings.js";
 
 test("position tools: the target follows rr, and its handle sets rr", () => {
   // y = price on this fake chart, so prices are screen pixels.
@@ -260,14 +260,11 @@ test("position tools with sizing show the quantity and the money at the stop and
   assert.equal(drawingSizing({ type: "long", points: [btc.points[0]], account: 1000, risk: 1 }, "US:AAPL", "USD"), null);
 });
 
-test("position labels stay apart, moving out of zones too short to hold them", () => {
-  // Roomy zones: each label inside the box by its line, as the tools always drew them.
-  assert.deepEqual(positionLabelYs(400, 200, 500), { entry: 391, target: 210, stop: 490 }); // long
-  assert.deepEqual(positionLabelYs(400, 600, 300), { entry: 391, target: 590, stop: 310 }); // short
-  // A stop 3 px above a short's entry and a target 6 px below: the entry label goes below its line
-  // and both level labels move outside, past it.
-  assert.deepEqual(positionLabelYs(300, 306, 297), { entry: 309, target: 328, stop: 287 });
-  // No two labels (18 px tall) overlap, whatever the zone sizes.
+test("position tags: the entry on its line, the target and stop just outside the box, never overlapping", () => {
+  assert.deepEqual(positionLabelYs(400, 200, 500), { entry: 400, target: 189, stop: 511 }); // long
+  assert.deepEqual(positionLabelYs(400, 600, 300), { entry: 400, target: 611, stop: 289 }); // short
+  // Tiny zones: the level tags keep a tag's height from the entry tag.
+  assert.deepEqual(positionLabelYs(300, 306, 297), { entry: 300, target: 320, stop: 280 });
   for (let up = 0; up <= 120; up += 1) for (let down = 0; down <= 120; down += 1) for (const long of [true, false]) {
     const [yt, ys] = long ? [300 - up, 300 + down] : [300 + down, 300 - up];
     const ys3 = Object.values(positionLabelYs(300, yt, ys)).sort((a, b) => a - b);
@@ -275,25 +272,42 @@ test("position labels stay apart, moving out of zones too short to hold them", (
   }
 });
 
-test("position labels stay where they always were when the zones have room", () => {
-  // The old fixed layout: target 10 px inside its line, stop 10 px inside its line, entry 9 px above.
-  const old = (yE, yT, yS, dir) => ({ entry: yE - 9, target: yT + (dir > 0 ? 10 : -10), stop: yS + (dir > 0 ? -10 : 10) });
-  for (let above = 37; above <= 300; above += 7) for (let below = 19; below <= 300; below += 7) {
-    // Long: target above the entry, stop below. Short: stop above, target below.
-    assert.deepEqual(positionLabelYs(400, 400 - above, 400 + below), old(400, 400 - above, 400 + below, 1), `long ${above}/${below}`);
-    assert.deepEqual(positionLabelYs(400, 400 + below, 400 - above), old(400, 400 + below, 400 - above, -1), `short ${above}/${below}`);
-  }
+test("position outcome: the first bar after the entry to reach the stop or the target ends it", () => {
+  const long = { type: "long", points: [{ time: 10, price: 100 }, { time: 60, price: 95 }] }; // target 110
+  const bar = (time, low, high, close = (low + high) / 2) => ({ time, low, high, close });
+  // The entry bar itself doesn't count; then the target is reached at 30.
+  assert.deepEqual(positionOutcome(long, [bar(10, 90, 120), bar(20, 99, 104), bar(30, 101, 111), bar(40, 80, 90)]), { state: "target", time: 30, price: 110 });
+  // A bar reaching both counts as the stop.
+  assert.deepEqual(positionOutcome(long, [bar(20, 94, 112)]), { state: "stop", time: 20, price: 95 });
+  // Neither: open at the last close inside the box; bars past its right edge are left out.
+  assert.deepEqual(positionOutcome(long, [bar(20, 99, 104, 103), bar(50, 100, 106, 105), bar(70, 80, 90)]), { state: "open", time: 50, price: 105 });
+  // Nothing after the entry yet.
+  assert.equal(positionOutcome(long, [bar(5, 99, 101), bar(10, 99, 101)]), null);
+  const short = { type: "short", points: [{ time: 10, price: 100 }, { time: 60, price: 105 }] }; // target 90
+  assert.equal(positionOutcome(short, [bar(20, 89, 101)]).state, "target");
+  assert.equal(positionOutcome(short, [bar(20, 99, 105)]).state, "stop");
 });
 
-test("a click on a label moved outside the box still selects the drawing", () => {
+test("position handles: entry, stop and target on the left edge, the width on the right", () => {
   const layer = new DrawingLayer({ timeToX: (t) => t });
   layer.attached({ series: { priceToCoordinate: (p) => p }, requestUpdate() {} });
-  // A short with a 3-unit stop and a 6-unit target (y = price here): every label moves outside.
+  const long = { type: "long", points: [{ time: 100, price: 200 }, { time: 200, price: 180 }] }; // target 240
+  layer.setItems([long]);
+  assert.equal(layer.handleAt(long, 100, 200), 0);
+  assert.equal(layer.handleAt(long, 100, 180), 1);
+  assert.equal(layer.handleAt(long, 100, 240), TARGET_HANDLE);
+  assert.equal(layer.handleAt(long, 200, 200), WIDTH_HANDLE);
+  assert.equal(layer.handleAt(long, 200, 180), -1);
+});
+
+test("a click on a tag outside the box still selects the drawing", () => {
+  const layer = new DrawingLayer({ timeToX: (t) => t });
+  layer.attached({ series: { priceToCoordinate: (p) => p }, requestUpdate() {} });
+  // A short with a 3-unit stop and a 6-unit target (y = price here): the tags sit past the old margin.
   const short = { type: "short", points: [{ time: 100, price: 300 }, { time: 200, price: 297 }] };
   layer.setItems([short]);
   const { stop, target } = positionLevels(short);
   const at = Object.values(positionLabelYs(300, target, stop)).sort((p, q) => p - q);
-  assert.ok(at[0] < Math.min(stop, target) - 20 || at[2] > Math.max(stop, target) + 20); // past the old margin
   for (const y of at) for (const dy of [-8, 0, 8]) assert.equal(layer.hitTest(150, y + dy), short, `y ${y + dy}`);
   assert.equal(layer.hitTest(150, at[2] + 25), null);
   assert.equal(layer.hitTest(150, at[0] - 25), null);

@@ -1966,4 +1966,7 @@ export default {
   "Show tools": "显示工具",
   "Hide the drawing tools and this toolbar": "隐藏绘图工具和此工具栏",
   "Show the drawing tools and the chart toolbar": "显示绘图工具和图表工具栏",
+  "Target hit {result}": "已达目标 {result}",
+  "Stopped out {result}": "已止损 {result}",
+  "Open P&L {result}": "浮动盈亏 {result}",
 };

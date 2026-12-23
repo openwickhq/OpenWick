@@ -238,6 +238,12 @@ export function rectangleBounds(a, b, d, width) {
 // a handle of its own, given index TARGET_HANDLE (past the two stored points).
 export const POSITION_TOOLS = new Set(["long", "short"]);
 export const TARGET_HANDLE = 2;
+export const WIDTH_HANDLE = 3;
+// A position's handles on screen, in handle order: 0 the entry, 1 the stop, TARGET_HANDLE the
+// target, all on the left edge, and WIDTH_HANDLE on the right end of the entry line.
+const positionHandles = (x1, w, yEntry, yStop, yTarget) => [
+  { x: x1, y: yEntry }, { x: x1, y: yStop }, { x: x1, y: yTarget }, { x: x1 + w, y: yEntry },
+];
 export function positionLevels(d) {
   const dir = d.type === "short" ? -1 : 1;
   const entry = d.points[0].price;
@@ -268,21 +274,35 @@ export function drawingSizing(d, symbol, currency, moneyRate = null) {
   const r = positionSize({ entry, stop, target, account: s.account * k, risk: s.riskUnit === "amount" ? s.risk * k : s.risk, riskUnit: s.riskUnit, digits, unit });
   return r && { ...r, code, digits };
 }
-// Where a position drawing's labels go: the y of each label's middle, for the entry line and the
-// target and stop lines at yEntry, yTarget and yStop. Labels are 18 px tall. Each level's label sits
-// inside the box by its line unless its zone is too short to hold it beside the entry label; then it
-// moves outside, past its line (and past the entry label). The entry label sits above the entry line
-// unless the zone above is the shorter one and too short to hold it. With room to spare this is the
-// layout the position tools always had: entry label 9 px above its line, level labels 10 px inside.
+// Where a position drawing's tags go: the y of each tag's middle, for the entry line and the
+// target and stop lines at yEntry, yTarget and yStop. Tags are 18 px tall. The entry tag sits on its
+// line; the target and stop tags sit just outside the box, past their lines, and never closer to
+// the entry tag than one tag's height.
 export const LABEL_H = 18;
 export function positionLabelYs(yEntry, yTarget, yStop) {
-  const top = Math.min(yTarget, yStop), bottom = Math.max(yTarget, yStop);
-  const up = yEntry - top, down = bottom - yEntry;
-  const above = up >= 2 * LABEL_H + 1 || up >= down;
-  const entry = above ? yEntry - 9 : yEntry + 9;
-  const topY = (above ? up >= 2 * LABEL_H + 1 : up >= LABEL_H + 1) ? top + 10 : Math.min(top, above ? yEntry - LABEL_H : yEntry) - 10;
-  const bottomY = (above ? down >= LABEL_H + 1 : down >= 2 * LABEL_H + 1) ? bottom - 10 : Math.max(bottom, above ? yEntry : yEntry + LABEL_H) + 10;
-  return yTarget <= yStop ? { entry, target: topY, stop: bottomY } : { entry, target: bottomY, stop: topY };
+  // The target and stop are on opposite sides of the entry, even when a zone is too thin to see.
+  const tSide = Math.sign(yTarget - yEntry) || -Math.sign(yStop - yEntry) || -1;
+  const out = (y, side) => (side < 0 ? Math.min(y - 11, yEntry - LABEL_H - 2) : Math.max(y + 11, yEntry + LABEL_H + 2));
+  return { entry: yEntry, target: out(yTarget, tSide), stop: out(yStop, -tSide) };
+}
+// What the price did after a position's entry, from `bars` (time order): walking the bars after the
+// entry bar up to the box's right edge, the first to reach the stop ("stop") or the target
+// ("target") ends it; a bar reaching both counts as the stop. Otherwise it is still "open" at the
+// last bar's close. null when no bar has closed after the entry yet.
+export function positionOutcome(d, bars) {
+  if (!POSITION_TOOLS.has(d?.type) || !(d.points?.length >= 2) || !bars?.length) return null;
+  const { dir, stop, target } = positionLevels(d);
+  const t0 = d.points[0].time, t1 = Math.max(d.points[0].time, d.points[1].time);
+  let lo = 0, hi = bars.length;
+  while (lo < hi) { const m = (lo + hi) >> 1; if (bars[m].time <= t0) lo = m + 1; else hi = m; }
+  let last = null;
+  for (let i = lo; i < bars.length && bars[i].time <= t1; i++) {
+    const b = bars[i];
+    if (dir > 0 ? b.low <= stop : b.high >= stop) return { state: "stop", time: b.time, price: stop };
+    if (dir > 0 ? b.high >= target : b.low <= target) return { state: "target", time: b.time, price: target };
+    last = b;
+  }
+  return last && { state: "open", time: last.time, price: last.close };
 }
 // 2 shows as "2.0", 2.37 as "2.37".
 export const fmtRR = (rr) => (Math.round(rr * 10) === rr * 10 ? rr.toFixed(1) : rr.toFixed(2));
@@ -424,7 +444,10 @@ export class DrawingLayer {
       ctx.lineTo(x2, y2);
       ctx.stroke();
     };
+    // x null: centred on the position box, kept inside the pane (set by the long and short case).
+    let centred = null;
     const label = (txt, x, y, align = "left", bg = null) => {
+      if (x == null) x = centred(txt);
       ctx.textAlign = align;
       ctx.textBaseline = "middle";
       if (bg) {
@@ -561,47 +584,78 @@ export class DrawingLayer {
       }
       case "long":
       case "short": {
-        // See positionLevels: first point = entry, second = stop and width, target = rr × risk.
+        // See positionLevels: first point = entry and left edge, second = stop and right edge,
+        // target = rr × risk. The zones are shaded; after the entry, the part the price actually
+        // covered (positionOutcome) is shaded darker, to its exit or the last bar.
         const { dir, stop, target, rr } = positionLevels(d);
         const ys = this.y(stop),
           yt = this.y(target);
         const x1 = Math.min(a.x, b.x),
           w = Math.max(Math.abs(b.x - a.x), 40);
-        ctx.fillStyle = COLORS.up + "0.18)";
+        ctx.fillStyle = COLORS.up + "0.16)";
         ctx.fillRect(x1, a.y, w, yt - a.y);
-        ctx.fillStyle = COLORS.down + "0.18)";
+        ctx.fillStyle = COLORS.down + "0.16)";
         ctx.fillRect(x1, a.y, w, ys - a.y);
-        ctx.strokeStyle = "#787b86";
+        const out = positionOutcome(d, this.pane.tradeBars?.());
+        const xo = out && this.x(out.time), yo = out && this.y(out.price);
+        const won = out && dir * (out.price - a.price) >= 0;
+        if (xo != null && yo != null && xo > a.x) {
+          ctx.fillStyle = (won ? COLORS.up : COLORS.down) + "0.28)";
+          ctx.fillRect(a.x, a.y, Math.min(xo, x1 + w) - a.x, yo - a.y);
+          ctx.strokeStyle = (won ? COLORS.up : COLORS.down) + "0.9)";
+          ctx.setLineDash([4, 3]);
+          line(a.x, a.y, Math.min(xo, x1 + w), yo);
+          ctx.setLineDash([]);
+        }
+        ctx.strokeStyle = COLORS.up + "0.7)";
+        line(x1, yt, x1 + w, yt);
+        ctx.strokeStyle = COLORS.down + "0.7)";
+        line(x1, ys, x1 + w, ys);
+        ctx.strokeStyle = "rgba(140, 146, 160, 0.95)";
         line(x1, a.y, x1 + w, a.y);
         // With sizing on (drawingSizing), the labels add the quantity and the money at each level.
         const sz = drawingSizing(d, this.pane.cfg?.symbol, this.pane.shownCurrency?.(), this.pane.moneyRate ? (c, t) => this.pane.moneyRate(c, t) : null);
         const money = (v, sign) => (v > 0 ? sign : "") + fmtMoney(v, sz.code);
         const tPct = (((target - a.price) / a.price) * 100 * dir).toFixed(2),
           sPct = (((a.price - stop) / a.price) * 100 * dir).toFixed(2);
-        // Labels move out of a zone too short to hold them (positionLabelYs).
-        const at = positionLabelYs(a.y, yt, ys);
-        ctx.fillStyle = COLORS.up + "1)";
+        const at = positionLabelYs(a.y, yt, ys), mid = x1 + w / 2;
+        // Tags stay inside the pane when the box runs off its edge.
+        const inPane = (x, width) => Math.max(2, Math.min(x, size.width - width - 2));
+        centred = (txt) => { const tw = ctx.measureText(txt).width + 10; return inPane(mid - tw / 2, tw) + tw / 2; };
         label(
           sz ? loc("Target {price} ({pct}%)  {money}", { price: price(target), pct: tPct, money: money(sz.atTarget, "+") })
             : loc("Target {price} ({pct}%)", { price: price(target), pct: tPct }),
-          x1 + w / 2,
+          null,
           at.target,
           "center",
-          COLORS.up + "0.9)",
+          COLORS.up + "0.92)",
         );
         label(
           sz ? loc("Stop {price} ({pct}%)  {money}", { price: price(stop), pct: sPct, money: money(sz.atStop, "-") })
             : loc("Stop {price} ({pct}%)", { price: price(stop), pct: sPct }),
-          x1 + w / 2,
+          null,
           at.stop,
           "center",
-          COLORS.down + "0.9)",
+          COLORS.down + "0.92)",
         );
         const entryVars = { price: price(a.price), ratio: fmtRR(rr), qty: sz ? fmtQty(sz.qty, sz.digits) : "" };
         // A position that would cost more than the account is still shown, on an amber tag.
-        if (sz?.exceeds) label(loc("Entry {price}  Qty {qty} (exceeds account)  R:R {ratio}", entryVars), x1, at.entry, "left", COLORS.warn);
-        else label(sz ? loc("Entry {price}  Qty {qty}  R:R {ratio}", entryVars) : loc("Entry {price}  R:R {ratio}", entryVars), x1, at.entry, "left", "rgba(92, 98, 112, 0.92)");
-        if (active) pts.push({ x: a.x, y: yt });
+        const eTxt = sz?.exceeds ? loc("Entry {price}  Qty {qty} (exceeds account)  R:R {ratio}", entryVars)
+          : sz ? loc("Entry {price}  Qty {qty}  R:R {ratio}", entryVars) : loc("Entry {price}  R:R {ratio}", entryVars);
+        // The outcome so far, beside the entry tag: the move from the entry (and the money, with sizing).
+        let oTxt = "";
+        if (out) {
+          const pct = (dir * (out.price - a.price) / a.price) * 100;
+          const result = `${pct >= 0 ? "+" : ""}${pct.toFixed(2)}%` +
+            (sz && target !== a.price ? `  ${money((sz.atTarget * (out.price - a.price)) / (target - a.price), "+")}` : "");
+          oTxt = out.state === "target" ? loc("Target hit {result}", { result }) : out.state === "stop" ? loc("Stopped out {result}", { result }) : loc("Open P&L {result}", { result });
+        }
+        const we = ctx.measureText(eTxt).width + 10, wo = oTxt ? ctx.measureText(oTxt).width + 14 : 0;
+        const left = inPane(mid - (we + wo) / 2, we + wo + 4);
+        label(eTxt, left, at.entry, "left", sz?.exceeds ? COLORS.warn : "rgba(92, 98, 112, 0.95)");
+        if (oTxt) label(oTxt, left + we + 4, at.entry, "left", (won ? COLORS.up : COLORS.down) + "0.92)");
+        // Handles (positionHandles): entry, stop and target on the left edge, the width on the right.
+        if (active) pts.splice(0, pts.length, ...positionHandles(x1, w, a.y, ys, yt));
         break;
       }
       case "text": {
@@ -793,12 +847,15 @@ export class DrawingLayer {
   // Index of the drawing's point under (x, y), or -1, for resizing by its handles.
   handleAt(d, x, y) {
     if (d.type === "brush") return -1;
-    const i = d.points.findIndex(
-      (p) => Math.hypot(this.x(p.time) - x, this.y(p.price) - y) <= 7,
-    );
-    if (i >= 0 || !POSITION_TOOLS.has(d.type)) return i;
-    const tx = this.x(d.points[0].time), ty = this.y(positionLevels(d).target);
-    return tx != null && ty != null && Math.hypot(tx - x, ty - y) <= 7 ? TARGET_HANDLE : -1;
+    if (POSITION_TOOLS.has(d.type) && d.points.length >= 2) {
+      const ax = this.x(d.points[0].time), bx = this.x(d.points[1].time), ay = this.y(d.points[0].price);
+      const { stop, target } = positionLevels(d);
+      const ys = this.y(stop), yt = this.y(target);
+      if ([ax, bx, ay, ys, yt].some((v) => v == null)) return -1;
+      const x1 = Math.min(ax, bx), w = Math.max(Math.abs(bx - ax), 40);
+      return positionHandles(x1, w, ay, ys, yt).findIndex((p) => Math.hypot(p.x - x, p.y - y) <= 7);
+    }
+    return d.points.findIndex((p) => Math.hypot(this.x(p.time) - x, this.y(p.price) - y) <= 7);
   }
 
   // Middle button (chart.js startSweep): adds to `marked` the drawing under (x, y), or with `all`
@@ -868,8 +925,7 @@ export class DrawingLayer {
         dist = box && x >= 0 && x <= width && x >= box.left - 4 && x <= box.right + 4 &&
           y >= box.top - 4 && y <= box.bottom + 4 ? 3 : Infinity;
       } else if (POSITION_TOOLS.has(d.type) && b) {
-        // The whole box, from the stop to the target, and its labels: just outside it, or further
-        // out where positionLabelYs moved them.
+        // The whole box, from the stop to the target, and its tags just outside it (positionLabelYs).
         const yt = this.y(positionLevels(d).target), ys = this.y(positionLevels(d).stop);
         const x1 = Math.min(a.x, b.x), x2 = x1 + Math.max(Math.abs(b.x - a.x), 40);
         const at = yt != null && ys != null ? Object.values(positionLabelYs(a.y, yt, ys)) : [];

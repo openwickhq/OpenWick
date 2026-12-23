@@ -1966,4 +1966,7 @@ export default {
   "Show tools": "도구 보이기",
   "Hide the drawing tools and this toolbar": "그리기 도구와 이 도구 모음 숨기기",
   "Show the drawing tools and the chart toolbar": "그리기 도구와 차트 도구 모음 보이기",
+  "Target hit {result}": "목표 도달 {result}",
+  "Stopped out {result}": "손절 {result}",
+  "Open P&L {result}": "평가 손익 {result}",
 };

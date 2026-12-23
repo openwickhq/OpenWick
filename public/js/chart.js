@@ -11,7 +11,7 @@ import {
   kagi,
   pointFigure,
 } from "../lib/series.js";
-import { DrawingLayer, TOOL_BY_ID, constrain45, magnetPrice, sweepPoints, POSITION_TOOLS, TARGET_HANDLE, rrForTarget } from "./drawings.js";
+import { DrawingLayer, TOOL_BY_ID, constrain45, magnetPrice, sweepPoints, POSITION_TOOLS, TARGET_HANDLE, WIDTH_HANDLE, rrForTarget, positionLevels } from "./drawings.js";
 import { MeasureLayer } from "./quick-measure.js";
 import { DrawToolbar } from "./draw-toolbar.js";
 import { alpha } from "./theme.js";
@@ -596,6 +596,17 @@ export class ChartPane {
   showMsg(text) {
     this.msgEl.classList.toggle("hidden", !text);
     this.msgEl.innerHTML = esc(text).replace(/\n/g, "<br>");
+  }
+
+  // The real bars as far as the chart shows them (only up to the replay bar during a replay), in the
+  // shown currency: what a position drawing's outcome is worked out from (drawings.js).
+  tradeBars() {
+    const key = [this.bars, this.bars.length, this.bars.at(-1)?.close, this.replay?.index, this.fx?.from, this.fx?.to];
+    if (this._tradeKey?.every((v, i) => v === key[i])) return this._tradeBars;
+    let raw = this.replay ? this.bars.slice(0, this.replay.index + 1) : this.bars;
+    if (this.fx) raw = convertBars(raw, this.fx.from, this.fx.to);
+    this._tradeKey = key;
+    return (this._tradeBars = raw);
   }
 
   visibleBars() {
@@ -1277,7 +1288,12 @@ export class ChartPane {
       // A new drawing starts with the tool's default style, if one was set (draw-styles.js), and a
       // long or short with the last position sizing entered in this chart's currency.
       d.temp = { id: newUid(), type: tool, ...this.app.newDrawingStyle(tool), ...this.app.newDrawingSizing(tool, this.shownCurrency()), points: [pt] };
-      if (def.points > 1) d.temp.points.push({ ...pt });
+      if (POSITION_TOOLS.has(tool)) {
+        // A long or short is placed whole by one click: the entry there, the stop 1.5 average bar
+        // ranges away (positionStop), the target at 2:1 and the box 20 bars wide. Its handles change it.
+        d.temp.points.push(this.positionStop(pt, tool));
+        d.temp.done = true;
+      } else if (def.points > 1) d.temp.points.push({ ...pt });
     } else {
       d.temp.points[d.temp.points.length - 1] = pt;
       if (d.temp.points.length < def.points) d.temp.points.push({ ...pt });
@@ -1309,6 +1325,25 @@ export class ChartPane {
       return;
     }
     d.update();
+  }
+
+  // The second point of a new long or short placed at `pt`: 20 bars to the right, at a stop 1.5 times
+  // the average true range of the 14 bars up to the entry away (1% of the price without bars).
+  positionStop(pt, type) {
+    const bars = this.tradeBars();
+    let i = bars.findIndex((b) => b.time > pt.time) - 1;
+    if (i < 0) i = bars.length - 1;
+    let sum = 0, n = 0;
+    for (let k = Math.max(1, i - 13); k <= i; k++) {
+      const b = bars[k], pc = bars[k - 1].close;
+      sum += Math.max(b.high - b.low, Math.abs(b.high - pc), Math.abs(b.low - pc));
+      n++;
+    }
+    const atr = n ? sum / n : 0;
+    const risk = atr > 0 && atr < pt.price * 0.5 ? atr * 1.5 : Math.abs(pt.price) * 0.01;
+    const l = this.logicalOf(pt.time);
+    const time = l == null ? pt.time : this.timeOfLogical(l + 20);
+    return { time, price: pt.price - (type === "short" ? -1 : 1) * risk };
   }
 
   // Shift locks the line to 45° steps from `anchor`. The magnet (weak or strong, from the left
@@ -1422,15 +1457,42 @@ export class ChartPane {
     d.update();
     const orig = item.points.map((p) => ({ ...p }));
     const origRR = item.rr;
-    // The position tools' target handle sets the reward-to-risk ratio, not a stored point.
-    const target = handle === TARGET_HANDLE && POSITION_TOOLS.has(item.type);
+    // A position's handles (drawings.js positionHandles) each move one thing and keep the rest where
+    // it is: the entry, the stop or the target level, or the right edge. The target is not a stored
+    // point but the reward-to-risk ratio, so moving the entry or the stop recomputes rr to keep it.
+    const position = handle >= 0 && POSITION_TOOLS.has(item.type) ? positionLevels(item) : null;
     const ts = this.chart.timeScale();
     const move = (ev) => {
       const x = ev.clientX - r.left,
         y = ev.clientY - r.top;
-      if (target) {
+      if (position) {
         const price = this.main.coordinateToPrice(y);
-        if (price != null) item.rr = rrForTarget(item, price);
+        const time = this.timeOfLogical(ts.coordinateToLogical(x));
+        const { dir, target, stop } = position;
+        const tick = Math.abs(position.entry) * 1e-4 || 1e-8;
+        const keepTarget = (entry, stopPrice) => {
+          const risk = Math.abs(entry - stopPrice);
+          if (risk > 0) item.rr = Math.max(0.1, Math.abs(target - entry) / risk);
+        };
+        if (handle === TARGET_HANDLE) {
+          if (price != null) item.rr = rrForTarget(item, price);
+        } else if (handle === WIDTH_HANDLE) {
+          if (time != null && time > item.points[0].time) item.points[1] = { ...item.points[1], time };
+        } else if (handle === 1) {
+          // The stop stays on its side of the entry.
+          if (price != null) {
+            const p = dir > 0 ? Math.min(price, orig[0].price - tick) : Math.max(price, orig[0].price + tick);
+            item.points[1] = { ...item.points[1], price: p };
+            keepTarget(orig[0].price, p);
+          }
+        } else if (price != null && time != null) {
+          // The entry stays between the stop and the target, and left of the right edge.
+          const lo = Math.min(stop, target) + tick, hi = Math.max(stop, target) - tick;
+          const p = Math.min(hi, Math.max(lo, this.adjustPoint({ time, price }, null, ev).price));
+          if (time < item.points[1].time) item.points[0] = { time, price: p };
+          else item.points[0] = { ...item.points[0], price: p };
+          keepTarget(p, stop);
+        }
       } else if (handle >= 0) {
         const pt = this.pointAt({ point: { x, y }, logical: ts.coordinateToLogical(x) });
         const anchor = orig[handle === 0 ? 1 : 0];
