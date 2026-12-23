@@ -2201,7 +2201,7 @@ body.chart-only-bare.chart-only .focus-peek { display: flex; gap: 6px; position:
 /* The × on a recent search result (sym-search.js forgetButton): takes it out of Recent. Shown on
    the row under the pointer or picked with the arrow keys, and always on touch screens. */
 /* Every row keeps the room, so the exchange column lines up with and without the ×. */
-.ss-row, .ss-card .ss-row, .h-results a { position: relative; padding-right: 40px; }
+.ss-row, .ss-card .ss-row, .h-results a[data-i] { position: relative; padding-right: 40px; }
 .rs-x { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; color: var(--muted); cursor: pointer; opacity: 0; }
 .rs-x svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 .rs-x:hover { color: var(--text); box-shadow: inset 0 0 0 1px var(--card-border); }
