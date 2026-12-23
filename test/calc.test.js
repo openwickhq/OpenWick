@@ -77,3 +77,36 @@ test("CAGR and a return across currencies", () => {
   near(p.fxPct, 10);
   near(p.totalPct, -1);
 });
+
+import { tradeCharges, CHARGE_MARKETS } from "../public/lib/calc.js";
+
+test("trading charges for a round trip in each market", () => {
+  const amount = (r, name) => r.lines.find((l) => l.name === name)?.amount;
+  // India delivery: 100 shares bought at 1,000 and sold at 1,100, ₹20 an order
+  const d = tradeCharges({ market: "IN-delivery", buy: 1000, sell: 1100, qty: 100, commission: 20 });
+  near(amount(d, "Securities transaction tax"), 210);
+  near(amount(d, "Stamp duty"), 15);
+  near(amount(d, "Exchange transaction charges"), 210000 * 0.0000307);
+  near(amount(d, "GST"), 0.18 * (40 + 210000 * 0.0000307 + 210000 * 0.000001));
+  near(d.net, 10000 - d.total);
+  near(d.breakEven, 1000 + d.total / 100);
+  // intraday: STT only on the sale
+  near(amount(tradeCharges({ market: "IN-intraday", buy: 1000, sell: 1100, qty: 100 }), "Securities transaction tax"), 110000 * 0.00025);
+  // US: SEC fee on the sale; FINRA's fee is paused to the end of 2026 and capped per trade
+  const us = (date) => tradeCharges({ market: "US", buy: 100, sell: 110, qty: 100000, date });
+  near(amount(us("2026-12-23"), "SEC fee"), 11000000 * 0.0000206);
+  assert.equal(amount(us("2026-12-23"), "FINRA trading activity fee"), undefined);
+  near(amount(us("2027-01-05"), "FINRA trading activity fee"), 9.79);
+  // UK: stamp duty on the buy; the PTM levy only on a side over £10,000
+  const gb = tradeCharges({ market: "GB", buy: 50, sell: 40, qty: 210 });
+  near(amount(gb, "Stamp duty (UK companies)"), 52.5);
+  near(amount(gb, "PTM levy"), 1.5);
+  // Hong Kong: stamp duty on both sides, each rounded up to a whole dollar
+  near(amount(tradeCharges({ market: "HK", buy: 300.5, sell: 310, qty: 100 }), "Stamp duty"), 31 + 31);
+  // Japan: consumption tax on the commission only; Germany and crypto: the commission alone
+  near(amount(tradeCharges({ market: "JP", buy: 3000, sell: 3100, qty: 100, commission: 500 }), "Consumption tax"), 100);
+  near(tradeCharges({ market: "DE", buy: 100, sell: 100, qty: 10, commission: 1 }).total, 2);
+  near(tradeCharges({ market: "CRYPTO", buy: 100, sell: 100, qty: 10, commissionPct: 0.1 }).total, 2);
+  assert.equal(tradeCharges({ market: "XX", buy: 1, sell: 1, qty: 1 }), null);
+  assert.equal(Object.keys(CHARGE_MARKETS).length, 8);
+});

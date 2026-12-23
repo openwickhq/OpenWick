@@ -127,3 +127,83 @@ export function currencyReturn({ localPct, fxPct, buy, sell, rateBuy, rateSell }
   if (!Number.isFinite(a) || !Number.isFinite(b) || a < -1 || b <= -1) return null;
   return { totalPct: ((1 + a) * (1 + b) - 1) * 100, localPct: a * 100, fxPct: b * 100 };
 }
+
+// ---------- trading charges ----------
+// The taxes and exchange fees on one round trip (a buy and a sale), per market, as published and
+// checked on CHARGES_CHECKED. They change: the page shows each rate it used and asks you to check
+// your broker's contract note. Your broker's commission is yours to enter (per order and/or %).
+// rate: a share of the side's value; perShare / perOrder: amounts; side: "buy", "sell" or "both";
+// onCommission: a tax on the commission and on the lines marked taxed (India's GST, Japan's
+// consumption tax); over: only when the side's value is above it; cap: most per side; off: a
+// [from, to] date range when it isn't charged; roundUp: to a whole unit (Hong Kong's stamp duty).
+export const CHARGES_CHECKED = "2026-12-23";
+export const CHARGE_MARKETS = {
+  "IN-delivery": { cur: "INR", lines: [
+    { name: "Securities transaction tax", rate: 0.001, side: "both" },
+    { name: "Exchange transaction charges", rate: 0.0000307, side: "both", taxed: true },
+    { name: "SEBI fee", rate: 0.000001, side: "both", taxed: true },
+    { name: "Stamp duty", rate: 0.00015, side: "buy" },
+    { name: "GST", onCommission: 0.18 },
+  ] },
+  "IN-intraday": { cur: "INR", lines: [
+    { name: "Securities transaction tax", rate: 0.00025, side: "sell" },
+    { name: "Exchange transaction charges", rate: 0.0000307, side: "both", taxed: true },
+    { name: "SEBI fee", rate: 0.000001, side: "both", taxed: true },
+    { name: "Stamp duty", rate: 0.00003, side: "buy" },
+    { name: "GST", onCommission: 0.18 },
+  ] },
+  US: { cur: "USD", lines: [
+    { name: "SEC fee", rate: 0.0000206, side: "sell" },
+    { name: "FINRA trading activity fee", perShare: 0.000195, side: "sell", cap: 9.79, off: ["2026-10-01", "2026-12-31"] },
+  ] },
+  GB: { cur: "GBP", lines: [
+    { name: "Stamp duty (UK companies)", rate: 0.005, side: "buy" },
+    { name: "PTM levy", perOrder: 1.5, side: "both", over: 10000 },
+  ] },
+  JP: { cur: "JPY", lines: [{ name: "Consumption tax", onCommission: 0.1 }] },
+  DE: { cur: "EUR", lines: [] },
+  HK: { cur: "HKD", lines: [
+    { name: "Stamp duty", rate: 0.001, side: "both", roundUp: true },
+    { name: "SFC levy", rate: 0.000027, side: "both" },
+    { name: "AFRC levy", rate: 0.0000015, side: "both" },
+    { name: "Trading fee", rate: 0.0000565, side: "both" },
+    { name: "Settlement fee", rate: 0.000042, side: "both" },
+  ] },
+  CRYPTO: { cur: "", lines: [] },
+};
+
+// One round trip's charges: buy `qty` at `buy`, sell at `sell`, in `market` (a CHARGE_MARKETS key).
+// commission: per order (charged on the buy and the sale); commissionPct: % of each side's value.
+// { lines: [{ name, rate?, amount }], total, turnover, gross, net, breakEven } where breakEven is the
+// sale price at which the trade covers its charges (charges held at this trade's size).
+export function tradeCharges({ market, buy, sell, qty, commission = 0, commissionPct = 0, date = new Date().toISOString().slice(0, 10) }) {
+  const m = CHARGE_MARKETS[market];
+  buy = num(buy), sell = num(sell), qty = num(qty);
+  const perOrder = commission === "" || commission == null ? 0 : num(commission);
+  const pctC = commissionPct === "" || commissionPct == null ? 0 : num(commissionPct) / 100;
+  if (!m || !pos(buy) || !(sell >= 0) || !pos(qty) || !(perOrder >= 0) || !(pctC >= 0)) return null;
+  const value = { buy: buy * qty, sell: sell * qty };
+  const sides = (s) => (s === "both" ? ["buy", "sell"] : [s]);
+  const lines = [];
+  let taxedBase = 0;
+  const comm = (perOrder ? 2 * perOrder : 0) + pctC * (value.buy + value.sell);
+  if (comm) lines.push({ name: "Commission", amount: comm });
+  taxedBase += comm;
+  for (const l of m.lines) {
+    if (l.onCommission != null || (l.off && date >= l.off[0] && date <= l.off[1])) continue;
+    let amount = 0;
+    for (const s of sides(l.side)) {
+      if (l.over != null && !(value[s] > l.over)) continue;
+      let a = l.rate != null ? l.rate * value[s] : l.perShare != null ? l.perShare * qty : l.perOrder;
+      if (l.cap != null) a = Math.min(a, l.cap);
+      if (l.roundUp) a = Math.ceil(a - 1e-9);
+      amount += a;
+    }
+    if (l.taxed) taxedBase += amount;
+    lines.push({ name: l.name, ...(l.rate != null ? { rate: l.rate * 100 } : {}), amount });
+  }
+  for (const l of m.lines) if (l.onCommission != null && taxedBase > 0) lines.push({ name: l.name, rate: l.onCommission * 100, amount: l.onCommission * taxedBase });
+  const total = lines.reduce((s, l) => s + l.amount, 0);
+  const gross = value.sell - value.buy;
+  return { cur: m.cur, lines, total, turnover: value.buy + value.sell, gross, net: gross - total, breakEven: buy + total / qty };
+}

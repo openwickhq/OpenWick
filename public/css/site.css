@@ -647,6 +647,7 @@ html { scrollbar-gutter: stable; }
 .calc-f input, .calc-f select { height: 36px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--input); color: var(--text); font: inherit; font-size: 14px; font-variant-numeric: tabular-nums; min-width: 0; }
 .calc-f input:focus, .calc-f select:focus { outline: 0; border-color: var(--accent); }
 .calc-f input.bad { border-color: var(--down); }
+.calc-f.wide { grid-column: 1 / -1; }
 .calc-check { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text); cursor: pointer; }
 .calc-out { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
 .calc-r { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 3px 0; font-size: 13px; }

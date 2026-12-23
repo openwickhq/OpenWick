@@ -1,11 +1,12 @@
 // The Calculators page (/calculators): position size, risk-reward, average price, futures
-// liquidation, SIP, lump sum, CAGR and a return across currencies. Each card works out its answer as
+// liquidation, SIP, lump sum, CAGR, a return across currencies, and a trade's charges per market. Each card works out its answer as
 // you type, from public/lib/calc.js (the same maths as the website's calculator pages). Amounts are
 // plain numbers in whatever currency you use; what you type is kept on this computer.
 import { esc } from "./api.js";
 import { $, mountSite } from "./site.js";
-import { lang, loc } from "./i18n.js";
+import { lang, loc, locx } from "./i18n.js";
 import { parseAmount } from "./position-size.js";
+import { countryCode } from "./country.js";
 import * as calc from "../lib/calc.js";
 
 const SAVE = "ow.calculators";
@@ -25,10 +26,21 @@ const keep = () => {
 
 const nf = (d) => new Intl.NumberFormat(lang, { maximumFractionDigits: d, minimumFractionDigits: 0 });
 const money = (v) => (Number.isFinite(v) ? nf(Math.abs(v) >= 100 ? 2 : 4).format(v) : "—");
+const cents = (v) => (Number.isFinite(v) ? new Intl.NumberFormat(lang, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v) : "—");
 const price = (v) => (Number.isFinite(v) ? nf(Math.abs(v) >= 1 ? 4 : 8).format(v) : "—");
 const qty = (v) => (Number.isFinite(v) ? nf(8).format(v) : "—");
 const pct = (v, signed = false) => (Number.isFinite(v) ? `${signed && v > 0 ? "+" : ""}${nf(2).format(v)}%` : "—");
 const cls = (v) => (!Number.isFinite(v) || v === 0 ? "" : v > 0 ? "up" : "down");
+
+// The charges card's markets, and the names of the charge lines (calc.js CHARGE_MARKETS).
+const CHARGE_LABELS = {
+  "IN-delivery": loc("India (NSE), delivery"), "IN-intraday": loc("India (NSE), intraday"), US: loc("United States"),
+  GB: loc("United Kingdom"), JP: loc("Japan"), DE: loc("Germany"), HK: loc("Hong Kong"), CRYPTO: loc("Crypto"),
+};
+locx("Commission"); locx("Securities transaction tax"); locx("Exchange transaction charges"); locx("SEBI fee");
+locx("Stamp duty"); locx("GST"); locx("SEC fee"); locx("FINRA trading activity fee"); locx("Stamp duty (UK companies)");
+locx("PTM levy"); locx("Consumption tax"); locx("SFC levy"); locx("AFRC levy"); locx("Trading fee"); locx("Settlement fee");
+const checked = new Date(`${calc.CHARGES_CHECKED}T00:00:00Z`).toLocaleDateString(lang, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
 // Each card: its fields ([key, label, default, kind]) and what it shows from them.
 // kind: "num" (the default), "side" (long/short), "check".
@@ -133,6 +145,20 @@ const CARDS = [
       ];
     },
   },
+  {
+    id: "charges", title: loc("Trading charges"), about: loc("The taxes and exchange fees on a buy and a sale, plus your broker's commission."),
+    fields: [["market", loc("Market"), countryCode() === "IN" ? "IN-delivery" : countryCode(), "market"], ["qty", loc("Quantity"), "100"], ["buy", loc("Buy price"), ""], ["sell", loc("Sell price"), ""], ["commission", loc("Commission per order"), "0"], ["commissionPct", loc("Commission (%)"), "0"]],
+    run: (v) => {
+      const r = calc.tradeCharges(v);
+      return r && [
+        [loc("Total charges"), cents(r.total), "big"],
+        ...r.lines.map((l) => [l.rate != null ? `${loc(l.name)} (${nf(6).format(l.rate)}%)` : loc(l.name), cents(l.amount)]),
+        [loc("Profit or loss after charges"), cents(r.net), cls(r.net)],
+        [loc("Sale price to break even"), price(r.breakEven)],
+        [loc("Rates checked on {date}. They change: check your broker's contract note.", { date: checked }), "", "note"],
+      ];
+    },
+  },
 ];
 
 function field(card, [key, label, dflt, kind = "num"]) {
@@ -140,6 +166,8 @@ function field(card, [key, label, dflt, kind = "num"]) {
   const val = saved[card.id]?.[key] ?? dflt;
   if (kind === "check")
     return `<label class="calc-check"><input type="checkbox" id="${id}" data-k="${key}"${val ? " checked" : ""} /> ${esc(label)}</label>`;
+  if (kind === "market")
+    return `<label class="calc-f wide" for="${id}"><span>${esc(label)}</span><select id="${id}" data-k="${key}">${Object.entries(CHARGE_LABELS).map(([k, l]) => `<option value="${k}"${val === k ? " selected" : ""}>${esc(l)}</option>`).join("")}</select></label>`;
   if (kind === "side")
     return `<label class="calc-f" for="${id}"><span>${esc(label)}</span><select id="${id}" data-k="${key}"><option value="long"${val === "long" ? " selected" : ""}>${esc(loc("Long"))}</option><option value="short"${val === "short" ? " selected" : ""}>${esc(loc("Short"))}</option></select></label>`;
   return `<label class="calc-f" for="${id}"><span>${esc(label)}</span><input id="${id}" data-k="${key}" inputmode="decimal" autocomplete="off" value="${esc(val)}" /></label>`;
@@ -150,7 +178,7 @@ function update(card, el) {
   for (const [key, , , kind = "num"] of card.fields) {
     const input = el.querySelector(`[data-k="${key}"]`);
     if (kind === "check") v[key] = raw[key] = input.checked;
-    else if (kind === "side") v[key] = raw[key] = input.value;
+    else if (kind === "side" || kind === "market") v[key] = raw[key] = input.value;
     else {
       raw[key] = input.value;
       const n = parseAmount(input.value);
@@ -168,7 +196,7 @@ function update(card, el) {
 
 await mountSite("calculators");
 $("#calcTitle").textContent = loc("Calculators");
-$("#calcFoot").textContent = loc("Arithmetic only, before costs and taxes. Not investment advice.");
+$("#calcFoot").textContent = loc("Estimates from plain arithmetic. Not investment advice.");
 $("#calcs").innerHTML = CARDS.map((c) =>
   `<section class="calc" id="calc-${c.id}"><h2>${esc(c.title)}</h2><p class="calc-about">${esc(c.about)}</p><div class="calc-fields">${c.fields.map((f) => field(c, f)).join("")}</div><div class="calc-out" aria-live="polite"></div></section>`).join("");
 for (const c of CARDS) {
