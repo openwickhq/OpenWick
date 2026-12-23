@@ -2092,4 +2092,12 @@ export default {
   "Since you were last here": "前回の訪問以降",
   "and {n} more": "ほか {n} 件",
   "No bar for that day: a holiday, or not in the data": "その日の足がありません：休場日か、データにない日です",
+  "World \u00b7 Markets \u00b7 OpenWick": "世界 · マーケット · OpenWick",
+  "World": "世界",
+  "Worldwide": "世界全体",
+  "Rise": "上昇",
+  "Fall": "下落",
+  "The six stock markets and Bitcoin, day by day, in the order their trading day starts. A darker day is a bigger move for that market. Click a day for what moved with it.": "6つの株式市場とビットコインを、取引日が始まる順に1日ずつ並べています。色が濃い日ほど、その市場にとって大きな動きです。日をクリックすると、同じ時に何が動いたかがわかります。",
+  "Each market's benchmark, weekdays only, newest first. Shading: the move against that market's own usual daily move. Worldwide: four or more markets traded that day and at least two thirds of them moved 1.5\u00d7 their usual move or more the same way.": "各市場の代表指数、平日のみ、新しい順。濃さ：その市場のふだんの1日の動きと比べた大きさ。世界全体：その日に4つ以上の市場が取引され、その3分の2以上が同じ方向にふだんの1.5倍以上動いた日。",
+  "No day in these weeks": "この数週間はなし",
 };

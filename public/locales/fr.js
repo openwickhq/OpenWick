@@ -2092,4 +2092,12 @@ export default {
   "Since you were last here": "Depuis votre dernière visite",
   "and {n} more": "et {n} de plus",
   "No bar for that day: a holiday, or not in the data": "Pas de bougie ce jour-là : jour férié, ou absent des données",
+  "World \u00b7 Markets \u00b7 OpenWick": "Monde · Marchés · OpenWick",
+  "World": "Monde",
+  "Worldwide": "Mondial",
+  "Rise": "Hausse",
+  "Fall": "Baisse",
+  "The six stock markets and Bitcoin, day by day, in the order their trading day starts. A darker day is a bigger move for that market. Click a day for what moved with it.": "Les six marchés d'actions et le bitcoin, jour par jour, dans l'ordre où commence leur séance. Plus un jour est foncé, plus le mouvement est grand pour ce marché. Cliquez sur un jour pour voir ce qui a bougé en même temps.",
+  "Each market's benchmark, weekdays only, newest first. Shading: the move against that market's own usual daily move. Worldwide: four or more markets traded that day and at least two thirds of them moved 1.5\u00d7 their usual move or more the same way.": "L'indice de référence de chaque marché, jours de semaine seulement, le plus récent d'abord. Teinte : le mouvement par rapport au mouvement quotidien habituel de ce marché. Mondial : quatre marchés ou plus ont coté ce jour-là et au moins deux tiers d'entre eux ont bougé de 1,5× leur mouvement habituel ou plus dans le même sens.",
+  "No day in these weeks": "Aucun jour ces dernières semaines",
 };

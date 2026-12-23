@@ -332,6 +332,7 @@ async function handle(req, res) {
       return serveStatic(res, PUBLIC, `${p.slice(1)}.html`);
     if (p === "/markets") return serveStatic(res, PUBLIC, "movers.html");
     if (p === "/crypto") return serveStatic(res, PUBLIC, "crypto.html");
+    if (p === "/world") return serveStatic(res, PUBLIC, "world.html");
     if (p === "/notes") return serveStatic(res, PUBLIC, "notes.html");
     if (p === "/whats-new") return serveStatic(res, PUBLIC, "whats-new.html");
     if (p === "/journal") return serveStatic(res, PUBLIC, "journal.html");

@@ -2092,4 +2092,12 @@ export default {
   "Since you were last here": "지난 방문 이후",
   "and {n} more": "외 {n}개",
   "No bar for that day: a holiday, or not in the data": "그날의 봉이 없습니다: 휴장일이거나 데이터에 없습니다",
+  "World \u00b7 Markets \u00b7 OpenWick": "세계 · 시장 · OpenWick",
+  "World": "세계",
+  "Worldwide": "전 세계",
+  "Rise": "상승",
+  "Fall": "하락",
+  "The six stock markets and Bitcoin, day by day, in the order their trading day starts. A darker day is a bigger move for that market. Click a day for what moved with it.": "6개 주식시장과 비트코인을 거래일이 시작되는 순서대로 하루씩 보여 줍니다. 색이 진할수록 그 시장에서는 큰 움직임입니다. 날짜를 누르면 그때 함께 움직인 것을 볼 수 있습니다.",
+  "Each market's benchmark, weekdays only, newest first. Shading: the move against that market's own usual daily move. Worldwide: four or more markets traded that day and at least two thirds of them moved 1.5\u00d7 their usual move or more the same way.": "각 시장의 대표 지수, 평일만, 최신순. 음영: 그 시장의 평소 하루 움직임에 비한 크기. 전 세계: 그날 4개 이상의 시장이 거래되었고 그중 3분의 2 이상이 같은 방향으로 평소의 1.5배 이상 움직인 날.",
+  "No day in these weeks": "최근 몇 주간 없음",
 };

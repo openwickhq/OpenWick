@@ -444,7 +444,7 @@ test('yahoo daily: today\'s bar left empty is completed from the quote, an older
 });
 
 test('movers and breadth pages, and the index member lists they use', async () => {
-  for (const [p, title] of [['/movers', 'Markets'], ['/breadth', 'Markets'], ['/markets', 'Markets'], ['/notes', 'Notes']]) {
+  for (const [p, title] of [['/movers', 'Markets'], ['/breadth', 'Markets'], ['/markets', 'Markets'], ['/world', 'Markets'], ['/notes', 'Notes']]) {
     const page = await (await fetch(`${base}${p}`)).text();
     assert.ok(page.includes(`<h1>${title}</h1>`), p);
   }

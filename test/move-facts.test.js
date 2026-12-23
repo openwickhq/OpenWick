@@ -107,3 +107,36 @@ test("the other markets that day, and when a move was part of a worldwide one", 
   // a normal-sized move is never called worldwide
   assert.equal(worldMove({ pct: -0.5, x: 0.6 }, [big(-2), big(-1.5), big(-2.5), big(-1)]), false);
 });
+
+test("world board: weekday moves per market, newest first, with worldwide days", async () => {
+  const { worldBoard } = await import("../public/js/move-facts.js");
+  // Daily bars from 2026-09-01 (a Tuesday), every day for crypto, weekdays for the others; calm
+  // moves of ±1%, then the given moves on the last weekdays (oldest first).
+  const start = Date.UTC(2026, 8, 1) / 1000;
+  const barsOf = (last, everyDay = false) => {
+    const days = [];
+    for (let t = start; t < start + 80 * 86400; t += 86400) if (everyDay || ![0, 6].includes(new Date(t * 1000).getUTCDay())) days.push(t);
+    const weekdays = days.filter((t) => ![0, 6].includes(new Date(t * 1000).getUTCDay()));
+    const special = new Map(last.map((m, k) => [weekdays[weekdays.length - last.length + k], m]));
+    let close = 100;
+    return days.map((t, i) => { if (i) close *= 1 + (special.has(t) ? special.get(t) : i % 2 ? 1 : -1) / 100; return { time: t, close }; });
+  };
+  const fall = [-1, 1, -4]; // the last weekday a big fall
+  const series = [
+    { code: "JP", bars: barsOf(fall) }, { code: "HK", bars: barsOf(fall) }, { code: "IN", bars: barsOf([-1, 1, -3]) },
+    { code: "US", bars: barsOf([-1, 1, 1]) }, { code: "CRYPTO", bars: barsOf([1, 1, -5], true) },
+  ];
+  const b = worldBoard(series, 5);
+  assert.equal(b.dates.length, 5);
+  assert.ok(b.dates.every((d, i) => i === 0 || d < b.dates[i - 1]), "newest first");
+  assert.ok(b.dates.every((d) => ![0, 6].includes(new Date(d).getUTCDay())), "weekdays only");
+  const last = b.dates[0];
+  assert.equal(Math.round(b.rows[0].cells.get(last).pct), -4);
+  assert.ok(b.rows[0].cells.get(last).x > 3);
+  assert.equal(b.world[last], "fall", "4 of 5 markets fell hard");
+  assert.equal(b.world[b.dates[1]], undefined);
+  // Only three markets with a bar that day: never called worldwide.
+  const few = worldBoard(series.slice(0, 3), 5);
+  assert.equal(few.world[few.dates[0]], undefined);
+  assert.deepEqual(worldBoard([], 5), { dates: [], rows: [], world: {} });
+});

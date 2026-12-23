@@ -3,6 +3,7 @@
 // move split into the symbol's own part and the exchange rate's when the chart shows another currency.
 import { countryOf } from "../lib/markets.js";
 import { crossRate } from "./fx.js";
+import { moveAt } from "./big-moves.js";
 
 // Each market's benchmark: the index the app shows first for it, and Bitcoin for crypto.
 export const BENCHMARKS = {
@@ -18,7 +19,7 @@ export const BENCHMARKS = {
 // The other markets on the same date, in the order their trading day starts: Tokyo, Hong Kong,
 // Mumbai, Frankfurt, London, New York, then Bitcoin, which trades all day. `bench`: the symbol's own
 // benchmark (benchmarkOf), left out; null keeps them all.
-const DAY_ORDER = ["JP", "HK", "IN", "DE", "GB", "US", "CRYPTO"];
+export const DAY_ORDER = ["JP", "HK", "IN", "DE", "GB", "US", "CRYPTO"];
 export const otherMarkets = (bench) => DAY_ORDER.map((c) => BENCHMARKS[c]).filter((b) => b.symbol !== bench?.symbol);
 
 // True when the move was part of a worldwide one: a big move (1.5× usual or more) that at least two
@@ -82,4 +83,29 @@ export function currencySplit(bars, i, fx) {
   if (!(k0 > 0) || !(k1 > 0)) return null;
   const own = b.close / prev.close - 1, rate = k1 / k0 - 1;
   return { total: ((1 + own) * (1 + rate) - 1) * 100, own: own * 100, rate: rate * 100 };
+}
+
+// The World board (world-page.js): each market's daily move (moveAt: percent and times its usual
+// move) on the last `days` weekdays that any of them has a bar for, newest first, and the days that
+// were a worldwide rise or fall by worldMove's rule (four or more markets with a bar, at least two
+// thirds of them a big move the same way). series: [{ code, bars }] in the order to show.
+export function worldBoard(series, days = 15) {
+  const rows = series.map(({ code, bars }) => {
+    const cells = new Map();
+    for (let i = (bars?.length || 0) - 1; i >= 1 && cells.size < days * 2; i--) {
+      const d = new Date(bars[i].time * 1000), day = d.getUTCDay();
+      if (day === 0 || day === 6) continue;
+      const m = moveAt(bars, i);
+      if (m) cells.set(d.toISOString().slice(0, 10), { ...m, time: bars[i].time });
+    }
+    return { code, cells };
+  });
+  const dates = [...new Set(rows.flatMap((r) => [...r.cells.keys()]))].sort().reverse().slice(0, days);
+  const world = {};
+  for (const date of dates) {
+    const open = rows.map((r) => r.cells.get(date)).filter(Boolean);
+    for (const sign of [1, -1])
+      if (open.length >= 4 && open.filter((m) => m.x >= 1.5 && Math.sign(m.pct) === sign).length >= (2 / 3) * open.length) world[date] = sign > 0 ? "rise" : "fall";
+  }
+  return { dates, rows, world };
 }

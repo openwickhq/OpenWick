@@ -2092,4 +2092,12 @@ export default {
   "Since you were last here": "自你上次来过以后",
   "and {n} more": "还有 {n} 个",
   "No bar for that day: a holiday, or not in the data": "那天没有K线：休市，或数据中没有",
+  "World \u00b7 Markets \u00b7 OpenWick": "世界 · 市场 · OpenWick",
+  "World": "世界",
+  "Worldwide": "全球",
+  "Rise": "上涨",
+  "Fall": "下跌",
+  "The six stock markets and Bitcoin, day by day, in the order their trading day starts. A darker day is a bigger move for that market. Click a day for what moved with it.": "六个股票市场和比特币，逐日排列，按各自交易日开始的先后排序。颜色越深，表示这一天对该市场来说波动越大。点击某一天，查看当时还有什么在动。",
+  "Each market's benchmark, weekdays only, newest first. Shading: the move against that market's own usual daily move. Worldwide: four or more markets traded that day and at least two thirds of them moved 1.5\u00d7 their usual move or more the same way.": "每个市场的基准指数，仅限工作日，最新的在前。深浅：与该市场自身通常日波动相比的大小。全球：当天至少有四个市场交易，且其中至少三分之二同向波动达到其通常幅度的 1.5 倍或以上。",
+  "No day in these weeks": "这几周没有",
 };

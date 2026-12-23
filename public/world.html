@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en" data-theme="dark" class="page">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>World · Markets · OpenWick</title>
+    <link rel="icon" type="image/svg+xml" href="/img/logo.svg" />
+    <script src="/js/theme-boot.js"></script>
+    <link rel="stylesheet" href="/css/app.css" />
+    <link rel="stylesheet" href="/css/site.css" />
+    <link rel="stylesheet" href="/css/menus.css" />
+  </head>
+  <body>
+    <header class="h-nav"></header>
+    <main class="wrap">
+      <div class="pg-head">
+        <h1>Markets</h1>
+        <nav class="seg" aria-label="Markets views"><a href="/movers">Movers</a><a href="/breadth">Breadth</a><a href="/crypto">Crypto</a><a class="active" href="/world">World</a></nav>
+        <span class="spacer"></span>
+      </div>
+      <p class="wb-lede">The six stock markets and Bitcoin, day by day, in the order their trading day starts. A darker day is a bigger move for that market. Click a day for what moved with it.</p>
+      <div class="sc-wrap wb-wrap"><table class="wb" id="board"><tbody><tr><td><div class="skeleton"></div></td></tr></tbody></table></div>
+      <div class="sc-meta"><span class="muted">Each market's benchmark, weekdays only, newest first. Shading: the move against that market's own usual daily move. Worldwide: four or more markets traded that day and at least two thirds of them moved 1.5× their usual move or more the same way.</span></div>
+    </main>
+    <script type="module" src="/js/world-page.js"></script>
+  </body>
+</html>
