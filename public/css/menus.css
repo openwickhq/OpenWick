@@ -148,3 +148,6 @@ select optgroup { padding-top: 4px; font-size: 11px; font-weight: 600; letter-sp
 select optgroup option { text-transform: none; letter-spacing: 0; }
 select optgroup legend { padding: 4px 10px; }
 @media (prefers-reduced-motion: reduce) { select::picker-icon { transition: none; } }
+
+/* Tool names in the drawing tools menus stay on one line. */
+.draw-fly button span { white-space: nowrap; }

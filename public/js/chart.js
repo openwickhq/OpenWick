@@ -475,8 +475,8 @@ export class ChartPane {
     return b == null ? a : a + (l - i) * (b - a);
   }
 
-  formatPrice(v) {
-    return fmtPrice(v);
+  formatPrice(v, ref) {
+    return fmtPrice(v, ref);
   }
 
   // ---------- data ----------

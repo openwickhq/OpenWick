@@ -66,9 +66,10 @@ export function download(name, content, type = "text/csv") {
   }, 1000);
 }
 
-export function fmtPrice(v) {
+// `ref` sets the decimals: a change of 72 on a 1,300 price shows as 72.00, like the price itself.
+export function fmtPrice(v, ref = v) {
   if (v == null || !Number.isFinite(v)) return "—";
-  const a = Math.abs(v);
+  const a = Number.isFinite(ref) && ref !== v ? Math.max(Math.abs(ref), 1e-12) : Math.abs(v);
   if (a >= 1e6) return fmtNum(v);
   const d = a >= 1000 ? 2 : a >= 1 ? (a >= 100 ? 2 : 4) : a >= 0.01 ? 6 : 8;
   return v.toLocaleString(undefined, {

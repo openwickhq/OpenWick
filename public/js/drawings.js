@@ -69,13 +69,13 @@ export const TOOLS = [
     id: "long",
     label: locx("Long position"),
     points: 2,
-    icon: '<rect x="4" y="5" width="16" height="7" fill="currentColor" fill-opacity=".25"/><rect x="4" y="12" width="16" height="7"/>',
+    icon: '<rect x="4" y="4" width="16" height="16" rx="1.5"/><path d="M4 14h16M12 11V6.5M9.5 9l2.5-2.5 2.5 2.5"/>',
   },
   {
     id: "short",
     label: locx("Short position"),
     points: 2,
-    icon: '<rect x="4" y="5" width="16" height="7"/><rect x="4" y="12" width="16" height="7" fill="currentColor" fill-opacity=".25"/>',
+    icon: '<rect x="4" y="4" width="16" height="16" rx="1.5"/><path d="M4 10h16M12 13v4.5M9.5 15l2.5 2.5 2.5-2.5"/>',
   },
   {
     id: "text",
@@ -457,7 +457,7 @@ export class DrawingLayer {
         : p;
       return [e1, e2];
     };
-    const price = (v) => this.pane.formatPrice(v);
+    const price = (v, ref) => this.pane.formatPrice(v, ref);
 
     switch (d.type) {
       case "trend":
@@ -551,7 +551,7 @@ export class DrawingLayer {
           pct = (diff / a.price) * 100;
         ctx.fillStyle = (up ? COLORS.up : COLORS.down) + "1)";
         label(
-          `${diff >= 0 ? "+" : ""}${price(diff)} (${pct >= 0 ? "+" : ""}${pct.toFixed(2)}%)  ${bars} bars`,
+          `${diff >= 0 ? "+" : ""}${price(diff, a.price)} (${pct >= 0 ? "+" : ""}${pct.toFixed(2)}%)  ${bars} bars`,
           (a.x + b.x) / 2,
           b.y + (up ? -14 : 14),
           "center",
@@ -597,11 +597,10 @@ export class DrawingLayer {
           "center",
           COLORS.down + "0.9)",
         );
-        ctx.fillStyle = "#787b86";
         const entryVars = { price: price(a.price), ratio: fmtRR(rr), qty: sz ? fmtQty(sz.qty, sz.digits) : "" };
         // A position that would cost more than the account is still shown, on an amber tag.
         if (sz?.exceeds) label(loc("Entry {price}  Qty {qty} (exceeds account)  R:R {ratio}", entryVars), x1, at.entry, "left", COLORS.warn);
-        else label(sz ? loc("Entry {price}  Qty {qty}  R:R {ratio}", entryVars) : loc("Entry {price}  R:R {ratio}", entryVars), x1 + 4, at.entry);
+        else label(sz ? loc("Entry {price}  Qty {qty}  R:R {ratio}", entryVars) : loc("Entry {price}  R:R {ratio}", entryVars), x1, at.entry, "left", "rgba(92, 98, 112, 0.92)");
         if (active) pts.push({ x: a.x, y: yt });
         break;
       }
@@ -751,7 +750,7 @@ export class DrawingLayer {
           head(mx, b.y, b.y > a.y ? Math.PI / 2 : -Math.PI / 2);
           const diff = b.price - a.price,
             pct = (diff / a.price) * 100;
-          txt = `${diff >= 0 ? "+" : ""}${price(diff)} (${pct >= 0 ? "+" : ""}${pct.toFixed(2)}%)`;
+          txt = `${diff >= 0 ? "+" : ""}${price(diff, a.price)} (${pct >= 0 ? "+" : ""}${pct.toFixed(2)}%)`;
           label(txt, mx, b.y + (b.y > a.y ? 14 : -14), "center", color);
         } else {
           line(a.x, a.y, a.x, b.y);

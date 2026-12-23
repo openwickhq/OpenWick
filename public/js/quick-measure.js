@@ -123,7 +123,7 @@ export class MeasureLayer {
     }
     // The label sits beside the end point, kept inside the pane.
     ctx.font = "600 12px -apple-system, Segoe UI, Roboto, sans-serif";
-    const lines = measureLines(st, (v) => p.formatPrice(v), document.documentElement.lang || "en");
+    const lines = measureLines(st, (v) => p.formatPrice(v, m.a.price), document.documentElement.lang || "en");
     const w = Math.max(...lines.map((l) => ctx.measureText(l).width)) + 16, h = 40;
     let lx = x2 + 12, ly = y2 + (st.diff >= 0 ? -h - 8 : 8);
     if (lx + w > size.width - 4) lx = x2 - w - 12;
