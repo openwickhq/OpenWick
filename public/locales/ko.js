@@ -1970,5 +1970,4 @@ export default {
   "Stopped out {result}": "손절 {result}",
   "Open P&L {result}": "평가 손익 {result}",
   "Remove from recent": "최근 항목에서 삭제",
-  "Exit fullscreen": "전체 화면 종료",
 };

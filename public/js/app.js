@@ -774,12 +774,8 @@ class App {
     };
     $("#tfMenu").onclick = (e) => e.stopPropagation();
     document.addEventListener("click", () => $("#tfDd").classList.remove("open"));
-    // The full-screen button sits in each chart's corner (chart.js); its icon and label follow the state.
-    document.addEventListener("fullscreenchange", () => {
-      const on = !!document.fullscreenElement;
-      document.body.classList.toggle("is-fullscreen", on);
-      document.querySelectorAll(".pane-full").forEach((b) => (b.title = b.ariaLabel = on ? loc("Exit fullscreen") : loc("Fullscreen")));
-    });
+    $("#fullBtn").onclick = () =>
+      document.fullscreenElement ? document.exitFullscreen().catch(() => {}) : document.documentElement.requestFullscreen?.().catch(() => {});
     // Chart only: the top bar, side panel and bottom panels go away and the window goes full screen.
     // Exit chart only, Esc or leaving full screen brings the rest back.
     const chartOnly = (on) => {
@@ -789,7 +785,8 @@ class App {
       else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
       setTimeout(() => window.dispatchEvent(new Event("resize")), 60);
     };
-    $("#focusBtn").onclick = () => chartOnly(true);
+    // Opened from the button in each chart's top-right corner (chart.js).
+    this.chartOnly = chartOnly;
     document.querySelectorAll("[data-exit]").forEach((b) => (b.onclick = () => chartOnly(false)));
     // In chart only, the drawing tools and a short chart toolbar (interval, chart type, indicators,
     // alert) stay; one button folds them away and "Show tools" brings them back. Remembered.

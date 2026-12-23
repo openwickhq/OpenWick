@@ -1970,5 +1970,4 @@ export default {
   "Stopped out {result}": "已止损 {result}",
   "Open P&L {result}": "浮动盈亏 {result}",
   "Remove from recent": "从最近中移除",
-  "Exit fullscreen": "退出全屏",
 };
