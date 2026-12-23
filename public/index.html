@@ -87,9 +87,14 @@
             <div class="dd-menu pick-menu tb-menu" id="gridMenu"></div>
           </div>
           <label id="syncLabel" class="tb check" title="Change the symbol on every chart at once"><input type="checkbox" id="syncSymbol" /> <span>Sync</span></label>
+          <button id="focusFold" class="tb icon focus-only" title="Hide the drawing tools and this toolbar"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6" /></svg></button>
+          <button data-exit class="tb focus-only focus-exit" title="Back to the full window (Esc)"><svg viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" /></svg><span>Exit chart only</span></button>
         </div>
         <div id="grid" class="grid"></div>
-        <button id="focusExit" class="focus-exit" title="Back to the full window (Esc)"><svg viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" /></svg><span>Exit chart only</span></button>
+        <div class="focus-peek" id="focusPeek">
+          <button id="focusShow" title="Show the drawing tools and the chart toolbar"><svg viewBox="0 0 24 24"><path d="M4 20l4-1 10-10-3-3L5 16zM14 7l3 3" /></svg><span>Show tools</span></button>
+          <button data-exit title="Back to the full window (Esc)"><svg viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" /></svg><span>Exit chart only</span></button>
+        </div>
         <div class="rangebar" id="rangebar">
           <div id="rangeButtons" class="range-list"></div>
           <div class="sep"></div>

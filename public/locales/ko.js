@@ -1963,4 +1963,7 @@ export default {
   "Exit chart only": "차트만 보기 종료",
   "Chart only: hide everything but the chart (Esc to go back)": "차트만: 차트 외에 모두 숨기기 (Esc로 돌아가기)",
   "Back to the full window (Esc)": "전체 창으로 돌아가기 (Esc)",
+  "Show tools": "도구 보이기",
+  "Hide the drawing tools and this toolbar": "그리기 도구와 이 도구 모음 숨기기",
+  "Show the drawing tools and the chart toolbar": "그리기 도구와 차트 도구 모음 보이기",
 };

@@ -1963,4 +1963,7 @@ export default {
   "Exit chart only": "チャートのみを終了",
   "Chart only: hide everything but the chart (Esc to go back)": "チャートのみ：チャート以外をすべて隠す（Esc で戻る）",
   "Back to the full window (Esc)": "ウィンドウ全体に戻る（Esc）",
+  "Show tools": "ツールを表示",
+  "Hide the drawing tools and this toolbar": "描画ツールとこのツールバーを隠す",
+  "Show the drawing tools and the chart toolbar": "描画ツールとチャートのツールバーを表示",
 };

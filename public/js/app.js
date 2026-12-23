@@ -776,8 +776,8 @@ class App {
     document.addEventListener("click", () => $("#tfDd").classList.remove("open"));
     $("#fullBtn").onclick = () =>
       document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
-    // Chart only: everything but the charts and the range bar goes away, and the window goes full
-    // screen. The button over the chart, Esc or leaving full screen brings the rest back.
+    // Chart only: the top bar, side panel and bottom panels go away and the window goes full screen.
+    // Exit chart only, Esc or leaving full screen brings the rest back.
     const chartOnly = (on) => {
       if (document.body.classList.contains("chart-only") === on) return;
       document.body.classList.toggle("chart-only", on);
@@ -786,7 +786,17 @@ class App {
       setTimeout(() => window.dispatchEvent(new Event("resize")), 60);
     };
     $("#focusBtn").onclick = () => chartOnly(true);
-    $("#focusExit").onclick = () => chartOnly(false);
+    document.querySelectorAll("[data-exit]").forEach((b) => (b.onclick = () => chartOnly(false)));
+    // In chart only, the drawing tools and a short chart toolbar (interval, chart type, indicators,
+    // alert) stay; one button folds them away and "Show tools" brings them back. Remembered.
+    const foldTools = (off) => {
+      document.body.classList.toggle("chart-only-bare", off);
+      try { localStorage.setItem("ow.chartOnlyBare", off ? "1" : "0"); } catch { /* storage off */ }
+      setTimeout(() => window.dispatchEvent(new Event("resize")), 60);
+    };
+    try { document.body.classList.toggle("chart-only-bare", localStorage.getItem("ow.chartOnlyBare") === "1"); } catch { /* storage off */ }
+    $("#focusFold").onclick = () => foldTools(true);
+    $("#focusShow").onclick = () => foldTools(false);
     document.addEventListener("fullscreenchange", () => {
       if (!document.fullscreenElement) chartOnly(false);
     });

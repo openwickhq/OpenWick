@@ -2165,15 +2165,22 @@ kbd, .sc-keys kbd { display: inline-block; min-width: 20px; padding: 2px 6px; bo
 .legend .ohlc .lg-chg.up { color: var(--up); background: color-mix(in srgb, var(--up) 13%, transparent); }
 .legend .ohlc .lg-chg.down { color: var(--down); background: color-mix(in srgb, var(--down) 13%, transparent); }
 
-/* ===== Chart only (the top bar's chart button): just the charts and the range bar, full screen ===== */
-.focus-exit { display: none; }
-body.chart-only > .topbar, body.chart-only .drawbar, body.chart-only .side, body.chart-only .chartbar, body.chart-only .paper-dock, body.chart-only .bottom { display: none !important; }
+/* ===== Chart only (the top bar's chart button): the charts with the drawing tools and a short
+   chart toolbar, full screen. "chart-only-bare" folds the tools away too. ===== */
+.focus-only, .focus-peek { display: none; }
+body.chart-only > .topbar, body.chart-only .side, body.chart-only .paper-dock, body.chart-only .bottom { display: none !important; }
+body.chart-only .chartbar :is(#tplBtn, #replayBtn, #layoutsBtn, #gridDd, #syncLabel, #replayBtn + .spacer) { display: none !important; }
+body.chart-only .chartbar .focus-only { display: inline-flex; }
+body.chart-only .chartbar #focusFold { margin-left: auto; }
+body.chart-only .chartbar .focus-exit { align-items: center; gap: 6px; padding: 0 10px; font-size: 12.5px; font-weight: 600; }
 body.chart-only .main { height: 100%; }
-body.chart-only .grid { border-top: 1.5px solid var(--card-border); border-radius: 12px 12px 0 0; }
 body.chart-only .center { position: relative; }
-body.chart-only .focus-exit { display: inline-flex; align-items: center; gap: 6px; position: absolute; top: 10px; right: 84px; z-index: 8; height: 30px; padding: 0 10px; border: 1.5px solid var(--card-border); border-radius: 8px; background: var(--chart-bg); color: var(--muted); font-size: 12.5px; font-weight: 600; cursor: pointer; }
-body.chart-only .focus-exit:hover { color: var(--text); }
-body.chart-only .focus-exit svg { width: 15px; height: 15px; }
+body.chart-only-bare.chart-only .drawbar, body.chart-only-bare.chart-only .chartbar { display: none !important; }
+body.chart-only-bare.chart-only .grid { border-top: 1.5px solid var(--card-border); border-radius: 12px 12px 0 0; }
+body.chart-only-bare.chart-only .focus-peek { display: flex; gap: 6px; position: absolute; top: 10px; right: 84px; z-index: 8; }
+.focus-peek button { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border: 1.5px solid var(--card-border); border-radius: 8px; background: var(--chart-bg); color: var(--muted); font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.focus-peek button:hover { color: var(--text); }
+.focus-peek svg, .chartbar .focus-exit svg { width: 15px; height: 15px; }
 
 /* The drawing tools run the full height of the window, like the chart beside them. */
 .drawbar { align-self: stretch; max-height: none; }

@@ -1963,4 +1963,7 @@ export default {
   "Exit chart only": "Salir de solo gráfico",
   "Chart only: hide everything but the chart (Esc to go back)": "Solo gráfico: ocultar todo menos el gráfico (Esc para volver)",
   "Back to the full window (Esc)": "Volver a la ventana completa (Esc)",
+  "Show tools": "Mostrar herramientas",
+  "Hide the drawing tools and this toolbar": "Ocultar las herramientas de dibujo y esta barra",
+  "Show the drawing tools and the chart toolbar": "Mostrar las herramientas de dibujo y la barra del gráfico",
 };

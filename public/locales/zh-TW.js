@@ -1963,4 +1963,7 @@ export default {
   "Exit chart only": "退出僅圖表",
   "Chart only: hide everything but the chart (Esc to go back)": "僅圖表：隱藏圖表以外的所有內容（按 Esc 返回）",
   "Back to the full window (Esc)": "返回完整視窗（Esc）",
+  "Show tools": "顯示工具",
+  "Hide the drawing tools and this toolbar": "隱藏繪圖工具和此工具列",
+  "Show the drawing tools and the chart toolbar": "顯示繪圖工具和圖表工具列",
 };
