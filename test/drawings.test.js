@@ -227,34 +227,42 @@ function textFixture(pane = {}) {
   const texts = [];
   const ctx = { setLineDash() {}, beginPath() {}, stroke() {}, fill() {}, moveTo() {}, lineTo() {}, fillRect() {}, arc() {},
     measureText: (t) => ({ width: t.length * 6 }), fillText: (t) => texts.push(t) };
-  return { layer, texts, draw: (d) => { texts.length = 0; layer.drawOne(ctx, { width: 800, height: 600 }, d, false); return [...texts]; } };
+  // draw(d) as if selected (positions show their tags only then); draw(d, false) unselected.
+  return { layer, texts, draw: (d, active = true) => { texts.length = 0; layer.drawOne(ctx, { width: 800, height: 600 }, d, active); return [...texts]; } };
 }
 
-test("position tools without sizing keep their labels", () => {
-  const { draw } = textFixture();
+test("position tools without sizing: tags only when selected, prices in the price scale", () => {
+  const { draw, layer } = textFixture();
   const long = { type: "long", points: [{ time: 100, price: 200 }, { time: 200, price: 180 }] };
-  assert.deepEqual(draw(long), ["Target 240.00 (20.00%)", "Stop 180.00 (10.00%)", "Entry 200.00  R:R 2.0"]);
+  assert.deepEqual(draw(long), ["+20.00%", "\u221210.00%", "R:R 2.0"]);
+  assert.deepEqual(draw(long, false), []);
   // Half-filled or bad sizing (from an old or hand-edited file) is ignored.
   assert.deepEqual(draw({ ...long, account: 0, risk: 1 }), draw(long));
   assert.deepEqual(draw({ ...long, account: 1000, risk: "x" }), draw(long));
+  // The price scale tags the target and the stop, and the entry too while selected; hidden ones not.
+  const axis = () => layer.priceAxisViews().map((v) => [v.text(), v.coordinate()]);
+  layer.setItems([long, { ...long, hidden: true }]);
+  assert.deepEqual(axis(), [["TP 240.00", 240], ["SL 180.00", 180]]);
+  layer.selected = long;
+  assert.deepEqual(axis(), [["TP 240.00", 240], ["SL 180.00", 180], ["200.00", 200]]);
 });
 
 test("position tools with sizing show the quantity and the money at the stop and the target", () => {
   const { draw } = textFixture({ cfg: { symbol: "US:AAPL" }, shownCurrency: () => "USD" });
   const long = { type: "long", points: [{ time: 100, price: 200 }, { time: 200, price: 190 }], account: 10000, risk: 1, riskUnit: "percent" };
   const [target, stop, entry] = draw(long);
-  assert.match(target, /^Target 220\.00 \(10\.00%\) {2}\+200\.00 USD$/);
-  assert.match(stop, /^Stop 190\.00 \(5\.00%\) {2}-100\.00 USD$/);
-  assert.equal(entry, "Entry 200.00  Qty 10  R:R 2.0");
+  assert.match(target, /^\+10\.00% {2}\+200\.00 USD$/);
+  assert.match(stop, /^\u22125\.00% {2}-100\.00 USD$/);
+  assert.equal(entry, "Qty 10  R:R 2.0");
   // A short with a fixed amount; London pence turn into pounds.
   const { draw: drawLse } = textFixture({ cfg: { symbol: "YAHOO:SHEL.L" }, shownCurrency: () => "GBX" });
   const short = { type: "short", points: [{ time: 100, price: 2500 }, { time: 200, price: 2550 }], account: 20000, risk: 100, riskUnit: "amount" };
   assert.deepEqual(drawLse(short).map((t) => t.replace(/\s+/g, " ")),
-    ["Target 2400.00 (4.00%) +200.00 GBP", "Stop 2550.00 (2.00%) -100.00 GBP", "Entry 2500.00 Qty 200 R:R 2.0"]);
+    ["+4.00% +200.00 GBP", "\u22122.00% -100.00 GBP", "Qty 200 R:R 2.0"]);
   // Crypto in fractions; a stop this close makes the position cost more than the account.
   const { draw: drawBtc } = textFixture({ cfg: { symbol: "BINANCE:BTCUSDT" }, shownCurrency: () => "USDT" });
   const btc = { type: "long", points: [{ time: 100, price: 90000 }, { time: 200, price: 89950 }], account: 1000, risk: 1, riskUnit: "percent" };
-  assert.equal(drawBtc(btc)[2], "Entry 90000.00  Qty 0.2 (exceeds account)  R:R 2.0");
+  assert.equal(drawBtc(btc)[2], "Qty 0.2 (exceeds account)  R:R 2.0");
   assert.equal(drawingSizing(btc, "BINANCE:BTCUSDT", "USDT").exceeds, true);
   assert.equal(drawingSizing({ type: "rect", points: btc.points, account: 1000, risk: 1 }, "US:AAPL", "USD"), null);
   assert.equal(drawingSizing({ type: "long", points: [btc.points[0]], account: 1000, risk: 1 }, "US:AAPL", "USD"), null);

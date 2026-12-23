@@ -390,6 +390,24 @@ export class DrawingLayer {
   paneViews() {
     return [this._view];
   }
+  // A long or short position's target and stop are tagged in the price scale (TP in green, SL in
+  // red), and its entry too while it is selected, so the box itself can stay free of text.
+  priceAxisViews() {
+    const views = [];
+    const tag = (price, text, back) => {
+      const y = this.y(price);
+      if (y != null) views.push({ coordinate: () => y, text: () => text, textColor: () => "#fff", backColor: () => back, visible: () => true, tickVisible: () => true });
+    };
+    for (const d of [...this.items, ...(this.temp ? [this.temp] : [])]) {
+      if (d.hidden || !POSITION_TOOLS.has(d.type) || !(d.points?.length >= 2)) continue;
+      const { entry, stop, target } = positionLevels(d);
+      const price = (v) => this.pane.formatPrice(v, entry);
+      tag(target, `${loc("TP")} ${price(target)}`, COLORS.up + "1)");
+      tag(stop, `${loc("SL")} ${price(stop)}`, COLORS.down + "1)");
+      if (d === this.selected || d === this.temp) tag(entry, price(entry), "rgba(92, 98, 112, 1)");
+    }
+    return views;
+  }
   update() {
     this.requestUpdate?.();
   }
@@ -613,47 +631,37 @@ export class DrawingLayer {
         line(x1, ys, x1 + w, ys);
         ctx.strokeStyle = "rgba(140, 146, 160, 0.95)";
         line(x1, a.y, x1 + w, a.y);
-        // With sizing on (drawingSizing), the labels add the quantity and the money at each level.
-        const sz = drawingSizing(d, this.pane.cfg?.symbol, this.pane.shownCurrency?.(), this.pane.moneyRate ? (c, t) => this.pane.moneyRate(c, t) : null);
-        const money = (v, sign) => (v > 0 ? sign : "") + fmtMoney(v, sz.code);
-        const tPct = (((target - a.price) / a.price) * 100 * dir).toFixed(2),
-          sPct = (((a.price - stop) / a.price) * 100 * dir).toFixed(2);
-        const at = positionLabelYs(a.y, yt, ys), mid = x1 + w / 2;
-        // Tags stay inside the pane when the box runs off its edge.
-        const inPane = (x, width) => Math.max(2, Math.min(x, size.width - width - 2));
-        centred = (txt) => { const tw = ctx.measureText(txt).width + 10; return inPane(mid - tw / 2, tw) + tw / 2; };
-        label(
-          sz ? loc("Target {price} ({pct}%)  {money}", { price: price(target), pct: tPct, money: money(sz.atTarget, "+") })
-            : loc("Target {price} ({pct}%)", { price: price(target), pct: tPct }),
-          null,
-          at.target,
-          "center",
-          COLORS.up + "0.92)",
-        );
-        label(
-          sz ? loc("Stop {price} ({pct}%)  {money}", { price: price(stop), pct: sPct, money: money(sz.atStop, "-") })
-            : loc("Stop {price} ({pct}%)", { price: price(stop), pct: sPct }),
-          null,
-          at.stop,
-          "center",
-          COLORS.down + "0.92)",
-        );
-        const entryVars = { price: price(a.price), ratio: fmtRR(rr), qty: sz ? fmtQty(sz.qty, sz.digits) : "" };
-        // A position that would cost more than the account is still shown, on an amber tag.
-        const eTxt = sz?.exceeds ? loc("Entry {price}  Qty {qty} (exceeds account)  R:R {ratio}", entryVars)
-          : sz ? loc("Entry {price}  Qty {qty}  R:R {ratio}", entryVars) : loc("Entry {price}  R:R {ratio}", entryVars);
-        // The outcome so far, beside the entry tag: the move from the entry (and the money, with sizing).
-        let oTxt = "";
-        if (out) {
-          const pct = (dir * (out.price - a.price) / a.price) * 100;
-          const result = `${pct >= 0 ? "+" : ""}${pct.toFixed(2)}%` +
-            (sz && target !== a.price ? `  ${money((sz.atTarget * (out.price - a.price)) / (target - a.price), "+")}` : "");
-          oTxt = out.state === "target" ? loc("Target hit {result}", { result }) : out.state === "stop" ? loc("Stopped out {result}", { result }) : loc("Open P&L {result}", { result });
+        // Their prices are in the price scale (priceAxisViews). Only a selected position (or one
+        // being placed) shows tags: the move and, with sizing on (drawingSizing), the money at the
+        // target and the stop, and on the entry line the R:R, the quantity and the result so far.
+        if (active) {
+          const sz = drawingSizing(d, this.pane.cfg?.symbol, this.pane.shownCurrency?.(), this.pane.moneyRate ? (c, t) => this.pane.moneyRate(c, t) : null);
+          const money = (v, sign) => (v > 0 ? sign : "") + fmtMoney(v, sz.code);
+          const tPct = (((target - a.price) / a.price) * 100 * dir).toFixed(2),
+            sPct = (((a.price - stop) / a.price) * 100 * dir).toFixed(2);
+          const at = positionLabelYs(a.y, yt, ys), mid = x1 + w / 2;
+          // Tags stay inside the pane when the box runs off its edge.
+          const inPane = (x, width) => Math.max(2, Math.min(x, size.width - width - 2));
+          centred = (txt) => { const tw = ctx.measureText(txt).width + 10; return inPane(mid - tw / 2, tw) + tw / 2; };
+          label(`+${tPct}%` + (sz ? `  ${money(sz.atTarget, "+")}` : ""), null, at.target, "center", COLORS.up + "0.92)");
+          label(`\u2212${sPct}%` + (sz ? `  ${money(sz.atStop, "-")}` : ""), null, at.stop, "center", COLORS.down + "0.92)");
+          const entryVars = { ratio: fmtRR(rr), qty: sz ? fmtQty(sz.qty, sz.digits) : "" };
+          // A position that would cost more than the account is still shown, on an amber tag.
+          const eTxt = sz?.exceeds ? loc("Qty {qty} (exceeds account)  R:R {ratio}", entryVars)
+            : sz ? loc("Qty {qty}  R:R {ratio}", entryVars) : loc("R:R {ratio}", entryVars);
+          // The outcome so far, beside the entry tag: the move from the entry (and the money, with sizing).
+          let oTxt = "";
+          if (out) {
+            const pct = (dir * (out.price - a.price) / a.price) * 100;
+            const result = `${pct >= 0 ? "+" : ""}${pct.toFixed(2)}%` +
+              (sz && target !== a.price ? `  ${money((sz.atTarget * (out.price - a.price)) / (target - a.price), "+")}` : "");
+            oTxt = out.state === "target" ? loc("Target hit {result}", { result }) : out.state === "stop" ? loc("Stopped out {result}", { result }) : loc("Open P&L {result}", { result });
+          }
+          const we = ctx.measureText(eTxt).width + 10, wo = oTxt ? ctx.measureText(oTxt).width + 14 : 0;
+          const left = inPane(mid - (we + wo) / 2, we + wo + 4);
+          label(eTxt, left, at.entry, "left", sz?.exceeds ? COLORS.warn : "rgba(92, 98, 112, 0.95)");
+          if (oTxt) label(oTxt, left + we + 4, at.entry, "left", (won ? COLORS.up : COLORS.down) + "0.92)");
         }
-        const we = ctx.measureText(eTxt).width + 10, wo = oTxt ? ctx.measureText(oTxt).width + 14 : 0;
-        const left = inPane(mid - (we + wo) / 2, we + wo + 4);
-        label(eTxt, left, at.entry, "left", sz?.exceeds ? COLORS.warn : "rgba(92, 98, 112, 0.95)");
-        if (oTxt) label(oTxt, left + we + 4, at.entry, "left", (won ? COLORS.up : COLORS.down) + "0.92)");
         // Handles (positionHandles): entry, stop and target on the left edge, the width on the right.
         if (active) pts.splice(0, pts.length, ...positionHandles(x1, w, a.y, ys, yt));
         break;
