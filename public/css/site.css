@@ -272,20 +272,20 @@ table.sc .skeleton { height: 300px; }
 .b-sectors .v { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
 
 /* ---------- home: your watchlist as a compact list ---------- */
-/* Recently viewed on the home page: the last 8 symbols opened, as quiet cards: ticker and name,
-   then price and today's move on one line. */
+/* Recently viewed on the home page: the last 8 symbols opened, as quiet cards. The price and
+   today's move come first, then the ticker above them and the company name below, smallest. */
 .rv { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 @media (max-width: 900px) { .rv { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.rv-card { display: flex; flex-direction: column; min-width: 0; padding: 14px 16px 13px; border-radius: 14px; background: var(--panel); border: 1px solid var(--border); color: var(--text); text-decoration: none; transition: border-color 0.15s, transform 0.15s; }
+.rv-card { display: flex; flex-direction: column; min-width: 0; padding: 14px 16px; border-radius: 14px; background: var(--panel); border: 1px solid var(--border); color: var(--text); text-decoration: none; transition: border-color 0.15s, transform 0.15s; }
 .rv-card:hover { border-color: var(--accent); transform: translateY(-1px); }
-.rv-tk { font-size: 13.5px; font-weight: 600; letter-spacing: 0.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rv-nm { margin-top: 2px; color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rv-nm:empty::before { content: "\00a0"; }
-.rv-q { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-top: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.rv-px { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
-.rv-ch { font-size: 12.5px; font-weight: 500; color: var(--muted); }
-.rv-ch.up { color: var(--up); }
-.rv-ch.down { color: var(--down); }
+.rv-tk { font-size: 13px; font-weight: 600; letter-spacing: 0.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rv-q { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 6px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rv-px { font-size: 21px; font-weight: 700; letter-spacing: -0.015em; overflow: hidden; text-overflow: ellipsis; }
+.rv-ch { flex: none; padding: 3px 8px; border-radius: 6px; font-size: 13.5px; font-weight: 600; color: var(--muted); background: var(--hover); }
+.rv-ch.up { color: var(--up); background: color-mix(in srgb, var(--up) 13%, transparent); }
+.rv-ch.down { color: var(--down); background: color-mix(in srgb, var(--down) 13%, transparent); }
+.rv-nm { margin-top: 8px; color: var(--muted); font-size: 11.5px; opacity: 0.85; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rv-nm:empty { display: none; }
 .rv-clear { border: 0; background: none; padding: 0; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; }
 .rv-clear:hover { color: var(--text); }
 .hw-list { padding: 8px 10px; }

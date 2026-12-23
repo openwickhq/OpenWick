@@ -149,7 +149,7 @@ function drawRecent() {
     const q = rv.quotes[r.symbol] || {};
     const label = q.label || r.symbol.split(":").pop().replace(/\.(NS|BO)$/, "");
     const sub = r.name && r.name !== label ? r.name : q.title && q.title !== label ? q.title : r.exchange || "";
-    return `<a class="rv-card" href="${esc(pageUrl(r.symbol))}" title="${esc(sub || label)}"><b class="rv-tk">${esc(label)}</b><span class="rv-nm">${esc(sub)}</span><span class="rv-q"><span class="rv-px">${fmtPrice(q.price)}</span><span class="rv-ch ${cls(q.changePct)}">${fmtPct(q.changePct)}</span></span></a>`;
+    return `<a class="rv-card" href="${esc(pageUrl(r.symbol))}" title="${esc(sub || label)}"><b class="rv-tk">${esc(label)}</b><span class="rv-q"><span class="rv-px">${fmtPrice(q.price)}</span><span class="rv-ch ${cls(q.changePct)}">${fmtPct(q.changePct)}</span></span><span class="rv-nm">${esc(sub)}</span></a>`;
   }).join("");
 }
 async function refreshRecent() {
