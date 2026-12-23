@@ -1959,4 +1959,8 @@ export default {
   "Everything about the chart's symbol": "チャートの銘柄のすべて",
   "Hide the panel": "パネルを隠す",
   "Show the panel": "パネルを表示",
+  "Chart only": "チャートのみ",
+  "Exit chart only": "チャートのみを終了",
+  "Chart only: hide everything but the chart (Esc to go back)": "チャートのみ：チャート以外をすべて隠す（Esc で戻る）",
+  "Back to the full window (Esc)": "ウィンドウ全体に戻る（Esc）",
 };

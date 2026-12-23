@@ -1959,4 +1959,8 @@ export default {
   "Everything about the chart's symbol": "圖表商品的全部資訊",
   "Hide the panel": "隱藏面板",
   "Show the panel": "顯示面板",
+  "Chart only": "僅圖表",
+  "Exit chart only": "退出僅圖表",
+  "Chart only: hide everything but the chart (Esc to go back)": "僅圖表：隱藏圖表以外的所有內容（按 Esc 返回）",
+  "Back to the full window (Esc)": "返回完整視窗（Esc）",
 };

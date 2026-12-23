@@ -1959,4 +1959,8 @@ export default {
   "Everything about the chart's symbol": "차트 종목의 모든 정보",
   "Hide the panel": "패널 숨기기",
   "Show the panel": "패널 보이기",
+  "Chart only": "차트만",
+  "Exit chart only": "차트만 보기 종료",
+  "Chart only: hide everything but the chart (Esc to go back)": "차트만: 차트 외에 모두 숨기기 (Esc로 돌아가기)",
+  "Back to the full window (Esc)": "전체 창으로 돌아가기 (Esc)",
 };

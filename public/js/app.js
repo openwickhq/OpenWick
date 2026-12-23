@@ -776,6 +776,23 @@ class App {
     document.addEventListener("click", () => $("#tfDd").classList.remove("open"));
     $("#fullBtn").onclick = () =>
       document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
+    // Chart only: everything but the charts and the range bar goes away, and the window goes full
+    // screen. The button over the chart, Esc or leaving full screen brings the rest back.
+    const chartOnly = (on) => {
+      if (document.body.classList.contains("chart-only") === on) return;
+      document.body.classList.toggle("chart-only", on);
+      if (on) document.documentElement.requestFullscreen?.().catch(() => {});
+      else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      setTimeout(() => window.dispatchEvent(new Event("resize")), 60);
+    };
+    $("#focusBtn").onclick = () => chartOnly(true);
+    $("#focusExit").onclick = () => chartOnly(false);
+    document.addEventListener("fullscreenchange", () => {
+      if (!document.fullscreenElement) chartOnly(false);
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && document.body.classList.contains("chart-only") && !document.querySelector(".modal:not(.hidden), .ow-dlg-wrap")) chartOnly(false);
+    });
     $("#tfCustom").onkeydown = (e) => {
       if (e.key !== "Enter") return;
       const v = e.target.value

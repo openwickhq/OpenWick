@@ -1959,4 +1959,8 @@ export default {
   "Everything about the chart's symbol": "Todo sobre el símbolo del gráfico",
   "Hide the panel": "Ocultar el panel",
   "Show the panel": "Mostrar el panel",
+  "Chart only": "Solo gráfico",
+  "Exit chart only": "Salir de solo gráfico",
+  "Chart only: hide everything but the chart (Esc to go back)": "Solo gráfico: ocultar todo menos el gráfico (Esc para volver)",
+  "Back to the full window (Esc)": "Volver a la ventana completa (Esc)",
 };
