@@ -2087,4 +2087,5 @@ export default {
   "Profit or loss after charges": "コスト差し引き後の損益",
   "Sale price to break even": "損益ゼロの売値",
   "Rates checked on {date}. They change: check your broker's contract note.": "料率は {date} 時点で確認したものです。変わることがあるので、証券会社の取引報告書で確認してください。",
+  "Why?": "なぜ？",
 };

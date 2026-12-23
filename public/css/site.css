@@ -661,3 +661,8 @@ html { scrollbar-gutter: stable; }
 .calc-warn { color: var(--warn, #a86b00); }
 .calc-foot { margin: 22px 0 0; font-size: 12.5px; }
 @media (max-width: 420px) { .calc-fields { grid-template-columns: 1fr; } }
+
+/* "Why?" on the movers list: opens the why-it-moved card (move-card.js) for the row's stock. */
+.why-c { width: 1%; }
+.why-btn { height: 26px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--border); background: transparent; color: var(--muted); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.why-btn:hover { color: var(--text); border-color: var(--accent); }

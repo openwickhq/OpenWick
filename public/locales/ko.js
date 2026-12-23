@@ -2087,4 +2087,5 @@ export default {
   "Profit or loss after charges": "비용 차감 후 손익",
   "Sale price to break even": "본전 매도가",
   "Rates checked on {date}. They change: check your broker's contract note.": "요율은 {date} 기준으로 확인했습니다. 바뀔 수 있으니 증권사 거래 내역서로 확인하세요.",
+  "Why?": "왜?",
 };

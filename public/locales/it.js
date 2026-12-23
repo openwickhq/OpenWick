@@ -2087,4 +2087,5 @@ export default {
   "Profit or loss after charges": "Utile o perdita dopo i costi",
   "Sale price to break even": "Prezzo di vendita per andare in pari",
   "Rates checked on {date}. They change: check your broker's contract note.": "Aliquote verificate il {date}. Cambiano: controlla il fissato bollato del tuo broker.",
+  "Why?": "Perché?",
 };

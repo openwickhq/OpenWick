@@ -2087,4 +2087,5 @@ export default {
   "Profit or loss after charges": "扣除费用后的盈亏",
   "Sale price to break even": "保本卖出价",
   "Rates checked on {date}. They change: check your broker's contract note.": "费率核对于 {date}。费率会变动：请以券商成交单为准。",
+  "Why?": "为什么？",
 };

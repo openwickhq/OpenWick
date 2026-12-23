@@ -2087,4 +2087,5 @@ export default {
   "Profit or loss after charges": "Lucro ou prejuízo após custos",
   "Sale price to break even": "Preço de venda para empatar",
   "Rates checked on {date}. They change: check your broker's contract note.": "Taxas conferidas em {date}. Elas mudam: confira a nota de corretagem.",
+  "Why?": "Por quê?",
 };
