@@ -2175,6 +2175,9 @@ body.chart-only .focus-exit { display: inline-flex; align-items: center; gap: 6p
 body.chart-only .focus-exit:hover { color: var(--text); }
 body.chart-only .focus-exit svg { width: 15px; height: 15px; }
 
+/* The drawing tools run the full height of the window, like the chart beside them. */
+.drawbar { align-self: stretch; max-height: none; }
+
 /* The side panel's tabs stay on one line. */
 .side-tabs { flex-wrap: nowrap; gap: 2px; overflow: hidden; }
 .side-tabs button { flex: 0 1 auto; min-width: 0; padding: 0 8px; overflow: hidden; text-overflow: ellipsis; }
