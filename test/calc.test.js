@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { positionSize, averagePrice, unitsToAverage, liquidationPrice, riskReward, sip, compound, cagr, currencyReturn } from "../public/lib/calc.js";
+import { positionLedger, futuresPosition, tradePlan, sipGoal, compoundGoal } from "../public/lib/calc.js";
 
 const near = (a, b, eps = 1e-6) => assert.ok(Math.abs(a - b) < eps, `${a} ≠ ${b}`);
 
@@ -29,9 +30,10 @@ test("average price of several buys, and units needed to reach a target average"
 
 test("liquidation price of an isolated futures position", () => {
   const l = liquidationPrice({ side: "long", entry: 100, leverage: 10, maintenancePct: 0.5 });
-  near(l.price, 90.5);
-  near(l.movePct, 9.5);
-  near(liquidationPrice({ side: "short", entry: 100, leverage: 20, maintenancePct: 0.5 }).price, 104.5);
+  // margin 10 a unit: 100 − 10 + (p − 100) = 0.5% × p, so p = 90 / 0.995
+  near(l.price, 90 / 0.995);
+  near(l.movePct, 100 - 9000 / 99.5);
+  near(liquidationPrice({ side: "short", entry: 100, leverage: 20, maintenancePct: 0.5 }).price, 105 / 1.005);
   assert.equal(liquidationPrice({ side: "long", entry: 100, leverage: 0.5 }), null);
   // a maintenance margin as large as the margin leaves no room
   assert.equal(liquidationPrice({ side: "long", entry: 100, leverage: 100, maintenancePct: 1 }), null);
@@ -109,4 +111,121 @@ test("trading charges for a round trip in each market", () => {
   near(tradeCharges({ market: "CRYPTO", buy: 100, sell: 100, qty: 10, commissionPct: 0.1 }).total, 2);
   assert.equal(tradeCharges({ market: "XX", buy: 1, sell: 1, qty: 1 }), null);
   assert.equal(Object.keys(CHARGE_MARKETS).length, 8);
+});
+
+test("position size with lots, costs, stop distance and leverage", () => {
+  const p = positionSize({ account: 100000, riskPct: 1, entry: 250, stop: 240, lot: 25, costs: 40, leverage: 5 });
+  // (1000 − 40) / 10 = 96 units, so 3 lots of 25
+  assert.equal(p.qty, 75);
+  assert.equal(p.lots, 3);
+  near(p.risked, 750 + 40);
+  near(p.margin, 75 * 250 / 5);
+  assert.equal(p.side, "long");
+  assert.deepEqual(p.targets.map((t) => t.price), [260, 265, 270, 280]);
+  near(p.targets[2].profit, 75 * 20 - 40);
+  const s = positionSize({ account: 1000, riskAmount: 20, entry: 50, stop: 52, decimals: 3 });
+  assert.equal(s.side, "short");
+  assert.equal(s.qty, 10);
+  assert.deepEqual(s.targets.map((t) => t.price), [48, 47, 46, 44]);
+  assert.equal(positionSize({ account: 1000, riskAmount: 20, entry: 50, stop: 49, costs: 20 }), null, "costs eat the whole risk");
+});
+
+test("a holding from buys and sells at average cost", () => {
+  const l = positionLedger({ trades: [{ side: "buy", price: 100, qty: 10 }, { side: "buy", price: 80, qty: 10 }, {}, { side: "sell", price: 120, qty: 5 }], price: 110 });
+  near(l.average, 90);
+  assert.equal(l.qty, 15);
+  near(l.cost, 1350);
+  near(l.realised, 150);
+  near(l.unrealised, 300);
+  near(l.unrealisedPct, (300 / 1350) * 100);
+  assert.deepEqual(l.rows.map((r) => r.holding), [10, 20, 15]);
+  const f = positionLedger({ trades: [{ side: "buy", price: 100, qty: 10 }], fees: 20, price: 100 });
+  near(f.average, 102);
+  near(f.breakEven, 104, 1e-9);
+  near(f.unrealised, -40);
+  assert.equal(positionLedger({ trades: [{ side: "buy", price: 100, qty: 1 }, { side: "sell", price: 100, qty: 2 }] }), null, "selling more than held");
+  assert.equal(positionLedger({ trades: [] }), null);
+  const out = positionLedger({ trades: [{ side: "buy", price: 10, qty: 2 }, { side: "sell", price: 12, qty: 2 }], price: 11 });
+  assert.equal(out.qty, 0);
+  assert.equal(out.average, null);
+  near(out.realised, 4);
+});
+
+test("futures: liquidation with fees and added margin, margin, ROE and the leverage ladder", () => {
+  const f = futuresPosition({ side: "long", entry: 100, leverage: 10, maintenancePct: 0.5, feePct: 0.05, qty: 2, extraMargin: 4, exit: 105 });
+  // margin a unit 10 + 2: p = (100 − 12) / (1 − 0.005 − 0.0005)
+  near(f.price, 88 / 0.9945);
+  near(f.margin, 24);
+  near(f.notional, 200);
+  near(f.maintenance, 1);
+  near(f.pnl, 2 * (5 - 0.0005 * 205));
+  near(f.roe, ((5 - 0.0005 * 205) / 12) * 100);
+  assert.equal(f.ladder.at(-1).leverage, 125, "1/125 = 0.8% is above the 0.55% margin and fee");
+  assert.equal(futuresPosition({ side: "long", entry: 100, leverage: 10, maintenancePct: 1 }).ladder.at(-1).leverage, 75, "100× leaves no room above 1%");
+  assert.equal(f.ladder[0].leverage, 2);
+  near(futuresPosition({ side: "short", entry: 100, leverage: 1, maintenancePct: 0.5 }).price, 200 / 1.005);
+  assert.equal(futuresPosition({ side: "long", entry: 100, leverage: 1, maintenancePct: 0 }).price, 0, "1× long is never liquidated");
+});
+
+test("a trade plan with several targets, and its expectancy", () => {
+  const t = tradePlan({ entry: 100, stop: 95, targets: [{ price: 105, share: 50 }, { price: 115, share: 50 }], qty: 10, costs: 5, winRate: 40 });
+  assert.equal(t.side, "long");
+  near(t.ratio, 2);
+  near(t.breakEven, 100 / 3);
+  assert.deepEqual(t.targets.map((x) => x.r), [1, 3]);
+  near(t.loss, 55);
+  near(t.profit, 10 * (0.5 * 5 + 0.5 * 15) - 5);
+  near(t.evR, 0.4 * 2 - 0.6);
+  near(t.ev, 0.4 * 95 - 0.6 * 55);
+  const eq = tradePlan({ side: "short", entry: 100, stop: 110, targets: [{ price: 90 }, { price: 70 }] });
+  assert.deepEqual(eq.targets.map((x) => x.share), [50, 50]);
+  near(eq.ratio, 2);
+  assert.equal(eq.loss, null);
+  assert.equal(tradePlan({ side: "long", entry: 100, stop: 105, targets: [{ price: 110 }] }), null, "a stop above a long's entry");
+  assert.equal(tradePlan({ entry: 100, stop: 95, targets: [{ price: 110 }, { price: 90 }] }), null, "a target on the losing side");
+});
+
+test("SIP with a starting sum, inflation and a goal; lump-sum goals", () => {
+  const s = sip({ monthly: 1000, annualPct: 12, years: 10, initial: 10000, inflationPct: 5 });
+  near(s.value - 10000 * 1.01 ** 120, 232339.08, 0.01);
+  near(s.real, s.value / 1.05 ** 10);
+  assert.equal(s.rows.length, 10);
+  near(s.rows[0].paid, 10000 + 12000);
+  near(s.rows[1].paid, 12000);
+  const g = sipGoal({ target: 232339.08, annualPct: 12, years: 10 });
+  near(g.monthly, 1000, 0.001);
+  assert.deepEqual(sipGoal({ target: 100, annualPct: 12, years: 10, initial: 1000 }), { monthly: 0, reached: true });
+  const c = compound({ amount: 100000, annualPct: 10, years: 3, inflationPct: 2 });
+  assert.deepEqual(c.rows.map((r) => Math.round(r.value)), [110000, 121000, 133100]);
+  near(c.doubling, Math.log(2) / Math.log(1.1));
+  const goal = compoundGoal({ target: 133100, amount: 100000, annualPct: 10, years: 3 });
+  near(goal.amount, 100000, 1e-6);
+  near(goal.ratePct, 10, 1e-9);
+});
+
+test("CAGR from dates and with income; a currency return in money", () => {
+  const c = cagr({ start: 100, end: 110, income: 11, from: "2024-01-01", to: "2026-01-01" });
+  near(c.years, 731 / 365.25);
+  near(c.multiple, 1.21);
+  near(c.cagr, (1.21 ** (365.25 / 731) - 1) * 100);
+  assert.deepEqual(c.rows.map((r) => r.year), [1, 2], "a whole year at 1 and 2 (the span is a day past two years)");
+  const x = currencyReturn({ buy: 100, sell: 110, rateBuy: 80, rateSell: 84, amount: 8000, years: 2 });
+  near(x.totalPct, 15.5);
+  near(x.crossPct, 0.5);
+  near(x.value, 9240);
+  near(x.fromPrice + x.fromRate + x.fromBoth, x.gain);
+  near(x.yearlyPct, (1.155 ** 0.5 - 1) * 100);
+});
+
+test("trading charges split by side, with a commission cap", () => {
+  const c = tradeCharges({ market: "IN-intraday", buy: 1000, sell: 1010, qty: 100, commissionPct: 0.03, commissionMax: 20, date: "2026-12-23" });
+  const comm = c.lines.find((l) => l.name === "Commission");
+  assert.deepEqual([comm.buy, comm.sell], [20, 20], "0.03% of 1 lakh is 30, capped at 20");
+  const stt = c.lines.find((l) => l.name === "Securities transaction tax");
+  assert.equal(stt.buy, 0);
+  near(stt.sell, 0.00025 * 101000);
+  near(c.buyTotal + c.sellTotal, c.total);
+  near(c.pctOfTurnover, (c.total / 201000) * 100);
+  const gst = c.lines.find((l) => l.name === "GST");
+  near(gst.buy, 0.18 * (20 + 0.0000307 * 100000 + 0.000001 * 100000));
 });

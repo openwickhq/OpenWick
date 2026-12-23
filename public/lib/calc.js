@@ -12,16 +12,29 @@ const floorTo = (v, decimals) => {
 
 // How many units to trade so a fill at `entry` and an exit at `stop` loses the risk: `riskPct` of
 // the account, or `riskAmount` if given. decimals: how finely the quantity can be split (0 for
-// shares). { riskAmount, perUnit, qty, value, risked, exceeds }: risked is what the rounded-down
-// quantity really risks; exceeds when the position is worth more than the account.
-export function positionSize({ account, riskPct, riskAmount, entry, stop, decimals = 0 }) {
+// shares); lot: units per lot (futures, options, forex lots), the quantity rounded down to whole
+// lots; costs: a round trip's fees, counted in the loss at the stop; leverage: for the margin it
+// needs. { riskAmount, perUnit, qty, lots, value, risked, exceeds, pctOfAccount, margin,
+// marginExceeds, side, targets }: risked is what the rounded quantity really loses at the stop,
+// with costs; exceeds when the position is worth more than the account; targets: the prices 1, 1.5,
+// 2 and 3 times the risk away, with the profit after costs at each.
+export function positionSize({ account, riskPct, riskAmount, entry, stop, decimals = 0, lot = 1, costs = 0, leverage = 1 }) {
   account = num(account), entry = num(entry), stop = num(stop);
   const amount = riskAmount != null && riskAmount !== "" ? num(riskAmount) : (num(riskPct) / 100) * account;
-  if (!pos(account) || !pos(entry) || !pos(stop) || !pos(amount) || amount > account) return null;
+  lot = lot === "" || lot == null ? 1 : num(lot);
+  costs = costs === "" || costs == null ? 0 : num(costs);
+  leverage = leverage === "" || leverage == null ? 1 : num(leverage);
+  if (!pos(account) || !pos(entry) || !pos(stop) || !pos(amount) || amount > account || !pos(lot) || !(costs >= 0) || costs >= amount || !(leverage >= 1)) return null;
   const perUnit = Math.abs(entry - stop);
   if (!(perUnit > 0)) return null;
-  const qty = floorTo(amount / perUnit, Math.max(0, Math.min(8, decimals | 0)));
-  return { riskAmount: amount, perUnit, qty, value: qty * entry, risked: qty * perUnit, exceeds: qty * entry > account };
+  const raw = (amount - costs) / perUnit;
+  const qty = lot !== 1 ? Math.floor(raw / lot + 1e-9) * lot : floorTo(raw, Math.max(0, Math.min(8, decimals | 0)));
+  const value = qty * entry, side = stop < entry ? "long" : "short", dir = side === "long" ? 1 : -1;
+  const targets = [1, 1.5, 2, 3].map((r) => ({ r, price: entry + dir * r * perUnit, profit: qty * perUnit * r - costs })).filter((t) => t.price > 0);
+  return {
+    riskAmount: amount, perUnit, qty, lots: lot !== 1 ? qty / lot : null, value, risked: qty * perUnit + (qty > 0 ? costs : 0),
+    exceeds: value > account, pctOfAccount: (value / account) * 100, margin: value / leverage, marginExceeds: value / leverage > account, side, targets,
+  };
 }
 
 // The average price of several buys: lots [{ price, qty }] (empty rows are skipped).
@@ -49,16 +62,84 @@ export function unitsToAverage({ qty, average, price, target }) {
   return { units, cost: units * price, qty: qty + units };
 }
 
-// Where an isolated-margin futures position is liquidated, roughly: the entry moved against it by the
-// margin (1 / leverage) less the maintenance margin rate. Exchanges add fees and tiers, so this is an
-// estimate. side "long" | "short". { price, movePct }: how far the price can move against it, in %.
-export function liquidationPrice({ side, entry, leverage, maintenancePct = 0.5 }) {
+// A holding built from buys and sells, at average cost: each buy adds to the cost (with `fees` per
+// order), each sale takes units out at the average and books the difference as realised profit
+// (less its fee). trades: [{ side: "buy" | "sell", price, qty }], empty rows skipped; price: the
+// current price, for the open profit. { qty, average, cost, realised, unrealised, unrealisedPct,
+// value, breakEven, rows } with a row after each trade ({ side, price, qty, holding, average,
+// realised }), or null when a row is incomplete or a sale is bigger than the holding.
+export function positionLedger({ trades, fees = 0, price }) {
+  fees = fees === "" || fees == null ? 0 : num(fees);
+  price = num(price);
+  if (!(fees >= 0)) return null;
+  let qty = 0, cost = 0, realised = 0;
+  const rows = [];
+  for (const t of trades || []) {
+    const p = num(t?.price), q = num(t?.qty);
+    if (!Number.isFinite(p) && !Number.isFinite(q)) continue;
+    if (!pos(p) || !pos(q)) return null;
+    if (t.side === "sell") {
+      if (q > qty + 1e-9) return null;
+      const avg = cost / qty;
+      realised += (p - avg) * q - fees;
+      cost -= avg * q;
+      qty -= q;
+      if (qty < 1e-9) qty = 0, cost = 0;
+    } else {
+      cost += p * q + fees;
+      qty += q;
+    }
+    rows.push({ side: t.side === "sell" ? "sell" : "buy", price: p, qty: q, holding: qty, average: qty ? cost / qty : null, realised });
+  }
+  if (!rows.length) return null;
+  const average = qty ? cost / qty : null;
+  const open = qty && pos(price) ? (price - average) * qty - fees : null;
+  return {
+    qty, average, cost, realised, rows,
+    value: qty && pos(price) ? price * qty : null,
+    unrealised: open, unrealisedPct: open != null && cost ? (open / cost) * 100 : null,
+    breakEven: qty ? (cost + fees) / qty : null,
+  };
+}
+
+// Where an isolated-margin futures position is liquidated: when its margin plus the open loss falls
+// to the maintenance margin plus the fee to close. Per unit: margin entry / leverage (plus
+// `extraMargin` spread over `qty`); long: entry − margin + p − entry = mmr·p + fee·p, short the
+// mirror. Exchanges add margin tiers and funding, so this is an estimate. side "long" | "short".
+// { price, movePct, margin, notional, maintenance, pnl, roe, ladder }: movePct how far the price
+// can move against it in %; margin, notional and maintenance with a qty; pnl and roe (return on the
+// margin, in %) at `exit`; ladder: the liquidation price at common leverages.
+const LEVERAGES = [2, 3, 5, 10, 20, 25, 50, 75, 100, 125];
+const liqAt = (side, entry, lev, mmr, fee, extra) => {
+  const im = entry / lev + extra;
+  const p = side === "short" ? (entry + im) / (1 + mmr + fee) : (entry - im) / (1 - mmr - fee);
+  return Math.max(0, p);
+};
+export function futuresPosition({ side, entry, leverage, maintenancePct = 0.5, feePct = 0, qty, extraMargin = 0, exit }) {
   entry = num(entry), leverage = num(leverage);
-  const mmr = num(maintenancePct) / 100;
-  if (!pos(entry) || !(leverage >= 1) || !(mmr >= 0) || mmr >= 1 / leverage) return null;
-  const move = 1 / leverage - mmr;
-  const price = side === "short" ? entry * (1 + move) : entry * (1 - move);
-  return { price, movePct: move * 100 };
+  const mmr = num(maintenancePct) / 100, fee = feePct === "" || feePct == null ? 0 : num(feePct) / 100;
+  qty = num(qty), exit = num(exit);
+  const extra = pos(qty) && extraMargin !== "" && extraMargin != null ? num(extraMargin) : 0;
+  if (!pos(entry) || !(leverage >= 1) || leverage > 1000 || !(mmr >= 0) || !(fee >= 0) || mmr + fee >= 1 / leverage || !(extra >= 0)) return null;
+  const price = liqAt(side, entry, leverage, mmr, fee, pos(qty) ? extra / qty : 0);
+  const dir = side === "short" ? -1 : 1;
+  const out = { price, movePct: (Math.abs(price - entry) / entry) * 100 };
+  if (pos(qty)) Object.assign(out, { notional: qty * entry, margin: (qty * entry) / leverage + extra, maintenance: mmr * qty * entry });
+  if (pos(exit)) {
+    const perUnit = dir * (exit - entry) - fee * (entry + exit);
+    out.roe = (perUnit / (entry / leverage + (pos(qty) ? extra / qty : 0))) * 100;
+    if (pos(qty)) out.pnl = perUnit * qty;
+  }
+  out.ladder = LEVERAGES.filter((l) => mmr + fee < 1 / l).map((l) => {
+    const p = liqAt(side, entry, l, mmr, fee, 0);
+    return { leverage: l, price: p, movePct: (Math.abs(p - entry) / entry) * 100 };
+  });
+  return out;
+}
+// The liquidation price alone (the website's calculator): { price, movePct }.
+export function liquidationPrice({ side, entry, leverage, maintenancePct = 0.5 }) {
+  const r = futuresPosition({ side, entry, leverage, maintenancePct });
+  return r && { price: r.price, movePct: r.movePct };
 }
 
 // A trade's risk and reward: long when the target is above the entry. { side, risk, reward, ratio,
@@ -75,48 +156,136 @@ export function riskReward({ entry, stop, target }) {
   return { side, risk, reward, ratio, riskPct: (risk / entry) * 100, rewardPct: (reward / entry) * 100, breakEven: 100 / (1 + ratio) };
 }
 
+// A trade plan with up to several targets, each closing a share of the position: `side` "long" or
+// "short" (worked out from the first target when left out), entry, stop, targets [{ price, share }]
+// (shares in %, scaled to add up to 100; equal when none given), and optionally qty (units), costs
+// (a round trip's fees) and winRate (in %). { side, risk, riskPct, ratio, breakEven, targets: [{
+// price, share, movePct, r, profit }], loss, profit, evR, ev }: ratio is the blended reward for the
+// risk, loss and profit what the whole position makes at the stop and at the targets, evR the
+// average result per trade in R at that win rate, ev the same in money. null when a level is on
+// the wrong side.
+export function tradePlan({ side, entry, stop, targets, qty, costs = 0, winRate }) {
+  entry = num(entry), stop = num(stop), qty = num(qty);
+  costs = costs === "" || costs == null ? 0 : num(costs);
+  const ts = (targets || []).map((t) => ({ price: num(t?.price), share: t?.share === "" || t?.share == null ? NaN : num(t.share) })).filter((t) => Number.isFinite(t.price));
+  if (!pos(entry) || !pos(stop) || !ts.length || !(costs >= 0)) return null;
+  side = side === "long" || side === "short" ? side : ts[0].price > entry ? "long" : "short";
+  const dir = side === "long" ? 1 : -1;
+  const risk = dir * (entry - stop);
+  if (!(risk > 0) || ts.some((t) => !pos(t.price) || !(dir * (t.price - entry) > 0))) return null;
+  const given = ts.filter((t) => Number.isFinite(t.share));
+  if (given.some((t) => !(t.share >= 0))) return null;
+  const sum = given.reduce((a, t) => a + t.share, 0);
+  const weights = given.length === ts.length && sum > 0 ? ts.map((t) => t.share / sum) : ts.map(() => 1 / ts.length);
+  const rows = ts.map((t, i) => {
+    const r = (dir * (t.price - entry)) / risk;
+    return { price: t.price, share: weights[i] * 100, movePct: ((dir * (t.price - entry)) / entry) * 100, r, profit: pos(qty) ? qty * weights[i] * dir * (t.price - entry) : null };
+  });
+  const ratio = rows.reduce((a, t, i) => a + weights[i] * t.r, 0);
+  const out = { side, risk, riskPct: (risk / entry) * 100, ratio, breakEven: 100 / (1 + ratio), targets: rows, loss: null, profit: null, evR: null, ev: null };
+  if (pos(qty)) {
+    out.loss = qty * risk + costs;
+    out.profit = rows.reduce((a, t) => a + t.profit, 0) - costs;
+  }
+  const p = num(winRate) / 100;
+  if (p >= 0 && p <= 1) {
+    out.evR = p * ratio - (1 - p);
+    if (pos(qty)) out.ev = p * out.profit - (1 - p) * out.loss;
+  }
+  return out;
+}
+
 // A monthly investment (SIP) growing at `annualPct` a year, paid at the start of each month, with
-// the monthly amount raised by `stepUpPct` each year. Monthly rate = annual / 12, the usual
-// convention. { invested, value, gain, rows: [{ year, invested, value }] }.
-export function sip({ monthly, annualPct, years, stepUpPct = 0 }) {
+// the monthly amount raised by `stepUpPct` each year, and optionally a lump sum `initial` at the
+// start. Monthly rate = annual / 12, the usual convention. inflationPct gives the value in today's
+// money. { invested, value, gain, real, multiple, rows: [{ year, paid, invested, value, gain }] }:
+// paid is what went in that year.
+export function sip({ monthly, annualPct, years, stepUpPct = 0, initial = 0, inflationPct = 0 }) {
   monthly = num(monthly), years = num(years);
-  const r = num(annualPct) / 100 / 12, step = num(stepUpPct) / 100;
-  if (!pos(monthly) || !pos(years) || years > 100 || !Number.isFinite(r) || r <= -1 || !(step >= 0)) return null;
-  let value = 0, invested = 0, pay = monthly;
+  initial = initial === "" || initial == null ? 0 : num(initial);
+  const inf = inflationPct === "" || inflationPct == null ? 0 : num(inflationPct) / 100;
+  const r = num(annualPct) / 100 / 12, step = stepUpPct === "" || stepUpPct == null ? 0 : num(stepUpPct) / 100;
+  if (!(monthly >= 0) || !(initial >= 0) || !(monthly > 0 || initial > 0) || !pos(years) || years > 100 || !Number.isFinite(r) || r <= -1 || !(step >= 0) || !(inf > -1)) return null;
+  let value = initial, invested = initial, pay = monthly, paid = initial;
   const rows = [];
   const months = Math.round(years * 12);
+  if (!months) return null;
   for (let m = 1; m <= months; m++) {
     value = (value + pay) * (1 + r);
     invested += pay;
+    paid += pay;
     if (m % 12 === 0 || m === months) {
-      rows.push({ year: Math.ceil(m / 12), invested, value });
+      rows.push({ year: Math.ceil(m / 12), paid, invested, value, gain: value - invested });
+      paid = 0;
       if (m % 12 === 0) pay *= 1 + step;
     }
   }
-  return { invested, value, gain: value - invested, rows };
+  return { invested, value, gain: value - invested, real: value / (1 + inf) ** years, multiple: value / invested, rows };
 }
 
-// A lump sum compounded once a year (or `perYear` times a year) at `annualPct`.
-export function compound({ amount, annualPct, years, perYear = 1 }) {
+// The monthly amount a SIP needs to reach `target` (the value grows in step with the amount, so it is
+// target ÷ the value of 1 a month, after what `initial` grows to). { monthly, reached } with reached
+// true when the initial sum gets there alone (monthly 0).
+export function sipGoal({ target, annualPct, years, stepUpPct = 0, initial = 0 }) {
+  target = num(target);
+  initial = initial === "" || initial == null ? 0 : num(initial);
+  const unit = sip({ monthly: 1, annualPct, years, stepUpPct });
+  if (!pos(target) || !unit || !(initial >= 0)) return null;
+  const start = initial > 0 ? sip({ monthly: 0, initial, annualPct, years }).value : 0;
+  if (start >= target) return { monthly: 0, reached: true };
+  return { monthly: (target - start) / unit.value, reached: false };
+}
+
+// A lump sum compounded once a year (or `perYear` times a year) at `annualPct`. inflationPct gives
+// the value in today's money. { invested, value, gain, real, multiple, doubling, rows: [{ year,
+// value, gain }] }: doubling is the years it takes to double at this rate (null when it doesn't grow).
+export function compound({ amount, annualPct, years, perYear = 1, inflationPct = 0 }) {
   amount = num(amount), years = num(years), perYear = num(perYear);
-  const r = num(annualPct) / 100;
-  if (!pos(amount) || !pos(years) || years > 100 || !pos(perYear) || !Number.isFinite(r) || r / perYear <= -1) return null;
-  const value = amount * (1 + r / perYear) ** (perYear * years);
-  return { invested: amount, value, gain: value - amount };
+  const r = num(annualPct) / 100, inf = inflationPct === "" || inflationPct == null ? 0 : num(inflationPct) / 100;
+  if (!pos(amount) || !pos(years) || years > 100 || !pos(perYear) || !Number.isFinite(r) || r / perYear <= -1 || !(inf > -1)) return null;
+  const at = (y) => amount * (1 + r / perYear) ** (perYear * y);
+  const value = at(years), yearly = (1 + r / perYear) ** perYear;
+  const rows = [];
+  for (let y = 1; y < years; y++) rows.push({ year: y, value: at(y), gain: at(y) - amount });
+  rows.push({ year: Math.ceil(years), value, gain: value - amount });
+  return { invested: amount, value, gain: value - amount, real: value / (1 + inf) ** years, multiple: value / amount, doubling: yearly > 1 ? Math.log(2) / Math.log(yearly) : null, rows };
 }
 
-// The steady yearly growth that turns `start` into `end` over `years`, in % (and the total change).
-export function cagr({ start, end, years }) {
-  start = num(start), end = num(end), years = num(years);
-  if (!pos(start) || !(end >= 0) || !pos(years)) return null;
-  return { cagr: ((end / start) ** (1 / years) - 1) * 100, totalPct: (end / start - 1) * 100 };
+// What reaching `target` in `years` takes: the amount to put in now at `annualPct`, or the yearly
+// return a given `amount` needs. { amount, ratePct } (either null without its inputs).
+export function compoundGoal({ target, amount, annualPct, years, perYear = 1 }) {
+  target = num(target), amount = num(amount), years = num(years), perYear = num(perYear);
+  const r = num(annualPct) / 100;
+  if (!pos(target) || !pos(years) || !pos(perYear)) return null;
+  return {
+    amount: Number.isFinite(r) && r / perYear > -1 ? target / (1 + r / perYear) ** (perYear * years) : null,
+    ratePct: pos(amount) ? ((target / amount) ** (1 / (perYear * years)) - 1) * perYear * 100 : null,
+  };
+}
+
+// The steady yearly growth that turns `start` into `end` over `years` (or from the date `from` to
+// `to`, "YYYY-MM-DD"), in % (and the total change). income: cash paid out along the way (dividends),
+// counted with the end value. { cagr, totalPct, multiple, years, doubling, rows: [{ year, value }] }
+// with the value each whole year on that steady path.
+export function cagr({ start, end, years, from, to, income = 0 }) {
+  start = num(start), end = num(end);
+  income = income === "" || income == null ? 0 : num(income);
+  if (from && to) years = (Date.parse(to) - Date.parse(from)) / (365.25 * 86400e3);
+  years = num(years);
+  if (!pos(start) || !(end >= 0) || !pos(years) || !(income >= 0)) return null;
+  const total = end + income, g = (total / start) ** (1 / years);
+  const rows = [];
+  for (let y = 1; y < years && y <= 100; y++) rows.push({ year: y, value: start * g ** y });
+  return { cagr: (g - 1) * 100, totalPct: (total / start - 1) * 100, multiple: total / start, years, doubling: g > 1 ? Math.log(2) / Math.log(g) : null, rows };
 }
 
 // A return in your own currency on an investment priced in another: `localPct` the investment's
 // return in its currency, `fxPct` how much that currency moved against yours. Or from prices: buy
 // and sell in the investment's currency, and the rate (your currency per unit of it) at each.
-// { totalPct, localPct, fxPct }, with (1 + total) = (1 + local) × (1 + fx).
-export function currencyReturn({ localPct, fxPct, buy, sell, rateBuy, rateSell }) {
+// { totalPct, localPct, fxPct, crossPct }, with (1 + total) = (1 + local) × (1 + fx); with amount (in
+// your currency) also value, gain and its parts fromPrice, fromRate and fromBoth; with years the
+// yearly rates.
+export function currencyReturn({ localPct, fxPct, buy, sell, rateBuy, rateSell, amount, years }) {
   let a = num(localPct) / 100, b = num(fxPct) / 100;
   if (buy != null && buy !== "") {
     buy = num(buy), sell = num(sell), rateBuy = num(rateBuy), rateSell = num(rateSell);
@@ -125,7 +294,14 @@ export function currencyReturn({ localPct, fxPct, buy, sell, rateBuy, rateSell }
     b = rateSell / rateBuy - 1;
   }
   if (!Number.isFinite(a) || !Number.isFinite(b) || a < -1 || b <= -1) return null;
-  return { totalPct: ((1 + a) * (1 + b) - 1) * 100, localPct: a * 100, fxPct: b * 100 };
+  const out = { totalPct: ((1 + a) * (1 + b) - 1) * 100, localPct: a * 100, fxPct: b * 100, crossPct: a * b * 100 };
+  // With the amount put in (your currency): what it is worth now and where the gain came from.
+  const amt = num(amount);
+  if (pos(amt)) Object.assign(out, { value: amt * (1 + a) * (1 + b), gain: amt * ((1 + a) * (1 + b) - 1), fromPrice: amt * a, fromRate: amt * b, fromBoth: amt * a * b });
+  // Over `years`: the yearly rate of each.
+  const y = num(years);
+  if (pos(y)) Object.assign(out, { yearlyPct: ((1 + out.totalPct / 100) ** (1 / y) - 1) * 100, yearlyLocalPct: ((1 + a) ** (1 / y) - 1) * 100, yearlyFxPct: ((1 + b) ** (1 / y) - 1) * 100 });
+  return out;
 }
 
 // ---------- trading charges ----------
@@ -173,37 +349,50 @@ export const CHARGE_MARKETS = {
 };
 
 // One round trip's charges: buy `qty` at `buy`, sell at `sell`, in `market` (a CHARGE_MARKETS key).
-// commission: per order (charged on the buy and the sale); commissionPct: % of each side's value.
-// { lines: [{ name, rate?, amount }], total, turnover, gross, net, breakEven } where breakEven is the
-// sale price at which the trade covers its charges (charges held at this trade's size).
-export function tradeCharges({ market, buy, sell, qty, commission = 0, commissionPct = 0, date = new Date().toISOString().slice(0, 10) }) {
+// commission: per order (charged on the buy and the sale); commissionPct: % of each side's value;
+// commissionMax: the most commission per order (0.03% or 20, whichever is lower), 0 for none.
+// { cur, lines: [{ name, rate?, amount, buy, sell }], total, buyTotal, sellTotal, turnover, gross,
+// net, breakEven, pctOfTurnover } where breakEven is the sale price at which the trade covers its
+// charges (charges held at this trade's size).
+export function tradeCharges({ market, buy, sell, qty, commission = 0, commissionPct = 0, commissionMax = 0, date = new Date().toISOString().slice(0, 10) }) {
   const m = CHARGE_MARKETS[market];
   buy = num(buy), sell = num(sell), qty = num(qty);
   const perOrder = commission === "" || commission == null ? 0 : num(commission);
   const pctC = commissionPct === "" || commissionPct == null ? 0 : num(commissionPct) / 100;
-  if (!m || !pos(buy) || !(sell >= 0) || !pos(qty) || !(perOrder >= 0) || !(pctC >= 0)) return null;
+  const cap = commissionMax === "" || commissionMax == null ? 0 : num(commissionMax);
+  if (!m || !pos(buy) || !(sell >= 0) || !pos(qty) || !(perOrder >= 0) || !(pctC >= 0) || !(cap >= 0)) return null;
   const value = { buy: buy * qty, sell: sell * qty };
-  const sides = (s) => (s === "both" ? ["buy", "sell"] : [s]);
+  const SIDES = ["buy", "sell"];
+  const sides = (s) => (s === "both" ? SIDES : [s]);
   const lines = [];
-  let taxedBase = 0;
-  const comm = (perOrder ? 2 * perOrder : 0) + pctC * (value.buy + value.sell);
-  if (comm) lines.push({ name: "Commission", amount: comm });
-  taxedBase += comm;
+  const taxedBase = { buy: 0, sell: 0 };
+  const comm = {};
+  for (const s of SIDES) {
+    const c = value[s] > 0 ? perOrder + pctC * value[s] : 0;
+    comm[s] = cap > 0 ? Math.min(c, cap) : c;
+    taxedBase[s] += comm[s];
+  }
+  if (comm.buy + comm.sell) lines.push({ name: "Commission", amount: comm.buy + comm.sell, buy: comm.buy, sell: comm.sell });
   for (const l of m.lines) {
     if (l.onCommission != null || (l.off && date >= l.off[0] && date <= l.off[1])) continue;
-    let amount = 0;
+    const per = { buy: 0, sell: 0 };
     for (const s of sides(l.side)) {
       if (l.over != null && !(value[s] > l.over)) continue;
       let a = l.rate != null ? l.rate * value[s] : l.perShare != null ? l.perShare * qty : l.perOrder;
       if (l.cap != null) a = Math.min(a, l.cap);
       if (l.roundUp) a = Math.ceil(a - 1e-9);
-      amount += a;
+      per[s] = a;
+      if (l.taxed) taxedBase[s] += a;
     }
-    if (l.taxed) taxedBase += amount;
-    lines.push({ name: l.name, ...(l.rate != null ? { rate: l.rate * 100 } : {}), amount });
+    lines.push({ name: l.name, ...(l.rate != null ? { rate: l.rate * 100 } : {}), amount: per.buy + per.sell, buy: per.buy, sell: per.sell });
   }
-  for (const l of m.lines) if (l.onCommission != null && taxedBase > 0) lines.push({ name: l.name, rate: l.onCommission * 100, amount: l.onCommission * taxedBase });
-  const total = lines.reduce((s, l) => s + l.amount, 0);
-  const gross = value.sell - value.buy;
-  return { cur: m.cur, lines, total, turnover: value.buy + value.sell, gross, net: gross - total, breakEven: buy + total / qty };
+  for (const l of m.lines)
+    if (l.onCommission != null && taxedBase.buy + taxedBase.sell > 0)
+      lines.push({ name: l.name, rate: l.onCommission * 100, amount: l.onCommission * (taxedBase.buy + taxedBase.sell), buy: l.onCommission * taxedBase.buy, sell: l.onCommission * taxedBase.sell });
+  const total = lines.reduce((a, l) => a + l.amount, 0);
+  const gross = value.sell - value.buy, turnover = value.buy + value.sell;
+  return {
+    cur: m.cur, lines, total, buyTotal: lines.reduce((a, l) => a + l.buy, 0), sellTotal: lines.reduce((a, l) => a + l.sell, 0),
+    turnover, gross, net: gross - total, breakEven: buy + total / qty, pctOfTurnover: turnover ? (total / turnover) * 100 : 0,
+  };
 }
