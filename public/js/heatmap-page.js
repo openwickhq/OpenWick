@@ -246,7 +246,7 @@ $("#size").onchange = (e) => {
 window.addEventListener("resize", draw);
 onThemeChange(() => { draw(); drawLegend(); });
 
-await mountSite("heatmap");
+await mountSite("markets");
 {
   const [st, ix] = $("#markets").children;
   st.dataset.u = STOCKS;

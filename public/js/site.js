@@ -44,7 +44,6 @@ const LOGO = `<img src="/img/logo.svg" width="30" height="30" alt="" />`;
 const LINKS = [
   ["markets", "/movers", loc("Markets")],
   ["screener", "/screener", loc("Screener")],
-  ["heatmap", "/heatmap", loc("Heatmap")],
   ["news", "/news", loc("News")],
   ["portfolio", "/portfolio", loc("Portfolio")],
   ["journal", "/journal", loc("Journal")],
