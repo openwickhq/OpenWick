@@ -7,6 +7,7 @@ release on GitHub.
 
 ### Added
 
+- **Your own home page picture.** Settings → Appearance lets you hang a photo of your own in the frame beside the home page headline, in place of the tulip painting.
 - **Read-only access for your own AI app.** AI apps that support MCP can connect to `http://127.0.0.1:3777/mcp` while OpenWick runs and look up quotes, bars, why a symbol moved on a day, the World view and your watchlists. Nothing can be changed through it, and the journal and portfolio aren't offered. See the local API guide.
 - **World view on the Markets page.** A World tab shows the six markets' benchmarks and Bitcoin side by side, day by day over the last 15 weekdays, each day shaded by how big the move was for that market, with worldwide rises and falls marked. Click a day for its Why did it move? card.
 - **Since you were last here.** The home page lists the unusual daily moves of the symbols in your watchlists since your last visit (up to two weeks back), biggest first, each with a Why? button for its card. It stays hidden when nothing moved much.
@@ -22,7 +23,7 @@ release on GitHub.
 
 ### Changed
 
-- **A simpler top bar.** The heatmap is now a tab on the Markets page, next to World, and the language, light or dark switch and notes sit together behind one ⋯ button.
+- **A simpler top bar.** The heatmap is now a tab on the Markets page, next to World. A ☰ menu beside the OpenWick name holds Portfolio, Notes, the language and Settings, and the light or dark switch stays in the top bar.
 - **Clearer links to more.** Links such as See all, All movers and Open full chart are now outlined buttons with an arrow.
 - **Currency signs on prices.** Prices on the home page, in the chart page's watchlist and in your portfolio show their currency (₹, $, £ or pence, ¥, €, HK$), so prices from different markets are easy to tell apart. Indices stay in points.
 - **Drawings default to deep charcoal blue.** New drawings, and drawings never given a colour, are deep charcoal blue in light themes and a lighter shade of it in dark themes, so they stay visible. It replaces violet in the colour swatches too.
@@ -46,6 +47,7 @@ release on GitHub.
 
 ### Fixed
 
+- The chart's Settings button stays in reach on narrow windows, where the top bar used to push it off the edge.
 - **Index charts ending a day early.** When Yahoo leaves the latest daily bar of an index unfinished, the bar is now completed from its current price.
 - **Panning a chart shown in another currency.** A live chart shown in another currency (Bitcoin in rupees, say) kept jumping back to the latest bar while it was being panned. Heikin Ashi, Renko and the other redrawn chart types had the same problem.
 - **Panning during a replay.** A playing bar replay, on the chart or of a trade in the journal, pulled the view back to its latest bar at every step. It now follows only while that bar is in view, so earlier bars can be looked at as it plays.
