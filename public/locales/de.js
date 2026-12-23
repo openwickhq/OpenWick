@@ -1963,7 +1963,6 @@ export default {
   "SL: {price}": "SL: {price}",
   "Qty {qty}": "Menge {qty}",
   "Qty {qty} (exceeds account)": "Menge {qty} (über Kontogröße)",
-  "Big moves": "Große Bewegungen",
   "A small dot over a bar that rose, or under one that fell, far more than usual for that symbol: at least {x} times the average move of the {n} bars before it, or {vx} times on {v} times the average volume.": "Ein kleiner Punkt über einem Balken, der viel stärker als üblich für dieses Symbol gestiegen ist, oder unter einem, der so gefallen ist: mindestens das {x}-Fache der durchschnittlichen Bewegung der {n} Balken davor, oder das {vx}-Fache bei {v}-fachem Durchschnittsvolumen.",
   "Its move from the previous close was {x} times the average move of the bars before it.": "Die Bewegung seit dem vorigen Schlusskurs war das {x}-Fache der durchschnittlichen Bewegung der Balken davor.",
   "Big move: {x}× usual, volume {vol}× average": "Große Bewegung: {x}× üblich, Volumen {vol}× Durchschnitt",
@@ -2264,4 +2263,7 @@ export default {
   "As of": "Stand",
   "How much": "Betrag",
   "Back": "Zurück",
+  "Dots on big moves": "Punkte bei großen Bewegungen",
+  "Hide these dots": "Diese Punkte ausblenden",
+  "Big-move dots are off. Settings → Events turns them back on.": "Die Punkte bei großen Bewegungen sind aus. Unter Einstellungen → Ereignisse lassen sie sich wieder einschalten.",
 };

@@ -89,6 +89,14 @@ export function openMoveCard(pane, time, x, y) {
   return openMoveCardFor({
     symbol: sym, tf: pane.cfg.tf, bars: pane.replay ? pane.bars.slice(0, pane.replay.index + 1) : pane.bars,
     label: pane.app.panels?.labelOf?.(sym), utc: pane.app.settings.utc, fx: pane.fx,
+    // The dots can be turned off from here, where people meet them (Settings → Events turns them back on).
+    hideDots: pane.app.settings.bigMoves === false ? null : () => {
+      const app = pane.app;
+      app.settings.bigMoves = false;
+      app.persist();
+      app.panes.forEach((p) => p.applyTheme());
+      app.toast?.(esc(loc("Big-move dots are off. Settings → Events turns them back on.")));
+    },
   }, time, x, y);
 }
 
@@ -157,8 +165,14 @@ export async function openMoveCardFor(src, time, x, y) {
       (sentence ? `<p class="mc-say">${esc(sentence)}</p>` : "") + worldSay() + fxSay +
       worldHtml(st.world) +
       newsHtml(st.news, old) +
-      `<p class="mc-note">${esc(loc("What moved at the same time, not what caused it."))}</p>`;
+      `<div class="mc-foot"><p class="mc-note">${esc(loc("What moved at the same time, not what caused it."))}</p>` +
+      (src.hideDots ? `<button class="mc-hide">${esc(loc("Hide these dots"))}</button>` : "") + "</div>";
     el.querySelector(".mc-x-btn").onclick = closeMoveCard;
+    const hide = el.querySelector(".mc-hide");
+    if (hide) hide.onclick = () => {
+      closeMoveCard();
+      src.hideDots();
+    };
   };
   const worldSay = () => {
     if (!st.world || !worldMove(stock, st.world.map((w) => w.m))) return "";

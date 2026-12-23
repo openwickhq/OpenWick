@@ -1963,7 +1963,6 @@ export default {
   "SL: {price}": "손절: {price}",
   "Qty {qty}": "수량 {qty}",
   "Qty {qty} (exceeds account)": "수량 {qty} (계좌 금액 초과)",
-  "Big moves": "큰 움직임",
   "A small dot over a bar that rose, or under one that fell, far more than usual for that symbol: at least {x} times the average move of the {n} bars before it, or {vx} times on {v} times the average volume.": "해당 종목치고 평소보다 훨씬 크게 오른 봉 위, 내린 봉 아래에 작은 점을 표시합니다. 직전 {n}개 봉 평균 움직임의 {x}배 이상, 또는 거래량이 평균의 {v}배 이상일 때 {vx}배 이상인 경우입니다.",
   "Its move from the previous close was {x} times the average move of the bars before it.": "이전 종가 대비 움직임이 그 전 봉들의 평균 움직임의 {x}배였습니다.",
   "Big move: {x}× usual, volume {vol}× average": "큰 움직임: 평소의 {x}배, 거래량 평균의 {vol}배",
@@ -2264,4 +2263,7 @@ export default {
   "As of": "기준일",
   "How much": "금액",
   "Back": "뒤로",
+  "Dots on big moves": "큰 움직임 점 표시",
+  "Hide these dots": "이 점 숨기기",
+  "Big-move dots are off. Settings → Events turns them back on.": "큰 움직임 점 표시를 껐습니다. 설정 → 이벤트에서 다시 켤 수 있습니다.",
 };

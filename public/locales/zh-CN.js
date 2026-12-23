@@ -1963,7 +1963,6 @@ export default {
   "SL: {price}": "止损：{price}",
   "Qty {qty}": "数量 {qty}",
   "Qty {qty} (exceeds account)": "数量 {qty}（超过账户资金）",
-  "Big moves": "大幅波动",
   "A small dot over a bar that rose, or under one that fell, far more than usual for that symbol: at least {x} times the average move of the {n} bars before it, or {vx} times on {v} times the average volume.": "在涨幅或跌幅远超该品种平时水平的 K 线上方（上涨）或下方（下跌）显示一个小圆点：至少为前 {n} 根 K 线平均波动的 {x} 倍，或在成交量达到平均 {v} 倍时为 {vx} 倍。",
   "Its move from the previous close was {x} times the average move of the bars before it.": "它相对前一收盘价的变动是之前 K 线平均变动的 {x} 倍。",
   "Big move: {x}× usual, volume {vol}× average": "大幅波动：平时的 {x} 倍，成交量为平均的 {vol} 倍",
@@ -2264,4 +2263,7 @@ export default {
   "As of": "截至",
   "How much": "金额",
   "Back": "返回",
+  "Dots on big moves": "大幅波动标记点",
+  "Hide these dots": "隐藏这些点",
+  "Big-move dots are off. Settings → Events turns them back on.": "大幅波动标记点已关闭。可在 设置 → 事件 中重新开启。",
 };

@@ -1963,7 +1963,6 @@ export default {
   "SL: {price}": "損切：{price}",
   "Qty {qty}": "数量 {qty}",
   "Qty {qty} (exceeds account)": "数量 {qty}（口座資金超過）",
-  "Big moves": "大きな値動き",
   "A small dot over a bar that rose, or under one that fell, far more than usual for that symbol: at least {x} times the average move of the {n} bars before it, or {vx} times on {v} times the average volume.": "その銘柄としては普段より大きく上昇した足の上、下落した足の下に小さな点を表示します。直前 {n} 本の平均的な値動きの {x} 倍以上、または出来高が平均の {v} 倍以上で {vx} 倍以上の場合です。",
   "Its move from the previous close was {x} times the average move of the bars before it.": "前の終値からの値動きが、それ以前の足の平均的な値動きの {x} 倍でした。",
   "Big move: {x}× usual, volume {vol}× average": "大きな値動き：普段の {x} 倍、出来高は平均の {vol} 倍",
@@ -2264,4 +2263,7 @@ export default {
   "As of": "基準日",
   "How much": "金額",
   "Back": "戻る",
+  "Dots on big moves": "大きな値動きのドット",
+  "Hide these dots": "このドットを隠す",
+  "Big-move dots are off. Settings → Events turns them back on.": "大きな値動きのドットをオフにしました。設定 → イベント でオンに戻せます。",
 };

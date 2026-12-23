@@ -1963,7 +1963,6 @@ export default {
   "SL: {price}": "停損：{price}",
   "Qty {qty}": "數量 {qty}",
   "Qty {qty} (exceeds account)": "數量 {qty}（超過賬戶資金）",
-  "Big moves": "大幅波動",
   "A small dot over a bar that rose, or under one that fell, far more than usual for that symbol: at least {x} times the average move of the {n} bars before it, or {vx} times on {v} times the average volume.": "在漲幅或跌幅遠超該商品平時水準的 K 線上方（上漲）或下方（下跌）顯示一個小圓點：至少為前 {n} 根 K 線平均波動的 {x} 倍，或在成交量達到平均 {v} 倍時為 {vx} 倍。",
   "Its move from the previous close was {x} times the average move of the bars before it.": "它相對前一收盤價的變動是之前 K 線平均變動的 {x} 倍。",
   "Big move: {x}× usual, volume {vol}× average": "大幅波動：平時的 {x} 倍，成交量為平均的 {vol} 倍",
@@ -2264,4 +2263,7 @@ export default {
   "As of": "截至",
   "How much": "金額",
   "Back": "返回",
+  "Dots on big moves": "大幅波動標記點",
+  "Hide these dots": "隱藏這些點",
+  "Big-move dots are off. Settings → Events turns them back on.": "大幅波動標記點已關閉。可在 設定 → 事件 中重新開啟。",
 };
