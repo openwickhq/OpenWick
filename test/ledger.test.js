@@ -280,3 +280,93 @@ test('switching modes keeps the snapshot underneath', () => {
   assert.equal('mode' in store.read('portfolio'), false);
   assert.throws(() => server.setMode('other'), /snapshot/);
 });
+
+// ---------- import ----------
+import { readFills } from '../public/lib/journal.js';
+import { parseCsv } from '../public/js/holdings-import.js';
+import { fillsToTxns, readLedgerRows, readTransactions, isLedgerFile, mergeTxns, toCsv, sideOf } from '../public/lib/ledger.js';
+const rowsOf = (text) => parseCsv(text.split('\n').map((l) => l.trim()).join('\n'));
+
+test('a broker file read by the journal’s parsers fills the ledger', () => {
+  const rows = rowsOf(`Action,Time,ISIN,Ticker,Name,No. of shares,Price / share,Currency (Price / share),Exchange rate,Total,Currency (Total),Stamp duty reserve tax,ID
+    Deposit,2026-11-17 09:00:00,,,,,,,,1000,GBP,,d1
+    Market buy,2026-11-18 09:15:00,GB00BP6MXD84,SHEL,Shell,10,2650,GBX,1,265.00,GBP,1.33,EOF1
+    Limit sell,2026-11-19 14:00:00,US0378331005,AAPL,Apple,2.5,233.5,USD,0.79,461.20,GBP,,EOF2`);
+  const r = readTransactions(rows, { fallbackAccount: 't212', imp: 'i1' });
+  assert.equal(r.broker, 'trading212');
+  assert.equal(r.skipped.length, 1); // the deposit row, which the trade parser leaves out
+  const { txns } = fillsToTxns(readFills(rows).fills, 't212', 'i1');
+  assert.deepEqual(r.txns, txns);
+  assert.deepEqual(txns[0], { date: '2026-11-18', account: 't212', symbol: 'YAHOO:SHEL.L', side: 'buy', qty: 10, price: 26.5, fees: 1.33, currency: 'GBP', ref: 'EOF1', imp: 'i1' });
+  // Pounds in the file, pence in the holding.
+  near(holdingsOf(txns.slice(0, 1))[0].avg, 2650 + 13.3);
+  // Indian shares keep the portfolio's plain symbol; the date is the exchange's own day.
+  const z = fillsToTxns([{ sym: 'YAHOO:TCS.NS', t: Date.UTC(2026, 10, 18, 20, 0) / 1000, side: 1, qty: 1, price: 3000, fee: 0, cur: 'INR' }, { sym: 'NFO:NIFTY26NOVFUT', t: 1, side: 1, qty: 1, price: 1, kind: 'fut' }], 'z');
+  assert.deepEqual(z.txns.map((t) => [t.symbol, t.date]), [['TCS', '2026-11-19']]);
+  assert.equal(z.skipped, 1);
+});
+
+test('the ledger’s own CSV: dividends, splits, fees and cash', () => {
+  const rows = rowsOf(`Date,Account,Symbol,Type,Quantity,Price,Amount,Fees,Currency,Ratio,Note
+    2024-01-02,Main,NASDAQ:AAPL,Buy,10,185.5,,1,USD,,first
+    2024-02-15,Main,NASDAQ:AAPL,Dividend,,,2.4,0.36,USD,,
+    2024-06-10,Main,NASDAQ:NVDA,Split,,,,,,10:1,
+    2024-03-01,Main,LSE:SHEL,Buy,100,2550,,,GBX,,
+    2024-03-04,Main,NSE:TCS,Sell,2,4000,,20,INR,,
+    2024-01-01,Main,,Deposit,,,5000,,USD,,
+    2024-01-01,Main,,Interest,,,3,,USD,,
+    2024-04-01,Main,XYZ:ABC,Buy,1,1,,,USD,,`);
+  assert.equal(isLedgerFile(rows), true);
+  const { txns, skipped, broker } = readTransactions(rows, { account: (n) => (n === 'Main' ? 'm' : '') });
+  assert.equal(broker, 'ledger');
+  assert.deepEqual(txns.map((t) => [t.date, t.symbol, t.side]), [
+    ['2024-01-02', 'US:AAPL', 'buy'], ['2024-02-15', 'US:AAPL', 'dividend'], ['2024-06-10', 'US:NVDA', 'split'],
+    ['2024-03-01', 'YAHOO:SHEL.L', 'buy'], ['2024-03-04', 'TCS', 'sell'], ['2024-01-01', '', 'deposit'],
+  ]);
+  assert.deepEqual(txns[0], { date: '2024-01-02', account: 'm', symbol: 'US:AAPL', side: 'buy', currency: 'USD', qty: 10, price: 185.5, fees: 1, note: 'first' });
+  assert.equal(txns[1].amount, 2.4);
+  assert.equal(txns[1].fees, 0.36);
+  assert.equal(txns[2].ratio, '10:1');
+  assert.equal(skipped.length, 2);
+  // It reads back what it writes.
+  const doc = { accounts: [{ id: 'm', name: 'Main' }], txns };
+  const again = readLedgerRows(rowsOf(toCsv(doc)), { account: (n) => (n === 'Main' ? 'm' : '') }).txns;
+  assert.deepEqual(again, txns);
+});
+
+test('dates, sides and amounts as files write them', () => {
+  const rows = rowsOf(`Trade date,Action,Ticker,Shares,Total,Currency
+    03/14/2024,Market buy,AAPL,2,"$370.00",USD
+    03/15/2024,Cash dividend,AAPL,,1.00,USD
+    03/16/2024,SELL,AAPL,-1,190,USD`);
+  const { txns } = readLedgerRows(rows);
+  assert.equal(isLedgerFile(rows), true);
+  assert.deepEqual(txns.map((t) => [t.date, t.side, t.qty, t.price, t.amount]), [['2024-03-14', 'buy', 2, 185, undefined], ['2024-03-15', 'dividend', undefined, undefined, 1], ['2024-03-16', 'sell', 1, 190, undefined]]);
+  assert.equal(sideOf('Stock split'), 'split');
+  assert.equal(sideOf('Withdrawal'), 'withdrawal');
+  assert.equal(sideOf('', -3), 'sell');
+  assert.equal(sideOf('Transfer'), null);
+});
+
+test('importing the same file twice adds nothing; equal rows in one file are kept', () => {
+  const a = [buy('2024-01-02', 'US:A', 1, 10), buy('2024-01-02', 'US:A', 1, 10), { ...buy('2024-01-03', 'US:A', 1, 10), ref: 'x1' }];
+  const m1 = mergeTxns([], a);
+  assert.equal(m1.added, 3);
+  const m2 = mergeTxns(m1.txns, a);
+  assert.equal(m2.added, 0);
+  assert.equal(m2.dupes, 3);
+  // The same trade in another account is another trade.
+  assert.equal(mergeTxns(m1.txns, [{ ...a[0], account: 'a2' }]).added, 1);
+});
+
+test('a trades CSV without a Type column goes through the journal’s generic reader', () => {
+  const rows = rowsOf(`Date,Symbol,Quantity,Price,Currency
+    2024-05-02,7203.T,100,3500,JPY
+    2024-05-03,0700.HK,-0,1,HKD
+    2024-06-03,7203.T,-40,3600,JPY`);
+  const r = readTransactions(rows, { fallbackAccount: 'x' });
+  assert.equal(r.broker, 'generic');
+  assert.deepEqual(r.txns.map((t) => [t.date, t.symbol, t.side, t.qty, t.account]), [['2024-05-02', 'YAHOO:7203.T', 'buy', 100, 'x'], ['2024-06-03', 'YAHOO:7203.T', 'sell', 40, 'x']]);
+  assert.deepEqual(holdingsOf(r.txns), [{ symbol: 'YAHOO:7203.T', qty: 60, avg: 3500 }]);
+  assert.throws(() => readTransactions(rowsOf('a,b\n1,2')), /header/i);
+});

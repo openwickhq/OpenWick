@@ -27,6 +27,8 @@
 import { currencyOf } from "../js/currency.js";
 import { fiatOf } from "../js/fx.js";
 import { xirr } from "./calc.js";
+import { dayKey, detectBroker, isDerivative, parseWhen, readFills, slashOrder, summarise, symbolId, tzOf } from "./journal.js";
+import { EXCHANGES, exchangeOf } from "./markets.js";
 
 export const SIDES = ["buy", "sell", "dividend", "split", "fee", "deposit", "withdrawal"];
 export const TRADE_SIDES = new Set(["buy", "sell"]);
@@ -392,4 +394,164 @@ export function summary(txns, { splits = {}, rate, prices = {}, today = dateOf(D
   };
   totals.gain = totals.unrealised + totals.realised + totals.dividends - totals.fees;
   return { holdings, totals, flows: book.flows, notes: { oversold: book.oversold, unconverted: book.unconverted, missingRates: [...book.missingRates], cashAccounts: [...book.cashAccounts] } };
+}
+
+// ---------- import ----------
+// Fills from a broker file (public/lib/journal.js readFills, the journal's parsers) -> buy and sell
+// rows for one account. Futures and options are left out: they aren't holdings. The date is the
+// exchange's own day of the fill. { txns, skipped }
+export function fillsToTxns(fills, account, imp = "") {
+  const txns = [];
+  let skipped = 0;
+  const sorted = [...(fills || [])].sort((a, b) => a.t - b.t);
+  for (const f of sorted) {
+    if (f.kind || isDerivative(f.sym)) { skipped++; continue; }
+    txns.push({
+      date: dayKey(f.t, f.sym), account, symbol: holdingSymbol(f.sym), side: f.side > 0 ? "buy" : "sell",
+      qty: f.qty, price: f.price, ...(f.fee ? { fees: f.fee } : {}), currency: String(f.cur || "").toUpperCase(),
+      ...(f.id ? { ref: String(f.id) } : {}), ...(imp ? { imp } : {}),
+    });
+  }
+  return { txns, skipped };
+}
+
+const norm = (s) => String(s ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+const num = (v) => {
+  const n = parseFloat(String(v ?? "").trim().replace(/[₹$£€¥,\s]|HK\$/g, "").replace(/^\((.*)\)$/, "-$1"));
+  return Number.isFinite(n) ? n : NaN;
+};
+const COLS = {
+  date: ["date", "tradedate", "datetime", "time", "timestamp", "settlementdate", "valuedate"],
+  side: ["type", "side", "action", "transactiontype", "activity", "buysell", "kind"],
+  symbol: ["symbol", "ticker", "instrument", "tradingsymbol", "stock", "security"],
+  qty: ["quantity", "qty", "shares", "units"],
+  price: ["price", "tradeprice", "priceshare", "unitprice", "avgprice"],
+  amount: ["amount", "value", "total", "netamount", "cash"],
+  fees: ["fees", "fee", "commission", "commissions", "charges", "tax", "withholdingtax"],
+  currency: ["currency", "ccy"],
+  account: ["account", "accountname", "broker", "portfolio"],
+  note: ["note", "notes", "description", "memo", "comment"],
+  ratio: ["ratio", "splitratio"],
+  exchange: ["exchange", "market"],
+};
+// "Buy", "Sell", "Dividend", "Stock split", "Fee", "Deposit", "Withdrawal" and their usual spellings.
+export function sideOf(v, qty = NaN) {
+  const s = norm(v);
+  if (/^(b|buy|bought|bot|purchase|long)$/.test(s) || /^(market|limit)?buy/.test(s)) return "buy";
+  if (/^(s|sell|sold|sld)$/.test(s) || /^(market|limit)?sell/.test(s)) return "sell";
+  if (/div/.test(s)) return "dividend";
+  if (/split|bonus/.test(s)) return "split";
+  if (/withdraw|payout/.test(s)) return "withdrawal";
+  if (/deposit|topup|transferin|contribution/.test(s)) return "deposit";
+  if (/fee|charge|commission|tax/.test(s)) return "fee";
+  if (!s && Number.isFinite(qty) && qty) return qty > 0 ? "buy" : "sell";
+  return null;
+}
+
+// Is this the ledger's own kind of file (a CSV with a Type column that may hold dividends, splits,
+// fees and cash), rather than one broker's trade export?
+export function isLedgerFile(rows) {
+  const i = headerRow(rows);
+  if (i < 0) return false;
+  const h = rows[i].map(norm), has = (k) => COLS[k].some((c) => h.includes(c));
+  if (!has("date") || !has("side")) return false;
+  if (h.includes("amount") || h.includes("ratio")) return true;
+  const c = h.findIndex((x) => COLS.side.includes(x));
+  return rows.slice(i + 1, i + 400).some((r) => /div|split|bonus|deposit|withdraw|fee/i.test(String(r[c] ?? "")));
+}
+function headerRow(rows) {
+  for (let i = 0; i < Math.min((rows || []).length, 40); i++) {
+    const h = rows[i].map(norm);
+    if (COLS.side.some((c) => h.includes(c)) && COLS.date.some((c) => h.includes(c))) return i;
+  }
+  return -1;
+}
+
+// The ledger's own CSV (and any like it): Date, Type, Symbol, Quantity, Price, Amount, Fees, Currency,
+// Account, Ratio, Note. `opts.symbol(raw, exchange)` turns a symbol as written into the portfolio's
+// (the page uses the portfolio's rules for symbols without an exchange); `opts.account(name)` gives
+// an account id for an Account column's name. { txns, skipped: [reason, …] }
+export function readLedgerRows(rows, { symbol = defaultSymbol, account = () => "", fallbackAccount = "", imp = "" } = {}) {
+  const i = headerRow(rows);
+  if (i < 0) throw Object.assign(new Error("Couldn't find a header row with Date and Type columns."), { status: 400 });
+  const h = rows[i].map(norm);
+  const col = (k) => { for (const c of COLS[k]) { const j = h.indexOf(c); if (j >= 0) return j; } return -1; };
+  const c = Object.fromEntries(Object.keys(COLS).map((k) => [k, col(k)]));
+  const body = rows.slice(i + 1).filter((r) => r.some((x) => String(x ?? "").trim()));
+  const order = slashOrder(body.map((r) => r[c.date]));
+  const at = (r, k) => (c[k] >= 0 ? r[c[k]] : undefined);
+  const txns = [], skipped = [];
+  for (const r of body) {
+    const q = num(at(r, "qty"));
+    const side = sideOf(at(r, "side"), q);
+    if (!side) { skipped.push("rows of other kinds"); continue; }
+    const rawSym = String(at(r, "symbol") ?? "").trim();
+    const sym = rawSym ? symbol(rawSym, String(at(r, "exchange") ?? "").trim()) : "";
+    if (rawSym && !sym) { skipped.push("symbols on markets OpenWick doesn't chart"); continue; }
+    const when = parseWhen(at(r, "date"), sym ? tzOf(appSymbol(sym)) : "UTC", order);
+    if (!when) { skipped.push("unreadable rows"); continue; }
+    const date = sym ? dayKey(when.t, appSymbol(sym)) : dateOf(when.t);
+    const ex = sym ? EXCHANGES[exchangeOf(appSymbol(sym))] : null;
+    const currency = (String(at(r, "currency") ?? "").trim().toUpperCase() || (sym && ownCurrency(sym)) || ex?.cur || "").replace(/[^A-Z]/g, "");
+    const price = Math.abs(num(at(r, "price"))), amount = Math.abs(num(at(r, "amount"))), fees = Math.abs(num(at(r, "fees")));
+    const t = { date, account: account(String(at(r, "account") ?? "").trim()) || fallbackAccount, symbol: sym, side, currency };
+    if (side === "buy" || side === "sell") {
+      Object.assign(t, { qty: Math.abs(q), price: price > 0 ? price : Math.abs(q) > 0 && amount > 0 ? amount / Math.abs(q) : NaN });
+    } else if (side === "split") {
+      t.ratio = String(at(r, "ratio") ?? "").trim() || (Math.abs(q) > 0 ? `${Math.abs(q)}:1` : "");
+    } else t.amount = amount > 0 ? amount : Math.abs(q) > 0 && price > 0 ? Math.abs(q) * price : NaN;
+    if (fees > 0) t.fees = fees;
+    const note = String(at(r, "note") ?? "").trim();
+    if (note) t.note = note.slice(0, 500);
+    if (imp) t.imp = imp;
+    if (!usable(t)) { skipped.push("unreadable rows"); continue; }
+    txns.push(t);
+  }
+  return { txns, skipped };
+}
+const defaultSymbol = (raw, exchange) => {
+  const s = symbolId(raw, { exchange });
+  return s ? holdingSymbol(s) : "";
+};
+
+// Any file: a broker's trade export through the journal's parsers (buys and sells), else the ledger's
+// own kind of CSV (with dividends, splits, fees and cash). `opts` as readLedgerRows, plus `tz` for
+// the broker parsers. { broker ("ledger" for the ledger's own kind), txns, skipped: [reason, …] }
+export function readTransactions(rows, opts = {}) {
+  const broker = detectBroker(rows);
+  if ((!broker || broker === "generic") && headerRow(rows) >= 0) {
+    const r = readLedgerRows(rows, opts);
+    if (r.txns.length) return { broker: "ledger", ...r };
+    if (!broker) throw Object.assign(new Error(`No transactions found in this file. ${summarise(r.skipped)}`.trim()), { status: 400 });
+  }
+  const f = readFills(rows, opts.tz ? { tz: opts.tz } : {});
+  const { txns, skipped } = fillsToTxns(f.fills, opts.fallbackAccount || "", opts.imp || "");
+  return { broker: f.broker, txns, skipped: [...f.skipped, ...Array(skipped).fill("futures and options rows")] };
+}
+
+// New rows not already saved: the same account and broker trade id, or the same account, date,
+// symbol, type, quantity, price and amount. Equal rows count as many times as they appear, so a file
+// with two equal trades keeps both and importing it again adds nothing. { txns, added, dupes }
+const txnKey = (t) => [t.account || "", t.ref ? `#${t.ref}` : [t.date, t.symbol, t.side, t.qty ?? "", t.price ?? "", t.amount ?? "", t.ratio ?? ""].join("|")].join("|");
+export function mergeTxns(saved, incoming) {
+  const have = new Map();
+  for (const t of saved || []) have.set(txnKey(t), (have.get(txnKey(t)) || 0) + 1);
+  const added = [];
+  for (const t of incoming || []) {
+    const k = txnKey(t), n = have.get(k) || 0;
+    if (n > 0) have.set(k, n - 1);
+    else added.push(t);
+  }
+  return { txns: [...(saved || []), ...added], added: added.length, dupes: (incoming || []).length - added.length };
+}
+
+// The ledger as a CSV that reads back in (readLedgerRows): symbols with their exchange (NSE:TCS).
+export function toCsv(doc) {
+  const names = Object.fromEntries((doc.accounts || []).map((a) => [a.id, a.name]));
+  const q = (v) => (/[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v));
+  const sym = (s) => (s && !s.includes(":") ? `NSE:${s}` : s || "");
+  const lines = [["Date", "Account", "Symbol", "Type", "Quantity", "Price", "Amount", "Fees", "Currency", "Ratio", "Note"].join(",")];
+  for (const t of doc.txns || [])
+    lines.push([t.date, names[t.account] || t.account || "", sym(t.symbol), t.side, t.qty ?? "", t.price ?? "", t.amount ?? "", t.fees ?? "", t.currency || "", t.ratio || "", t.note || ""].map(q).join(","));
+  return lines.join("\n") + "\n";
 }
