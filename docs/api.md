@@ -104,3 +104,22 @@ Alerts run inside the app every 15 seconds, as long as it's running.
 - `trigger`: `once` (then it switches off), `oncePerBar` or `oncePerBarClose`.
 - `watchlist`: send the name of one of your watchlists instead of `symbol` and the alert checks every symbol on it. `once` then means once per symbol, and each event's `symbol` says which one fired.
 - `webhook`: when it fires, the app POSTs JSON to this URL. Discord, Slack and Telegram URLs get their own message format; any other URL gets `{ text, alert, event }`, where `event` is `{ alertId, symbol, tf, text, price, barTime, at }`. That's the hook for your own code: point it at a small server of yours and act on the alert there.
+
+## Your own AI app (MCP)
+
+AI apps that support MCP (the Model Context Protocol) can read OpenWick while it's running: ask about a stock, why it moved on a day, or what the markets did this week, and the app looks it up here. It's read-only: nothing can change your charts, alerts or lists through it, and your journal and portfolio aren't offered.
+
+- **Address:** `http://127.0.0.1:3777/mcp`, the Streamable HTTP transport (one JSON-RPC message per `POST`, answered as JSON, no sessions or streams). In an app's settings, add a server of the HTTP (or "streamable HTTP") kind with that URL.
+- **An app that only starts local commands** can reach it through a bridge such as `npx mcp-remote http://127.0.0.1:3777/mcp`, which needs Node.js.
+- **Who may connect:** a program on this computer (the address is `localhost` or `127.0.0.1`). A request from a web page on another site is refused, as is anything that isn't JSON.
+
+| Tool | Gives |
+|---|---|
+| `search_symbols` | Symbols matching a name or ticker, in the six stock markets and crypto |
+| `get_quotes` | Price, today's change, name, market and sector for up to 50 symbols |
+| `get_candles` | Up to 500 bars: `[date or time, open, high, low, close, volume]`, oldest first |
+| `why_did_it_move` | For a symbol's day (`date` as `YYYY-MM-DD`, the latest by default): its move and how unusual it was, its benchmark's move, its sector's median move, the same one-line verdict as the app's card, the other markets that day, and headlines kept from around then |
+| `get_world_board` | The six benchmarks and Bitcoin, day by day (up to 60 weekdays), with worldwide rises and falls |
+| `get_watchlists` | Your watchlists and their sections |
+
+As in the app, `why_did_it_move` says what moved at the same time, not what caused it, stock prices can be delayed, and nothing is investment advice.

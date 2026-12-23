@@ -7,6 +7,7 @@ release on GitHub.
 
 ### Added
 
+- **Read-only access for your own AI app.** AI apps that support MCP can connect to `http://127.0.0.1:3777/mcp` while OpenWick runs and look up quotes, bars, why a symbol moved on a day, the World view and your watchlists. Nothing can be changed through it, and the journal and portfolio aren't offered. See the local API guide.
 - **World view on the Markets page.** A World tab shows the six markets' benchmarks and Bitcoin side by side, day by day over the last 15 weekdays, each day shaded by how big the move was for that market, with worldwide rises and falls marked. Click a day for its Why did it move? card.
 - **Since you were last here.** The home page lists the unusual daily moves of the symbols in your watchlists since your last visit (up to two weeks back), biggest first, each with a Why? button for its card. It stays hidden when nothing moved much.
 - **Calculators.** A new Calculators page (in the top bar) works out position size, risk-reward and the win rate it needs, average price and how many to buy to reach a target average, a futures liquidation price, SIP and lump-sum growth, CAGR, a return across currencies, and a trade's charges in each market (taxes and exchange fees, with the rate of each, plus your commission). Answers update as you type, and what you type is kept on this computer.
