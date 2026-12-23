@@ -76,7 +76,7 @@ locx("PTM levy"); locx("Consumption tax"); locx("SFC levy"); locx("AFRC levy"); 
 const CALCS = [
   {
     id: "position-size", group: "trading", money: true,
-    title: loc("Position size"), about: loc("How many units to buy or sell so a stop-out loses only the risk you choose."),
+    title: loc("Position size"), about: loc("How much to buy for the risk you take"),
     fields: () => [
       ["h", "head", loc("Account")],
       ["account", "num", loc("Account size"), "100000", { money: true }],
@@ -90,9 +90,9 @@ const CALCS = [
       ["stopPct", "num", loc("Stop distance (%)"), "2", { unit: "%", show: (v) => v.stopMode === "pct" }],
       ["side", "seg", loc("Side"), "long", { options: SIDES(), show: (v) => v.stopMode === "pct" }],
       ["h", "head", loc("Options")],
-      ["lot", "num", loc("Units per lot"), "1", { hint: loc("For futures, options and forex lots. 1 for shares.") }],
+      ["lot", "num", loc("Units per lot"), "1", { hint: loc("1 for shares. The lot size for futures, options and forex.") }],
       ["fraction", "check", loc("Allow fractional units (crypto, forex)"), false, { show: (v) => !(v.lot > 1) }],
-      ["costs", "num", loc("Fees for the round trip"), "0", { money: true, hint: loc("Counted in the loss at the stop.") }],
+      ["costs", "num", loc("Fees for the round trip"), "0", { money: true }],
       ["leverage", "num", loc("Leverage"), "1", { unit: "×" }],
     ],
     run: (v) => {
@@ -108,10 +108,7 @@ const CALCS = [
           [loc("Share of the account"), pct(r.pctOfAccount)],
           ...(v.leverage > 1 ? [[loc("Margin needed"), money(r.margin)]] : []),
           [loc("Loss at the stop"), money(r.risked), r.risked ? "down" : ""],
-          [loc("Loss at the stop, of the account"), pct((r.risked / v.account) * 100)],
-          [loc("Risk per unit"), price(r.perUnit)],
-          [loc("Stop distance"), pct((r.perUnit / v.entry) * 100)],
-          [loc("Stop-loss price"), price(stop)],
+          [loc("Risk per unit"), `${price(r.perUnit)} · ${pct((r.perUnit / v.entry) * 100)}`],
         ],
         ladder: { entry: v.entry, stop, targets: r.targets.map((t) => ({ price: t.price, label: `${nf(1).format(t.r)}R` })) },
         table: {
@@ -125,7 +122,7 @@ const CALCS = [
   },
   {
     id: "risk-reward", group: "trading", money: true,
-    title: loc("Risk-reward"), about: loc("A trade's reward for its risk with up to four targets, the win rate it needs, and what it makes on average."),
+    title: loc("Risk-reward"), about: loc("Is the trade worth taking"),
     fields: () => [
       ["h", "head", loc("Trade")],
       ["side", "seg", loc("Side"), "long", { options: SIDES() }],
@@ -133,7 +130,7 @@ const CALCS = [
       ["stop", "num", loc("Stop-loss price"), "95"],
       ["targets", "rows", loc("Targets"), [{ price: "110", share: "50" }, { price: "120", share: "50" }], { max: 4, add: loc("Add a target"), cols: [["price", loc("Target price")], ["share", loc("Close (%)"), { unit: "%", placeholder: loc("equal") }]] }],
       ["h", "head", loc("Optional")],
-      ["qty", "num", loc("Quantity"), "100", { hint: loc("For the amounts made and lost.") }],
+      ["qty", "num", loc("Quantity"), "100",],
       ["costs", "num", loc("Fees for the round trip"), "0", { money: true }],
       ["winRate", "num", loc("Your win rate"), "45", { unit: "%", hint: loc("How often trades like this reach the targets.") }],
     ],
@@ -142,15 +139,14 @@ const CALCS = [
       if (!r) return v.entry > 0 && v.stop > 0 && v.targets.some((t) => t.price > 0) ? { warn: loc("The stop has to be on the losing side of the entry and every target on the winning side.") } : null;
       const many = r.targets.length > 1;
       return {
-        head: [loc("Risk-reward"), `1 : ${nf(2).format(r.ratio)}`, many ? loc("Blended over {n} targets, weighted by what each closes", { n: r.targets.length }) : r.side === "long" ? loc("Long") : loc("Short")],
+        head: [loc("Risk-reward"), `1 : ${nf(2).format(r.ratio)}`, many ? loc("Across {n} targets", { n: r.targets.length }) : r.side === "long" ? loc("Long") : loc("Short")],
         stats: [
           [loc("Risk per unit"), `${price(r.risk)} · ${pct(r.riskPct)}`],
           [loc("Win rate to break even"), pct(r.breakEven, false, 1)],
           ...(r.loss != null ? [[loc("Loss at the stop"), money(r.loss), "down"], [loc("Profit at the targets"), signedMoney(r.profit), tone(r.profit)]] : []),
-          ...(r.evR != null ? [[loc("Average result per trade"), `${r.evR > 0 ? "+" : ""}${minus(nf(2).format(r.evR))}R`, tone(r.evR)]] : []),
-          ...(r.ev != null ? [[loc("Average per trade, in money"), signedMoney(r.ev), tone(r.ev)]] : []),
+          ...(r.evR != null ? [[loc("Average per trade"), `${r.evR > 0 ? "+" : ""}${minus(nf(2).format(r.evR))}R${r.ev != null ? ` · ${signedMoney(r.ev)}` : ""}`, tone(r.evR)]] : []),
         ],
-        after: r.evR != null ? (r.evR > 0 ? loc("At a {p}% win rate this plan makes money on average over many trades, before slippage.", { p: nf(1).format(v.winRate) }) : loc("At a {p}% win rate this plan loses money on average over many trades.", { p: nf(1).format(v.winRate) })) : null,
+        after: r.evR != null ? (r.evR > 0 ? loc("Makes money on average at a {p}% win rate.", { p: nf(1).format(v.winRate) }) : loc("Loses money on average at a {p}% win rate.", { p: nf(1).format(v.winRate) })) : null,
         ladder: { entry: v.entry, stop: v.stop, targets: r.targets.map((t, i) => ({ price: t.price, label: `T${i + 1}` })) },
         table: {
           title: loc("Targets"),
@@ -163,12 +159,12 @@ const CALCS = [
   },
   {
     id: "average-price", group: "trading", money: true,
-    title: loc("Average price"), about: loc("Your average cost over several buys and sells, the profit so far, and what it takes to reach a target average."),
+    title: loc("Average price"), about: loc("Your cost after several buys"),
     fields: () => [
       ["h", "head", loc("Trades")],
       ["trades", "rows", loc("Trades"), [{ side: "buy", price: "100", qty: "10" }, { side: "buy", price: "80", qty: "10" }], { max: 20, add: loc("Add a trade"), cols: [["side", loc("Buy or sell"), { seg: [["buy", loc("Buy")], ["sell", loc("Sell")]] }], ["price", loc("Price")], ["qty", loc("Quantity")]] }],
       ["fees", "num", loc("Fees per order"), "0", { money: true }],
-      ["now", "num", loc("Current price"), "95", { hint: loc("For the profit on what you still hold.") }],
+      ["now", "num", loc("Current price"), "95",],
       ["h", "head", loc("Reach a target average")],
       ["at", "num", loc("Next buy at"), "75"],
       ["target", "num", loc("Target average"), "85"],
@@ -184,7 +180,7 @@ const CALCS = [
           ...(l.qty ? [[loc("Total cost"), money(l.cost)]] : []),
           ...(l.value != null ? [[loc("Value now"), money(l.value)], [loc("Open profit"), `${signedMoney(l.unrealised)} · ${pct(l.unrealisedPct, true)}`, tone(l.unrealised)]] : []),
           ...(l.qty && l.rows.some((r) => r.side === "sell") ? [[loc("Realised profit"), signedMoney(l.realised), tone(l.realised)]] : []),
-          ...(l.qty && v.fees > 0 ? [[loc("Break-even price, with the fee to sell"), price(l.breakEven)]] : []),
+          ...(l.qty && v.fees > 0 ? [[loc("Break-even price"), price(l.breakEven)]] : []),
         ],
         extra: solve && l.qty ? (u
           ? { title: loc("To reach an average of {price}", { price: price(v.target) }), stats: [[loc("Units to buy"), units(u.units)], [loc("Cost of those"), money(u.cost)], [loc("Holding after"), units(u.qty)]] }
@@ -200,25 +196,25 @@ const CALCS = [
   },
   {
     id: "liquidation-price", group: "trading", money: true,
-    title: loc("Liquidation price"), about: loc("Where an isolated-margin futures position is closed by the exchange, its margin, and its return at an exit."),
+    title: loc("Liquidation price"), about: loc("Where a leveraged position closes"),
     fields: () => [
       ["h", "head", loc("Position")],
       ["side", "seg", loc("Side"), "long", { options: SIDES() }],
       ["entry", "num", loc("Entry price"), "60000"],
       ["leverage", "num", loc("Leverage"), "10", { unit: "×" }],
-      ["qty", "num", loc("Quantity"), "0.1", { hint: loc("Contracts or coins, for the margin in money.") }],
+      ["qty", "num", loc("Quantity"), "0.1",],
       ["h", "head", loc("Exchange")],
       ["mm", "num", loc("Maintenance margin"), "0.5", { unit: "%", hint: loc("The exchange's rate for your position's size.") }],
       ["fee", "num", loc("Fee to close"), "0.05", { unit: "%", hint: loc("The taker fee.") }],
       ["extra", "num", loc("Margin added"), "0", { money: true, show: (v) => v.qty > 0 }],
       ["h", "head", loc("Exit")],
-      ["exit", "num", loc("Exit price"), "63000", { hint: loc("For the profit and the return on margin.") }],
+      ["exit", "num", loc("Exit price"), "63000",],
     ],
     run: (v) => {
       const r = calc.futuresPosition({ side: v.side, entry: v.entry, leverage: v.leverage, maintenancePct: v.mm, feePct: v.fee, qty: v.qty, extraMargin: v.extra, exit: v.exit });
       if (!r) return v.entry > 0 && v.leverage >= 1 ? { warn: loc("At this leverage the margin is smaller than the maintenance margin and fee: the position can't be opened.") } : null;
       return {
-        head: [loc("Liquidation price"), r.price > 0 ? price(r.price) : "—", r.price > 0 ? loc("{pct} against you", { pct: pct(r.movePct) }) : loc("A long at 1× is never liquidated: the price can't fall below zero")],
+        head: [loc("Liquidation price"), r.price > 0 ? price(r.price) : "—", r.price > 0 ? loc("{pct} against you", { pct: pct(r.movePct) }) : loc("Never, for a long at 1×")],
         stats: [
           ...(r.margin != null ? [[loc("Margin"), money(r.margin)], [loc("Position value"), money(r.notional)], [loc("Maintenance margin"), money(r.maintenance)]] : []),
           ...(r.roe != null ? [[loc("Profit at the exit"), r.pnl != null ? signedMoney(r.pnl) : "—", tone(r.roe)], [loc("Return on margin"), pct(r.roe, true), tone(r.roe)]] : []),
@@ -229,14 +225,14 @@ const CALCS = [
           rows: r.ladder.map((l) => [`${l.leverage}×`, l.price > 0 ? price(l.price) : "—", pct(l.movePct)]),
           mark: r.ladder.findIndex((l) => l.leverage === v.leverage),
         },
-        after: loc("An estimate: exchanges use tiers of maintenance margin by position size, and funding payments move it too."),
+        after: loc("An estimate. Exchanges set margin in tiers by size."),
       };
     },
     how: () => loc("The exchange closes the position when its margin plus the open loss falls to the maintenance margin plus the fee to close it. Per unit the margin is entry ÷ leverage (plus any margin added). For a long that gives price = (entry − margin) ÷ (1 − maintenance rate − fee rate); a short is the mirror image."),
   },
   {
     id: "trading-charges", group: "trading", chargeCur: true,
-    title: loc("Trading charges"), about: loc("The taxes, exchange fees and commission on a buy and a sale, side by side, and the price to break even."),
+    title: loc("Trading charges"), about: loc("Taxes and fees on a trade"),
     fields: () => [
       ["h", "head", loc("Trade")],
       ["market", "select", loc("Market"), countryCode() === "IN" ? "IN-delivery" : CUR_OF[countryCode()] ? countryCode() : "US", { options: CHARGE_MARKETS() }],
@@ -260,7 +256,6 @@ const CALCS = [
           [loc("Profit before charges"), signedMoney(r.gross, c, true), tone(r.gross)],
           [loc("Profit after charges"), signedMoney(r.net, c, true), tone(r.net)],
           [loc("Sale price to break even"), price(r.breakEven)],
-          [loc("Points to break even"), price(r.breakEven - v.buy)],
         ],
         table: {
           title: loc("Charges"),
@@ -269,14 +264,14 @@ const CALCS = [
           foot: [loc("Total"), "", money(r.buyTotal, c, true), money(r.sellTotal, c, true), money(r.total, c, true)],
           empty: loc("No taxes or exchange fees in this market: only your broker's commission."),
         },
-        after: loc("Rates checked on {date}. They change: check your broker's contract note.", { date: new Date(`${calc.CHARGES_CHECKED}T00:00:00Z`).toLocaleDateString(lang, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) }),
+        after: loc("Rates as of {date}.", { date: new Date(`${calc.CHARGES_CHECKED}T00:00:00Z`).toLocaleDateString(lang, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) }),
       };
     },
     how: () => loc("Each charge is its published rate times the value of the side it applies to (the buy, the sale or both), or a fixed amount per share or per order. Taxes on the commission (GST in India, consumption tax in Japan) are worked out last. Break-even sale price = buy price + total charges ÷ quantity."),
   },
   {
     id: "sip", group: "investing", money: true,
-    title: loc("SIP"), about: loc("What a monthly investment could grow to, or the monthly amount a goal needs, year by year."),
+    title: loc("SIP"), about: loc("Grow a monthly investment"),
     fields: () => [
       ["mode", "seg", loc("Work out"), "value", { options: [["value", loc("What it grows to")], ["goal", loc("For a goal")]] }],
       ["monthly", "num", loc("Monthly amount"), "10000", { money: true, show: (v) => v.mode === "value" }],
@@ -284,9 +279,9 @@ const CALCS = [
       ["rate", "num", loc("Yearly return"), "12", { unit: "%" }],
       ["years", "num", loc("Years"), "10"],
       ["h", "head", loc("Options")],
-      ["step", "num", loc("Yearly step-up"), "0", { unit: "%", hint: loc("Raise the monthly amount by this much each year.") }],
+      ["step", "num", loc("Yearly step-up"), "0", { unit: "%" }],
       ["initial", "num", loc("Lump sum at the start"), "0", { money: true }],
-      ["inflation", "num", loc("Inflation"), "0", { unit: "%", hint: loc("For the value in today's money.") }],
+      ["inflation", "num", loc("Inflation"), "0", { unit: "%" }],
     ],
     run: (v) => {
       let monthly = v.monthly, goal = null;
@@ -319,17 +314,17 @@ const CALCS = [
   },
   {
     id: "lump-sum", group: "investing", money: true,
-    title: loc("Lump sum"), about: loc("A one-time investment compounded at a steady return, or what a goal needs today."),
+    title: loc("Lump sum"), about: loc("Grow a one-time investment"),
     fields: () => [
       ["mode", "seg", loc("Work out"), "value", { options: [["value", loc("What it grows to")], ["goal", loc("For a goal")]] }],
       ["amount", "num", loc("Amount invested"), "100000", { money: true, show: (v) => v.mode === "value" }],
       ["target", "num", loc("Goal"), "1000000", { money: true, show: (v) => v.mode === "goal" }],
-      ["have", "num", loc("Amount you have"), "300000", { money: true, show: (v) => v.mode === "goal", hint: loc("For the return it would need.") }],
+      ["have", "num", loc("Amount you have"), "300000", { money: true, show: (v) => v.mode === "goal" }],
       ["rate", "num", loc("Yearly return"), "10", { unit: "%" }],
       ["years", "num", loc("Years"), "10"],
       ["h", "head", loc("Options")],
       ["perYear", "select", loc("Compounded"), "1", { options: [["1", loc("Yearly")], ["2", loc("Half-yearly")], ["4", loc("Quarterly")], ["12", loc("Monthly")], ["365", loc("Daily")]] }],
-      ["inflation", "num", loc("Inflation"), "0", { unit: "%", hint: loc("For the value in today's money.") }],
+      ["inflation", "num", loc("Inflation"), "0", { unit: "%" }],
     ],
     run: (v) => {
       const perYear = Number(v.perYear) || 1;
@@ -364,7 +359,7 @@ const CALCS = [
   },
   {
     id: "cagr", group: "investing",
-    title: loc("CAGR"), about: loc("The steady yearly growth rate between two values, from a number of years or two dates."),
+    title: loc("CAGR"), about: loc("Yearly growth between two values"),
     fields: () => [
       ["start", "num", loc("Start value"), "100000"],
       ["end", "num", loc("End value"), "250000"],
@@ -373,7 +368,7 @@ const CALCS = [
       ["from", "date", loc("From"), "2018-01-01", { show: (v) => v.period === "dates" }],
       ["to", "date", loc("To"), "2026-01-01", { show: (v) => v.period === "dates" }],
       ["h", "head", loc("Options")],
-      ["income", "num", loc("Cash paid out along the way"), "0", { hint: loc("Dividends or interest received, counted with the end value.") }],
+      ["income", "num", loc("Cash paid out along the way"), "0", { hint: loc("Dividends or interest received.") }],
     ],
     run: (v) => {
       const r = calc.cagr({ start: v.start, end: v.end, income: v.income, ...(v.period === "dates" ? { from: v.from, to: v.to } : { years: v.years }) });
@@ -398,18 +393,18 @@ const CALCS = [
   },
   {
     id: "currency-return", group: "investing", money: true,
-    title: loc("Return in your currency"), about: loc("An investment priced in another currency: its own return and the exchange rate's, together and in money."),
+    title: loc("Return in your currency"), about: loc("Returns after the exchange rate"),
     fields: () => [
       ["mode", "seg", loc("Enter values as"), "prices", { options: [["prices", loc("Prices and rates")], ["pct", loc("Percent changes")]] }],
       ["buy", "num", loc("Buy price"), "150", { show: (v) => v.mode === "prices", hint: loc("In the investment's currency.") }],
       ["sell", "num", loc("Sell or current price"), "200", { show: (v) => v.mode === "prices" }],
-      ["rateBuy", "num", loc("Exchange rate when bought"), "75", { show: (v) => v.mode === "prices", hint: loc("Units of your currency for one unit of the investment's, such as 83.2 rupees a dollar.") }],
+      ["rateBuy", "num", loc("Exchange rate when bought"), "75", { show: (v) => v.mode === "prices", hint: loc("Your currency for one unit of theirs, such as 83.2 rupees a dollar.") }],
       ["rateSell", "num", loc("Exchange rate now or when sold"), "85", { show: (v) => v.mode === "prices" }],
       ["local", "num", loc("Its return in its currency"), "20", { unit: "%", signed: true, show: (v) => v.mode === "pct" }],
-      ["fx", "num", loc("Its currency against yours"), "10", { unit: "%", signed: true, show: (v) => v.mode === "pct", hint: loc("How much the investment's currency rose (or fell) against yours.") }],
+      ["fx", "num", loc("Its currency against yours"), "10", { unit: "%", signed: true, show: (v) => v.mode === "pct", hint: loc("How much their currency rose or fell against yours.") }],
       ["h", "head", loc("Optional")],
-      ["amount", "num", loc("Amount invested"), "100000", { money: true, hint: loc("In your currency.") }],
-      ["years", "num", loc("Years held"), "5", { hint: loc("For the yearly rates.") }],
+      ["amount", "num", loc("Amount invested"), "100000", { money: true }],
+      ["years", "num", loc("Years held"), "5",],
     ],
     run: (v) => {
       const r = calc.currencyReturn({ ...(v.mode === "prices" ? { buy: v.buy, sell: v.sell, rateBuy: v.rateBuy, rateSell: v.rateSell } : { localPct: v.local, fxPct: v.fx }), amount: v.amount, years: v.years });
@@ -425,6 +420,18 @@ const CALCS = [
     how: () => loc("(1 + your return) = (1 + its return in its currency) × (1 + the change in the exchange rate). The two parts add up to your return plus a small cross term, the price move on the exchange rate move. An exchange rate here is units of your currency for one unit of the investment's."),
   },
 ];
+const ICONS = {
+  "position-size": '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>',
+  "risk-reward": '<path d="M12 4v16M7 20h10M4 8h16"/><path d="M6.5 8 3.5 14a3 3 0 0 0 6 0zM17.5 8l-3 6a3 3 0 0 0 6 0z"/>',
+  "average-price": '<path d="M3 17l5-6 4 3 5-7 4 4"/><path d="M3 12h18" stroke-dasharray="2 2.5"/>',
+  "liquidation-price": '<path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l4-5"/><circle cx="12" cy="17" r="1.2"/>',
+  "trading-charges": '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/>',
+  "sip": '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M8.5 16l2.5-2.5 2 2 3-3"/>',
+  "lump-sum": '<ellipse cx="12" cy="6.5" rx="7" ry="2.8"/><path d="M5 6.5v5c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8v-5"/><path d="M5 11.5v5c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8v-5"/>',
+  "cagr": '<path d="M4 4v16h16"/><path d="M7 16c4 0 7-3 11-9"/><path d="M14.5 7H18v3.5"/>',
+  "currency-return": '<path d="M4 8h13l-3-3M20 16H7l3 3"/>',
+};
+const icon = (id) => `<svg class="cx-ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[id]}</svg>`;
 const byId = Object.fromEntries(CALCS.map((c) => [c.id, c]));
 const GROUPS = () => [["trading", loc("Trading")], ["investing", loc("Investing")]];
 
@@ -437,9 +444,11 @@ const inputHtml = (id, key, val, more = {}) => `<span class="cx-box${more.unit ?
 function fieldHtml(c, [key, kind, label, dflt, more = {}]) {
   if (kind === "head") return `<h3 class="cx-h">${esc(label)}</h3>`;
   const id = `cx-${key}`, val = valueOf(c, key, dflt);
-  const hint = more.hint ? `<small>${esc(more.hint)}</small>` : "";
+  const hint = more.hint ? `<small class="cx-hint" id="${id}-hint" hidden>${esc(more.hint)}</small>` : "";
+  const info = more.hint ? `<button type="button" class="cx-i" data-hint="${id}-hint" aria-expanded="false" aria-label="${esc(more.hint)}" title="${esc(more.hint)}">i</button>` : "";
   const wrap = (inner, cls = "") => `<div class="cx-f ${cls}" data-f="${esc(key)}">${inner}${hint}</div>`;
-  if (kind === "seg") return wrap(`<span class="cx-l">${esc(label)}</span>${segHtml(key, more.options, val)}`);
+  const lab = (text, forId) => `<span class="cx-lr">${forId ? `<label class="cx-l" for="${forId}">${esc(text)}</label>` : `<span class="cx-l">${esc(text)}</span>`}${info}</span>`;
+  if (kind === "seg") return wrap(`${lab(label)}${segHtml(key, more.options, val)}`);
   if (kind === "select") return wrap(`<label class="cx-l" for="${id}">${esc(label)}</label><select id="${id}" data-k="${esc(key)}">${more.options.map(([k, l]) => `<option value="${esc(k)}"${k === val ? " selected" : ""}>${esc(l)}</option>`).join("")}</select>`);
   if (kind === "check") return wrap(`<label class="cx-check"><input type="checkbox" id="${id}" data-k="${esc(key)}"${val ? " checked" : ""} /> ${esc(label)}</label>`);
   if (kind === "date") return wrap(`<label class="cx-l" for="${id}">${esc(label)}</label><input type="date" class="cx-date" id="${id}" data-k="${esc(key)}" value="${esc(val)}" />`);
@@ -448,7 +457,7 @@ function fieldHtml(c, [key, kind, label, dflt, more = {}]) {
     return `<div class="cx-f cx-rows" data-f="${esc(key)}" data-rows="${esc(key)}"><div class="cx-rh" style="--n:${more.cols.length}">${more.cols.map(([, l]) => `<span>${esc(l)}</span>`).join("")}<span></span></div>${rows.map((r, i) =>
       `<div class="cx-row" data-i="${i}" style="--n:${more.cols.length}">${more.cols.map(([ck, , cm = {}]) => (cm.seg ? segHtml(`${key}.${i}.${ck}`, cm.seg, r[ck] || cm.seg[0][0]) : inputHtml(`cx-${key}-${i}-${ck}`, `${key}.${i}.${ck}`, r[ck] ?? "", cm))).join("")}<button type="button" class="cx-x" data-del="${i}" title="${esc(loc("Remove"))}"${rows.length < 2 ? " disabled" : ""}>×</button></div>`).join("")}${rows.length < (more.max || 10) ? `<button type="button" class="cx-add" data-add="${esc(key)}">+ ${esc(more.add)}</button>` : ""}</div>`;
   }
-  return wrap(`<label class="cx-l" for="${id}">${esc(label)}</label>${inputHtml(id, key, val, more)}`);
+  return wrap(`${lab(label, id)}${inputHtml(id, key, val, more)}`);
 }
 
 // What the boxes hold now: numbers read (NaN for unreadable), the rest as they are.
@@ -539,8 +548,8 @@ function listHtml(activeId) {
 function showHub() {
   open = null;
   document.title = `${loc("Calculators")} · OpenWick`;
-  $("#calcMain").innerHTML = `<div class="pg-head"><h1>${esc(loc("Calculators"))}</h1></div><p class="cx-lede">${esc(loc("For sizing trades, their costs and risk, and for planning investments. Pick one to open it."))}</p>` +
-    GROUPS().map(([g, name]) => `<section class="cx-hub"><h2>${esc(name)}</h2><div class="cx-tiles">${CALCS.filter((c) => c.group === g).map((c) => `<a class="cx-tile" href="#${c.id}"><b>${esc(c.title)}</b><span>${esc(c.about)}</span></a>`).join("")}</div></section>`).join("") +
+  $("#calcMain").innerHTML = `<div class="cx-hero"><h1>${esc(loc("Calculators"))}</h1><p>${esc(loc("Plan a trade or an investment in seconds."))}</p></div>` +
+    `<div class="cx-tiles">${CALCS.map((c) => `<a class="cx-tile" href="#${c.id}"><span class="cx-tic">${icon(c.id)}</span><span class="cx-tt"><b>${esc(c.title)}</b><span>${esc(c.about)}</span></span><span class="cx-go" aria-hidden="true">›</span></a>`).join("")}</div>` +
     `<p class="cx-foot">${esc(loc("Estimates from plain arithmetic. Not investment advice."))}</p>`;
 }
 
@@ -552,7 +561,7 @@ function showCalc(c) {
   $("#calcMain").innerHTML = `<div class="cx">
     <nav class="cx-nav" aria-label="${esc(loc("Calculators"))}"><a class="cx-all" href="#">‹ ${esc(loc("All calculators"))}</a>${listHtml(c.id)}</nav>
     <div class="cx-main">
-      <div class="cx-top"><div><a class="cx-back" href="#">‹ ${esc(loc("All calculators"))}</a><h1>${esc(c.title)}</h1><p>${esc(c.about)}</p></div><div class="cx-tools">${curPick}<button type="button" class="cx-reset" id="cxReset">${esc(loc("Reset"))}</button></div></div>
+      <div class="cx-top"><div><a class="cx-back" href="#">‹ ${esc(loc("All calculators"))}</a><div class="cx-title"><span class="cx-tic">${icon(c.id)}</span><div><h1>${esc(c.title)}</h1><p>${esc(c.about)}</p></div></div></div><div class="cx-tools">${curPick}<button type="button" class="cx-reset" id="cxReset">${esc(loc("Reset"))}</button></div></div>
       <div class="cx-body">
         <form class="cx-in" id="cxIn" autocomplete="off">${c.fields().map((f) => fieldHtml(c, f)).join("")}</form>
         <div class="cx-out" id="cxOut" aria-live="polite"></div>
@@ -600,6 +609,13 @@ $("#calcMain").addEventListener("change", (e) => {
 });
 $("#calcMain").addEventListener("click", (e) => {
   if (!open) return;
+  const info = e.target.closest(".cx-i");
+  if (info) {
+    const h = document.getElementById(info.dataset.hint);
+    h.hidden = !h.hidden;
+    info.setAttribute("aria-expanded", !h.hidden);
+    return;
+  }
   const seg = e.target.closest(".cx-seg button");
   if (seg) {
     seg.parentElement.querySelectorAll("button").forEach((b) => { b.classList.toggle("on", b === seg); b.setAttribute("aria-checked", b === seg); });
