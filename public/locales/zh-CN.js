@@ -1689,7 +1689,6 @@ export default {
   "Same symbol on every chart": "所有图表使用同一代码",
   "On": "开",
   "Off": "关",
-  "View": "视图",
   "Breadth · Markets · OpenWick": "市场宽度 · 市场 · OpenWick",
   "Movers": "涨跌榜",
   "Breadth": "市场宽度",

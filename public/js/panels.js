@@ -576,6 +576,14 @@ export function initPanels(app) {
     };
     loadStockCard(s, { news: k !== "other", redraw: () => app.active?.cfg.symbol === s && drawDetails() });
   }
+  // The chart symbol's price and day's change beside the symbol in the top bar.
+  function drawTopQuote() {
+    const el = $("#tbQuote"), p = app.active;
+    if (!el || !p) return;
+    const s = p.cfg.symbol, q = quotes[s] || {};
+    const price = app.prices[s] ?? q.price, pct = q.changePct;
+    el.innerHTML = price == null ? "" : `<b>${fmtPrice(price)}</b>${pct == null ? "" : `<span class="tq-chg ${pct >= 0 ? "up" : "down"}">${fmtPct(pct)}</span>`}`;
+  }
   async function refreshQuotes() {
     const syms = [...new Set([...wlSymbols(), ...paperSymbols(), ...app.panes.map((p) => p.cfg.symbol)])];
     if (!syms.length) return;
@@ -586,6 +594,7 @@ export function initPanels(app) {
         if (v.price) app.onPrice(s, v.price);
       if (sideTab === "watchlist") drawRows();
       if (sideTab === "stock") drawDetails();
+      drawTopQuote();
       app.syncToolbar();
     } catch {
       /* offline */
@@ -1545,6 +1554,7 @@ export function initPanels(app) {
   P.onActiveChange = () => {
     if (sideTab === "watchlist") drawRows();
     if (sideTab === "stock") drawDetails();
+    drawTopQuote();
     const sym = app.active?.cfg.symbol;
     if (sym !== lastSymbol) {
       lastSymbol = sym;

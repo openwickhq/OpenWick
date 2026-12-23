@@ -1689,7 +1689,6 @@ export default {
   "Same symbol on every chart": "O mesmo símbolo em todos os gráficos",
   "On": "Lig.",
   "Off": "Desl.",
-  "View": "Visão",
   "Breadth · Markets · OpenWick": "Amplitude · Mercados · OpenWick",
   "Movers": "Destaques",
   "Breadth": "Amplitude",

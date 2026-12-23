@@ -1602,7 +1602,6 @@ export default {
   "Bar replay": "Kerzen-Replay",
   "On": "An",
   "Off": "Aus",
-  "View": "Ansicht",
   "Breadth · Markets · OpenWick": "Marktbreite · Märkte · OpenWick",
   "Movers": "Bewegungen",
   "Breadth": "Marktbreite",

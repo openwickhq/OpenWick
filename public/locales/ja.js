@@ -1689,7 +1689,6 @@ export default {
   "Same symbol on every chart": "すべてのチャートで同じ銘柄",
   "On": "オン",
   "Off": "オフ",
-  "View": "表示",
   "Breadth · Markets · OpenWick": "騰落 · マーケット · OpenWick",
   "Movers": "値動き",
   "Breadth": "騰落",

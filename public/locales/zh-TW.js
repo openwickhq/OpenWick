@@ -1689,7 +1689,6 @@ export default {
   "Same symbol on every chart": "所有圖表使用同一代號",
   "On": "開",
   "Off": "關",
-  "View": "檢視",
   "Breadth · Markets · OpenWick": "市場寬度 · 市場 · OpenWick",
   "Movers": "漲跌榜",
   "Breadth": "市場寬度",

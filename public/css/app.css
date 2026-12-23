@@ -2131,3 +2131,24 @@ kbd, .sc-keys kbd { display: inline-block; min-width: 20px; padding: 2px 6px; bo
 .wl-group { padding: 12px 14px 6px; font-size: 12px; font-weight: 600; letter-spacing: 0; text-transform: none; }
 .wl-group .muted { font-weight: 400; }
 .wl-row:not(:hover) .x { pointer-events: none; }
+
+/* ===== Two toolbars: the top bar holds the symbol, its price, the views and the window's own
+   buttons; the chart tools sit in a toolbar on top of the chart, in the same rounded panel. ===== */
+.chartbar { display: flex; align-items: center; gap: 2px; height: 44px; box-sizing: border-box; padding: 0 8px; flex: none; overflow: hidden; font-size: 14px; border: 1.5px solid var(--card-border); border-bottom: 1px solid var(--chart-border); border-radius: 12px 12px 0 0; background: var(--bg); }
+.chartbar.wrap { flex-wrap: wrap; height: auto; padding: 4px 8px; }
+.chartbar > * { flex-shrink: 0; }
+.chartbar > .spacer { flex: 1 1 0; min-width: 4px; }
+.chartbar .tb-fold { display: none !important; }
+.chartbar #layoutName { max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chartbar .tb .caret { width: 14px; height: 14px; opacity: 0.6; }
+.chartbar + .grid { border-top: 0; border-radius: 0; }
+.tb-quote { display: inline-flex; align-items: center; gap: 8px; padding: 0 6px 0 4px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tb-quote:empty { display: none; }
+.tb-quote b { font-size: 17px; font-weight: 700; letter-spacing: -0.01em; }
+.tb-quote .tq-chg { padding: 2px 7px; border-radius: 6px; font-size: 12.5px; font-weight: 600; }
+.tb-quote .tq-chg.up { background: color-mix(in srgb, var(--up) 13%, transparent); }
+.tb-quote .tq-chg.down { background: color-mix(in srgb, var(--down) 13%, transparent); }
+.view-tabs { display: inline-flex; align-items: center; gap: 2px; padding: 2px; border: 1.5px solid var(--card-border); border-radius: 10px; }
+.view-tabs button { height: 28px; padding: 0 11px; border: 0; border-radius: 7px; background: transparent; color: var(--muted); font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.view-tabs button:hover { color: var(--text); }
+.view-tabs button.on { color: var(--text); background: var(--accent-soft); }

@@ -16,26 +16,16 @@ const $ = (s) => document.querySelector(s);
 export function initViews(app, P) {
   const main = $(".main"),
     host = $("#fullView"),
-    menu = $("#viewMenu"),
-    dd = $("#viewDd");
+    tabs = $("#viewTabs");
   let current = "chart";
   let techTf = null;
 
-  menu.innerHTML = `<div class="dd-title">${loc("View")}</div>` + VIEWS.map(([k, label, icon]) => `<button data-view="${k}"><svg viewBox="0 0 24 24">${icon}</svg><span>${loc(label)}</span></button>`).join("");
-  $("#viewBtn").onclick = (e) => {
-    e.stopPropagation();
-    const r = $("#viewBtn").getBoundingClientRect();
-    Object.assign(menu.style, { left: `${r.left}px`, top: `${r.bottom + 4}px` });
-    menu.querySelectorAll("[data-view]").forEach((b) => b.classList.toggle("on", b.dataset.view === current));
-    dd.classList.toggle("open");
-  };
-  menu.onclick = (e) => {
+  // The views as tabs in the top bar, one click each.
+  tabs.innerHTML = VIEWS.map(([k, label]) => `<button role="tab" data-view="${k}" class="${k === "chart" ? "on" : ""}" aria-selected="${k === "chart"}">${loc(label)}</button>`).join("");
+  tabs.onclick = (e) => {
     const b = e.target.closest("[data-view]");
-    if (!b) return;
-    dd.classList.remove("open");
-    setView(b.dataset.view);
+    if (b) setView(b.dataset.view);
   };
-  document.addEventListener("click", () => dd.classList.remove("open"));
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && current !== "chart" && !document.querySelector(".modal:not(.hidden)")) setView("chart");
   });
@@ -49,8 +39,10 @@ export function initViews(app, P) {
   function setView(v) {
     if (!VIEWS.some(([k]) => k === v)) v = "chart";
     current = v;
-    $("#viewLabel").textContent = loc(VIEWS.find(([k]) => k === v)[1]);
-    $("#viewBtn").classList.toggle("on", v !== "chart");
+    tabs.querySelectorAll("[data-view]").forEach((b) => {
+      b.classList.toggle("on", b.dataset.view === v);
+      b.setAttribute("aria-selected", String(b.dataset.view === v));
+    });
     main.classList.toggle("view-on", v !== "chart");
     host.classList.toggle("hidden", v === "chart");
     host.dataset.view = v;

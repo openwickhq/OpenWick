@@ -1602,7 +1602,6 @@ export default {
   "Bar replay": "Replay des barres",
   "On": "Activé",
   "Off": "Désactivé",
-  "View": "Vue",
   "Breadth · Markets · OpenWick": "Ampleur · Marchés · OpenWick",
   "Movers": "Plus fortes variations",
   "Breadth": "Ampleur",

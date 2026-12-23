@@ -1602,7 +1602,6 @@ export default {
   "Bar replay": "봉 리플레이",
   "On": "켬",
   "Off": "끔",
-  "View": "보기",
   "Breadth · Markets · OpenWick": "시장 폭 · 시장 · OpenWick",
   "Movers": "등락 종목",
   "Breadth": "시장 폭",

@@ -1602,7 +1602,6 @@ export default {
   "Bar replay": "Replay delle barre",
   "On": "Attivo",
   "Off": "Disattivo",
-  "View": "Vista",
   "Breadth · Markets · OpenWick": "Ampiezza · Mercati · OpenWick",
   "Movers": "Titoli in movimento",
   "Breadth": "Ampiezza",

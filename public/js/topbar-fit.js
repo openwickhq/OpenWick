@@ -4,16 +4,15 @@
 import { loc } from "./i18n.js";
 
 const STEPS = [
-  { fold: ["#typeLabel", "#gridLabel"] },
-  { fold: ["#alertBtn > span", "#replayBtn > span"] },
-  { fold: ["#layoutName"] },
   { more: ["#fullBtn", "#snapBtn", "#csvBtn", "#themeBtn"] },
-  { more: ["#syncLabel", "#tplBtn", "#compareBtn"] },
+  { more: ["#compareBtn"] },
   { more: ["#undoBtn", "#redoBtn"] },
-  { more: ["#replayBtn", "#alertBtn"] },
-  { fold: ["#indicatorsBtn > span", "#viewBtn .caret"] },
+  { fold: ["#tbQuote .tq-chg"] },
   { fold: [":scope > .sep"], tight: true },
 ];
+// The toolbar on the chart folds labels into icons, least-used first; if it still doesn't fit it
+// wraps onto a second line, so every button stays in view.
+const CHART_STEPS = [["#typeLabel", "#gridLabel"], ["#alertBtn > span", "#replayBtn > span"], ["#layoutName"], ["#indicatorsBtn > span", "#syncLabel > span"]];
 // What each button is called in the More menu.
 const LABEL = {
   fullBtn: loc("Fullscreen"), snapBtn: loc("Download chart image"), csvBtn: loc("Export chart data (CSV)"), themeBtn: loc("Light / dark theme"),
@@ -53,6 +52,27 @@ export function initTopbarFit() {
     raf = requestAnimationFrame(fit);
   };
   new ResizeObserver(later).observe(bar);
+  const cbar = document.querySelector("#chartbar");
+  if (cbar) {
+    const cfits = () => cbar.scrollWidth <= cbar.clientWidth + 1;
+    let craf = 0;
+    const cfit = () => {
+      for (const el of cbar.querySelectorAll(".tb-fold")) el.classList.remove("tb-fold");
+      cbar.classList.remove("wrap");
+      for (const sels of CHART_STEPS) {
+        if (cfits()) break;
+        for (const s of sels) for (const el of cbar.querySelectorAll(s)) el.classList.add("tb-fold");
+      }
+      if (!cfits()) cbar.classList.add("wrap");
+    };
+    const clater = () => {
+      cancelAnimationFrame(craf);
+      craf = requestAnimationFrame(cfit);
+    };
+    new ResizeObserver(clater).observe(cbar);
+    new MutationObserver(clater).observe(cbar, { childList: true, characterData: true, subtree: true });
+    document.fonts?.ready.then(clater);
+  }
   // A longer symbol or layout name needs room too.
   new MutationObserver(later).observe(bar, { childList: true, characterData: true, subtree: true });
   document.fonts?.ready.then(later);
