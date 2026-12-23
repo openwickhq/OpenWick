@@ -1,7 +1,8 @@
 // Thin wrapper over the local server. Writes carry the x-ow header the server requires.
 import INDEX_NAMES from "./index-names.js";
 import LOGOS from "./logo-index.js";
-import { countryOf, plainTicker } from "../lib/markets.js";
+import { countryOf, plainTicker, currencySign } from "../lib/markets.js";
+import { currencyOf } from "./currency.js";
 // Settings this browser saved under the project's earlier names ("qt-", "md-", "md.") carry over
 // to the "ow" names once, so panel sizes, the screener's setup and recent searches survive renames.
 try {
@@ -76,6 +77,26 @@ export function fmtPrice(v, ref = v) {
     minimumFractionDigits: Math.min(d, 2),
     maximumFractionDigits: d,
   });
+}
+
+// A price with its currency, so prices from different markets can't be mistaken for each other:
+// ₹2,345.60, $187.20, ¥38,500.00, HK$24.30, €123.45, London's in pence as 1,234.50p, dollar
+// stablecoin pairs as dollars, any other currency after the number (0.0123 BTC). Indices are points
+// and stay plain, and so does anything without a currency.
+const DOLLARS = new Set(["USD", "USDT", "USDC", "FDUSD", "BUSD", "TUSD", "USDE", "DAI"]);
+const isIndex = (symbol) => {
+  const t = String(symbol || "").split(":").pop().toUpperCase();
+  return t.startsWith("^") || t === "HSTECH.HK";
+};
+export function fmtPriceOf(symbol, v, ref) {
+  const text = fmtPrice(v, ref);
+  if (text === "—" || isIndex(symbol)) return text;
+  const c = currencyOf(symbol);
+  if (!c) return text;
+  if (c === "GBX") return `${text}p`;
+  if (DOLLARS.has(c)) return `$${text}`;
+  const sign = currencySign(c);
+  return sign.endsWith(" ") ? `${text} ${c}` : `${sign}${text}`;
 }
 
 export function fmtNum(v, d = 2) {

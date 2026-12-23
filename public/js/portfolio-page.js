@@ -2,7 +2,7 @@
 // or typed in, valued at today's prices, with P&L, sector allocation against the picked country's
 // main index, news on the stocks you own, and quick alerts. Shares from any country can be mixed:
 // each row is in its own currency, and the totals are converted into the picked country's.
-import { api, esc, fmtPrice, fmtPct } from "./api.js";
+import { api, esc, fmtPrice, fmtPct, fmtPriceOf } from "./api.js";
 import { $, cls, mountSite, badge, starButton, ago, pageUrl } from "./site.js";
 import { readHoldingsFile, cleanSym } from "./holdings-import.js";
 import { country } from "./country.js";
@@ -222,8 +222,8 @@ function draw() {
   const cols = [
     { k: "symbol", h: locx("Stock"), l: 1, cell: (r) => `<td class="l"><div class="sym-cell">${starButton(yahoo(r.symbol))}<a class="sym" href="${esc(pageUrl(yahoo(r.symbol)))}">${badge(yahoo(r.symbol), r.label)}<span><b>${esc(r.label)}</b><small>${esc(r.name)}${r.cur !== BASE ? ` · ${esc(r.cur)}` : ""}</small></span></a></div></td>` },
     { k: "qty", h: locx("Qty"), cell: (r) => `<td>${r.qty.toLocaleString(BASE === "INR" ? "en-IN" : "en-US")}</td>` },
-    { k: "avg", h: locx("Avg cost"), cell: (r) => `<td>${r.avg ? fmtPrice(r.avg) : "—"}</td>` },
-    { k: "ltp", h: locx("LTP"), cell: (r) => `<td>${r.ltp != null ? fmtPrice(r.ltp) : "…"}</td>` },
+    { k: "avg", h: locx("Avg cost"), cell: (r) => `<td>${r.avg ? fmtPriceOf(yahoo(r.symbol), r.avg) : "—"}</td>` },
+    { k: "ltp", h: locx("LTP"), cell: (r) => `<td>${r.ltp != null ? fmtPriceOf(yahoo(r.symbol), r.ltp) : "…"}</td>` },
     { k: "dayPct", h: locx("Today"), cell: (r) => `<td class="${cls(r.dayPct)}">${r.dayPct != null ? fmtPct(r.dayPct) : "—"}</td>` },
     { k: "value", h: locx("Value"), cell: (r) => `<td>${rupees(r.value)}</td>` },
     { k: "pnl", h: locx("P&amp;L"), cell: (r) => `<td class="${cls(r.pnl)}">${signed(r.pnl)}<small>${r.pnlPct != null ? fmtPct(r.pnlPct) : ""}</small></td>` },

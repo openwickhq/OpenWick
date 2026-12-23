@@ -1,6 +1,6 @@
 // OpenWick home page for the country picked in the top bar: search, market summary tiles, that
 // country's movers, breadth and sectors, crypto movers, news and calendar.
-import { api, esc, fmtPrice, fmtPct } from "./api.js";
+import { api, esc, fmtPct, fmtPriceOf } from "./api.js";
 import { $, chartUrl, pageUrl, cls, mountSite, onThemeChange, wireSearch, ago, badge } from "./site.js";
 import { breadthHtml, indexMembers, rowsOf, groupOf, slugOf } from "./breadth.js";
 import { country, countryCode, home } from "./country.js";
@@ -55,7 +55,7 @@ function drawTiles() {
     const closes = spark[sym];
     const pct = q.changePct;
     const up = pct != null ? pct >= 0 : closes ? closes.at(-1) >= closes[0] : true;
-    return `<a class="tile" href="${pageUrl(sym)}"><div class="nm">${esc(name)}</div><div class="tile-q"><span class="px">${fmtPrice(q.price ?? closes?.at(-1))}</span><span class="ch ${cls(pct)}">${fmtPct(pct)}</span></div>${sparkSvg(closes, up)}</a>`;
+    return `<a class="tile" href="${pageUrl(sym)}"><div class="nm">${esc(name)}</div><div class="tile-q"><span class="px">${fmtPriceOf(sym, q.price ?? closes?.at(-1))}</span><span class="ch ${cls(pct)}">${fmtPct(pct)}</span></div>${sparkSvg(closes, up)}</a>`;
   }).join("");
 }
 async function loadTiles() {
@@ -99,7 +99,7 @@ function drawWatchlist() {
     const q = wl.quotes[s] || {};
     const label = q.label || s.split(":").pop().replace(/\.(NS|BO)$/, "");
     const sub = q.title && q.title !== label ? q.title : q.market || "";
-    return `<a class="hw-row" href="${esc(pageUrl(s))}">${badge(s, label)}<span class="hw-name"><b>${esc(label)}</b><small>${esc(sub)}</small></span><span class="hw-px">${fmtPrice(q.price)}</span><span class="hw-ch ${cls(q.changePct)}">${fmtPct(q.changePct)}</span></a>`;
+    return `<a class="hw-row" href="${esc(pageUrl(s))}">${badge(s, label)}<span class="hw-name"><b>${esc(label)}</b><small>${esc(sub)}</small></span><span class="hw-px">${fmtPriceOf(s, q.price)}</span><span class="hw-ch ${cls(q.changePct)}">${fmtPct(q.changePct)}</span></a>`;
   }).join("");
   $("#wlMore").innerHTML = all.length > WL_FOLDED ? `<button class="hw-toggle">${wl.open ? loc("Show less") : loc("Show all {n}", { n: all.length })}</button>` : "";
 }
@@ -181,7 +181,7 @@ function drawRecent() {
     const q = rv.quotes[r.symbol] || {};
     const label = q.label || r.symbol.split(":").pop().replace(/\.(NS|BO)$/, "");
     const sub = r.name && r.name !== label ? r.name : q.title && q.title !== label ? q.title : r.exchange || "";
-    return `<a class="rv-card" href="${esc(pageUrl(r.symbol))}" title="${esc(sub || label)}"><b class="rv-tk">${esc(label)}</b><span class="rv-q"><span class="rv-px">${fmtPrice(q.price)}</span><span class="rv-ch ${cls(q.changePct)}">${fmtPct(q.changePct)}</span></span><span class="rv-nm">${esc(sub)}</span></a>`;
+    return `<a class="rv-card" href="${esc(pageUrl(r.symbol))}" title="${esc(sub || label)}"><b class="rv-tk">${esc(label)}</b><span class="rv-q"><span class="rv-px">${fmtPriceOf(r.symbol, q.price)}</span><span class="rv-ch ${cls(q.changePct)}">${fmtPct(q.changePct)}</span></span><span class="rv-nm">${esc(sub)}</span></a>`;
   }).join("");
 }
 async function refreshRecent() {
@@ -201,7 +201,7 @@ window.addEventListener("ow:recents", drawRecent);
 
 // ---------- lists ----------
 const listRow = (sym, title, sub, price, pct) =>
-  `<a href="${pageUrl(sym)}"><span class="s"><b>${esc(title)}</b><span>${esc(sub || "")}</span></span><span class="p">${fmtPrice(price)}</span><span class="c ${cls(pct)}">${fmtPct(pct)}</span></a>`;
+  `<a href="${pageUrl(sym)}"><span class="s"><b>${esc(title)}</b><span>${esc(sub || "")}</span></span><span class="p">${fmtPriceOf(sym, price)}</span><span class="c ${cls(pct)}">${fmtPct(pct)}</span></a>`;
 const empty = (msg) => `<div class="empty">${esc(msg)}</div>`;
 const skeleton = (ids) => ids.forEach((id) => ($(id).innerHTML = '<div class="skeleton"></div>'));
 
