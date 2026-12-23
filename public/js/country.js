@@ -50,7 +50,7 @@ export function setCountry(code) {
   if (!countryByCode[code]?.ex) return;
   localStorage.setItem(KEY, code);
   // Also saved in the data folder, so the desktop app and a browser on this computer agree.
-  fetch("/api/setup", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ home: code }) }).catch(() => {});
+  fetch("/api/setup", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json", "x-ow": "1" }, body: JSON.stringify({ home: code }) }).catch(() => {});
   const u = new URL(location.href);
   if (u.searchParams.has("country")) u.searchParams.delete("country");
   // Pages that show one country's lists pick their own default tab again.
