@@ -21,6 +21,7 @@ import * as P from "../lib/practice.js";
 import * as T from "../lib/practice-trade.js";
 import * as D from "../lib/practice-daily.js";
 import * as G from "../lib/practice-progress.js";
+import { sma, rsiOf } from "../lib/indicators.js";
 
 const LW = window.LightweightCharts;
 const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
@@ -45,6 +46,7 @@ const writeJson = (k, v) => {
 };
 const MODES = ["trade", "guess", "daily"];
 const saved = readJson(SAVE) || {};
+const IND = ["ma20", "ma50", "rsi"];
 // Replay speeds, in bars a second at 1x times the factor.
 const SPEEDS = [1, 2, 5];
 const opts = {
@@ -59,6 +61,8 @@ const opts = {
   tf: saved.tf === "1W" ? "1W" : "1D",
   horizon: P.HORIZONS.includes(saved.horizon) ? saved.horizon : 10,
   markets: Array.isArray(saved.markets) ? saved.markets.filter((m) => P.MARKETS.includes(m)) : [...P.MARKETS],
+  // Indicators on the Trading chart, off until picked in Settings.
+  ind: Array.isArray(saved.ind) ? saved.ind.filter((k) => IND.includes(k)) : [],
 };
 if (!opts.markets.length) opts.markets = [...P.MARKETS];
 const keepOpts = () => writeJson(SAVE, opts);
@@ -220,7 +224,39 @@ async function startRound() {
 
 // ---------- the chart ----------
 let chart = null, candles = null, vols = null, view = null;
+// Indicators drawn from the bars shown so far, so they never see the hidden future. Trading only.
+let inds = {};
+const indOn = (k) => isTrade() && opts.ind.includes(k);
+function syncIndicators() {
+  const want = { ma20: indOn("ma20"), ma50: indOn("ma50"), rsi: indOn("rsi") };
+  for (const k of IND) {
+    if (!want[k] && inds[k]) {
+      chart.removeSeries(inds[k]);
+      delete inds[k];
+    }
+  }
+  const lineOpts = { lineWidth: 1.5, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false };
+  if (want.ma20 && !inds.ma20) inds.ma20 = chart.addSeries(LW.LineSeries, { ...lineOpts, color: "#d4a514", title: "MA 20" });
+  if (want.ma50 && !inds.ma50) inds.ma50 = chart.addSeries(LW.LineSeries, { ...lineOpts, color: "#9598a1", title: "MA 50" });
+  if (want.rsi && !inds.rsi) {
+    inds.rsi = chart.addSeries(LW.LineSeries, { ...lineOpts, color: "#d4a514", lastValueVisible: true, title: "RSI 14", priceFormat: { type: "price", precision: 0, minMove: 1 }, autoscaleInfoProvider: () => ({ priceRange: { minValue: 0, maxValue: 100 } }) }, 1);
+    for (const price of [70, 30]) inds.rsi.createPriceLine({ price, color: css("--muted"), lineWidth: 1, lineStyle: LW.LineStyle.Dashed, axisLabelVisible: false, title: "" });
+    chart.panes()[1]?.setHeight(90);
+  }
+  if (!want.rsi && chart.panes().length > 1) chart.removePane(1);
+  $("#pgChart").classList.toggle("pz-rsi", !!want.rsi);
+}
+function setIndicators(shown) {
+  syncIndicators();
+  if (!Object.keys(inds).length) return;
+  const close = shown.map((b) => b.close);
+  const data = (vals) => vals.map((v, i) => (Number.isFinite(v) ? { time: shown[i].time, value: v } : { time: shown[i].time }));
+  inds.ma20?.setData(data(sma(close, 20)));
+  inds.ma50?.setData(data(sma(close, 50)));
+  inds.rsi?.setData(data(rsiOf(close, 14)));
+}
 function makeChart() {
+  inds = {};
   const el = $("#pgChart");
   chart?.remove?.();
   el.querySelector(".pg-canvas")?.remove();
@@ -260,6 +296,7 @@ function setBars(n = 0) {
   const shown = [...view.past, ...view.future.slice(0, n)];
   candles.setData(shown.map(({ time, open, high, low, close }) => ({ time, open, high, low, close })));
   vols.setData(view.past[0].volume == null ? [] : shown.map(volBar));
+  setIndicators(shown);
   fitRange();
 }
 // Trade mode keeps the latest bars in view, with a little room on the right.
@@ -844,6 +881,8 @@ function drawOptions() {
   const trade = isTrade();
   seg("#pgHorizon", (trade ? T.LENGTHS : P.HORIZONS).map((n) => [n, loc("{n} bars", { n })]), trade ? opts.length : opts.horizon);
   $("#pgHorizonLabel").textContent = trade ? loc("Bars to trade") : loc("Bars ahead");
+  $("#pgIndSet").hidden = !trade;
+  $("#pgInd").innerHTML = [["ma20", "MA 20"], ["ma50", "MA 50"], ["rsi", "RSI 14"]].map(([k, l]) => `<button type="button" class="chip${opts.ind.includes(k) ? " active" : ""}" data-i="${k}" aria-pressed="${opts.ind.includes(k)}">${l}</button>`).join("");
   $("#pgMarkets").innerHTML = P.MARKETS.filter((m) => POOL[m].length).map((m) => `<button type="button" class="chip${opts.markets.includes(m) ? " active" : ""}" data-m="${m}" aria-pressed="${opts.markets.includes(m)}">${esc(marketName(m))}</button>`).join("");
 }
 function showSettings(open = $("#pgSettings").hidden) {
@@ -893,6 +932,7 @@ function page() {
         <div class="pz-settings" id="pgSettings" hidden>
           <div class="pz-set"><span class="muted">${esc(loc("Interval"))}</span><div class="seg small" id="pgTf"></div></div>
           <div class="pz-set"><span class="muted" id="pgHorizonLabel"></span><div class="seg small" id="pgHorizon"></div></div>
+          <div class="pz-set pz-set-wide" id="pgIndSet"><span class="muted">${esc(loc("Indicators"))}</span><div class="pg-markets" id="pgInd"></div></div>
           <div class="pz-set pz-set-wide"><span class="muted">${esc(loc("Markets"))}</span><div class="pg-markets" id="pgMarkets"></div></div>
           <p class="pg-small pz-set-wide">${esc(loc("Each market picked has the same chance. Stocks come from each country's main list, coins from the top 100."))}</p>
           <div class="pg-reset pz-set-wide" id="pgReset"></div>
@@ -933,6 +973,17 @@ function page() {
   $("#pgSetBtn").onclick = () => showSettings();
   $("#pgTrend").onmouseover = (e) => e.target.dataset?.i != null && noteTrend(Number(e.target.dataset.i));
   $("#pgTrend").onmouseleave = () => noteTrend(null);
+  $("#pgInd").onclick = (e) => {
+    const k = e.target.closest("[data-i]")?.dataset.i;
+    if (!k) return;
+    opts.ind = opts.ind.includes(k) ? opts.ind.filter((x) => x !== k) : IND.filter((x) => x === k || opts.ind.includes(x));
+    keepOpts();
+    drawOptions();
+    if (view) {
+      setBars(tr ? tr.at - tr.from : 0);
+      drawTradeMarks();
+    }
+  };
   $("#pgTf").onclick = (e) => {
     const k = e.target.closest("[data-k]")?.dataset.k;
     if (!k || k === opts.tf || phase === "playing") return;
