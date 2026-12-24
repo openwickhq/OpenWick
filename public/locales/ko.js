@@ -2983,4 +2983,11 @@ export default {
   "Best {v}": "최고 {v}",
   "Your rank: {rank}": "내 등급: {rank}",
   "Placement charts played: {n} of {total}": "배치 차트: {n}/{total}",
+  "Replay a hidden chart bar by bar. Go long or short with a stop and a target, and try to beat holding.": "숨겨진 차트를 봉 하나씩 재생합니다. 손절과 목표를 정해 롱이나 숏을 잡고, 보유보다 나은 성과를 노리세요.",
+  "One chart after another: say whether the price is higher or lower a few bars later.": "차트를 하나씩: 몇 봉 뒤 가격이 더 높을지 낮을지 답하세요.",
+  "Four challenges of ten charts a day, the same for everyone. Finish one to keep your streak.": "하루 네 개, 차트 10개씩의 챌린지로 모두에게 같습니다. 하나를 마치면 연속 기록이 이어집니다.",
+  "Continue": "계속",
+  "{name} · daily chart": "{name} · 일봉 차트",
+  "Real charts with the names and dates hidden. Trade them, call them and climb the ranks.": "이름과 날짜를 숨긴 실제 차트. 트레이딩하고, 예측하고, 등급을 올리세요.",
+  "Choose a game": "게임 선택",
 };

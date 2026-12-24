@@ -2983,4 +2983,11 @@ export default {
   "Best {v}": "Melhor {v}",
   "Your rank: {rank}": "Seu nível: {rank}",
   "Placement charts played: {n} of {total}": "Gráficos de classificação: {n} de {total}",
+  "Replay a hidden chart bar by bar. Go long or short with a stop and a target, and try to beat holding.": "Reproduza um gráfico oculto barra a barra. Compre ou venda com stop e alvo, e tente superar manter.",
+  "One chart after another: say whether the price is higher or lower a few bars later.": "Um gráfico após o outro: diga se o preço fica mais alto ou mais baixo algumas barras depois.",
+  "Four challenges of ten charts a day, the same for everyone. Finish one to keep your streak.": "Quatro desafios de dez gráficos por dia, os mesmos para todos. Termine um para manter sua sequência.",
+  "Continue": "Continuar",
+  "{name} · daily chart": "{name} · gráfico diário",
+  "Real charts with the names and dates hidden. Trade them, call them and climb the ranks.": "Gráficos reais com nomes e datas ocultos. Opere, dê palpites e suba de nível.",
+  "Choose a game": "Escolha um jogo",
 };

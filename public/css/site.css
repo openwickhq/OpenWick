@@ -1137,6 +1137,53 @@ table.wb td.wb-none { color: var(--muted); font-size: 12px; }
    A game board: the mode cards on top; the board (recent results as pips, Settings, the chart and
    the playback bar) with the action panel beside it; today's list and the totals under it. One
    column on narrow screens, in that order. Flat: borders, no grey fills, no hover effects. */
+.pz-menu { padding: 28px 0 8px; }
+.pz-menu[hidden], #pgGame[hidden] { display: none; }
+.pz-hero { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 28px; align-items: stretch; padding: 32px; }
+.pz-hero-text { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; justify-content: center; }
+.pz-hero-text .pz-kicker { font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+.pz-hero-text h1 { margin: 0; font-size: 46px; line-height: 1.05; letter-spacing: -0.035em; color: var(--text); }
+.pz-hero-text p { margin: 0; max-width: 440px; color: var(--muted); font-size: 16px; line-height: 1.5; }
+.pz-hero-go { margin: 8px 0 6px; }
+.pz-hero-go .pg-btn { height: 50px; padding: 0 22px; font-size: 16px; }
+.pz-art { position: relative; display: flex; flex-direction: column; justify-content: flex-end; min-height: 260px; margin: 0; }
+.pz-art svg { display: block; width: 100%; height: 100%; min-height: 240px; flex: 1; }
+.pz-art:not(.on) { visibility: hidden; }
+.pz-art g line { stroke-width: 1; vector-effect: non-scaling-stroke; }
+.pz-art line.grid { stroke: var(--chart-grid); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.pz-game-top kbd { background: transparent; }
+.pz-art g rect { stroke: none; }
+.pz-art g.up line { stroke: var(--candle-up); }
+.pz-art g.up rect { fill: var(--candle-up); }
+.pz-art g.down line { stroke: var(--candle-down); }
+.pz-art g.down rect { fill: var(--candle-down); }
+.pz-art.on g { animation: pz-rise 420ms ease-out both; animation-delay: var(--d); }
+@keyframes pz-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.pz-art figcaption { position: absolute; top: 0; right: 0; font-size: 12px; }
+.pz-menu-h { margin: 30px 0 12px; font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.pz-games { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.pz-game { display: flex; flex-direction: column; align-items: stretch; gap: 8px; min-width: 0; padding: 20px; border: 1.5px solid var(--card-border); border-radius: 16px; background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.pz-game.last { border-color: var(--text); }
+.pz-game:focus-visible, .pz-back:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pz-game-top { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 6px; }
+.pz-game-icon svg { display: block; width: 44px; height: 44px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.pz-game > b { font-size: 20px; letter-spacing: -0.01em; }
+.pz-game-about { flex: 1; color: var(--muted); font-size: 14px; line-height: 1.45; }
+.pz-game-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; padding-top: 14px; border-top: 1px solid var(--card-border); }
+.pz-game-stat { min-width: 0; font-size: 13.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.pz-game-go { flex: none; padding: 7px 14px; border-radius: 10px; background: var(--accent); color: var(--accent-fg); font-size: 14px; font-weight: 600; }
+.pz-back { display: inline-flex; align-items: center; gap: 4px; margin-bottom: 10px; }
+.pz-back svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.pz-back kbd { margin-left: 6px; }
+@media (max-width: 860px) {
+  .pz-hero { grid-template-columns: 1fr; padding: 22px; }
+  .pz-hero-text h1 { font-size: 36px; }
+  .pz-art { min-height: 180px; }
+  .pz-art svg { min-height: 160px; }
+  .pz-games { grid-template-columns: 1fr; }
+  .pz-game-top kbd, .pz-back kbd { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .pz-art.on g { animation: none; } }
 .pz-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px 28px; flex-wrap: wrap; padding: 30px 0 18px; }
 .pz-head h1 { margin: 0; font-size: 34px; letter-spacing: -0.03em; color: var(--text); }
 .pz-head p { margin: 6px 0 0; max-width: 720px; color: var(--muted); font-size: 15px; line-height: 1.5; }

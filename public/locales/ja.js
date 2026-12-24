@@ -2983,4 +2983,11 @@ export default {
   "Best {v}": "最高 {v}",
   "Your rank: {rank}": "あなたのランク：{rank}",
   "Placement charts played: {n} of {total}": "ランク判定のチャート：{n}/{total}",
+  "Replay a hidden chart bar by bar. Go long or short with a stop and a target, and try to beat holding.": "隠されたチャートを1本ずつ再生します。損切りと利確を決めてロングかショートを取り、保有に勝つことを目指します。",
+  "One chart after another: say whether the price is higher or lower a few bars later.": "チャートを次々と：数本後の価格が上か下かを答えます。",
+  "Four challenges of ten charts a day, the same for everyone. Finish one to keep your streak.": "1日4つ、10枚ずつのチャレンジで、全員共通です。1つ終えれば連続記録が続きます。",
+  "Continue": "続ける",
+  "{name} · daily chart": "{name} · 日足チャート",
+  "Real charts with the names and dates hidden. Trade them, call them and climb the ranks.": "名前と日付を隠した本物のチャート。トレードし、予想し、ランクを上げましょう。",
+  "Choose a game": "ゲームを選ぶ",
 };

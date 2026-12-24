@@ -2983,4 +2983,11 @@ export default {
   "Best {v}": "最佳 {v}",
   "Your rank: {rank}": "你的段位：{rank}",
   "Placement charts played: {n} of {total}": "已完成定級圖表：{n}/{total}",
+  "Replay a hidden chart bar by bar. Go long or short with a stop and a target, and try to beat holding.": "逐根K線回放一張隱藏的圖表。設好停損和目標做多或做空，爭取勝過持有。",
+  "One chart after another: say whether the price is higher or lower a few bars later.": "一張接一張：判斷幾根K線後價格是更高還是更低。",
+  "Four challenges of ten charts a day, the same for everyone. Finish one to keep your streak.": "每天四個挑戰，每個十張圖表，所有人都一樣。完成一個即可保持連續。",
+  "Continue": "繼續",
+  "{name} · daily chart": "{name} · 日線圖",
+  "Real charts with the names and dates hidden. Trade them, call them and climb the ranks.": "真實的圖表，隱藏名稱和日期。交易它們，判斷它們，不斷提升段位。",
+  "Choose a game": "選擇遊戲",
 };

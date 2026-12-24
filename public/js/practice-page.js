@@ -717,6 +717,79 @@ function showDone() {
     <div class="pz-done-go"><button type="button" class="pg-btn" data-go="trade">${esc(loc("Trading"))}</button><button type="button" class="pg-btn" data-go="guess">${esc(loc("Guess"))}</button></div>`;
   $("#pgGrid").classList.add("pz-rest");
 }
+// ---------- start screen ----------
+let inMenu = true;
+const modeName = (m) => ({ trade: loc("Trading"), guess: loc("Guess"), daily: loc("Daily challenge") })[m];
+function ratingText(k) {
+  const x = ratings[k];
+  return R.placed(x) ? `${rankName(x.r)} · ${nf(0).format(Math.round(x.r))}` : loc("Placement {n} of {total}", { n: nf(0).format(x.n), total: nf(0).format(R.PLACEMENT) });
+}
+function drawMenu() {
+  const s = D.readStreak(streak);
+  const about = {
+    trade: loc("Replay a hidden chart bar by bar. Go long or short with a stop and a target, and try to beat holding."),
+    guess: loc("One chart after another: say whether the price is higher or lower a few bars later."),
+    daily: loc("Four challenges of ten charts a day, the same for everyone. Finish one to keep your streak."),
+  };
+  const status = {
+    trade: ratingText("trade"),
+    guess: ratingText("guess"),
+    daily: loc("{n} of {total} challenges done", { n: nf(0).format(doneSets()), total: nf(0).format(D.DAILY_HORIZONS.length) }),
+  };
+  $("#pgGames").innerHTML = MODES.map((m, i) => `<button type="button" class="pz-game${m === opts.mode ? " last" : ""}" data-k="${m}">
+      <span class="pz-game-top"><span class="pz-game-icon">${ICON[m]}</span><kbd>${i + 1}</kbd></span>
+      <b>${esc(modeName(m))}</b><span class="pz-game-about">${esc(about[m])}</span>
+      <span class="pz-game-foot"><span class="pz-game-stat">${esc(status[m])}</span><span class="pz-game-go">${esc(loc("Start"))}</span></span></button>`).join("");
+  $("#pgContinue").innerHTML = `${esc(loc("Continue"))} · ${esc(modeName(opts.mode))}<kbd>Enter</kbd>`;
+  $("#pgMenuStreak").innerHTML = `<div><span class="muted">${esc(loc("Daily streak"))}</span><b>${nf(0).format(D.currentStreak(s, today()))}</b></div><div><span class="muted">${esc(loc("Best"))}</span><b>${nf(0).format(s.best)}</b></div>`;
+}
+function showMenu(on) {
+  if (on && phase === "playing") return;
+  if (on && play) togglePlay(false);
+  inMenu = on;
+  $("#pgMenu").hidden = !on;
+  $("#pgGame").hidden = on;
+  if (on) {
+    drawMenu();
+    $("#pgContinue").focus({ preventScroll: true });
+  } else if (view && chart) {
+    // The chart was out of sight; it measures itself again once shown.
+    requestAnimationFrame(() => {
+      fitRange();
+      drawTradeMarks();
+    });
+  }
+  scrollTo({ top: 0 });
+}
+function startGame(k) {
+  if (!MODES.includes(k)) return;
+  if (k !== opts.mode) setMode(k);
+  showMenu(false);
+}
+// The picture on the start screen: one market's main index (or Bitcoin) over its last daily bars,
+// a different one each day, drawn as plain candles.
+const ART = [["^GSPC", "S&P 500"], ["^NSEI", "Nifty 50"], ["^FTSE", "FTSE 100"], ["^N225", "Nikkei 225"], ["^GDAXI", "DAX"], ["^HSI", "Hang Seng"], ["BTCUSDT", "Bitcoin"]];
+async function drawArt() {
+  const fig = $("#pgArt");
+  const [symbol, name] = ART[Math.floor(D.dayStart(today()) / 86400) % ART.length];
+  try {
+    const r = await api.candles(symbol, "1D", 140);
+    const bars = P.cleanBars(r.candles).slice(-110);
+    if (bars.length < 30) throw new Error("short");
+    const lo = Math.min(...bars.map((b) => b.low)), hi = Math.max(...bars.map((b) => b.high));
+    const W = 660, H = 300, top0 = 40, pad = 12, step = W / bars.length, y = (v) => top0 + ((hi - v) / (hi - lo || 1)) * (H - top0 - pad);
+    const grid = [0, 1, 2, 3].map((k) => { const gy = (top0 + (k * (H - top0 - pad)) / 3).toFixed(1); return `<line class="grid" x1="0" x2="${W}" y1="${gy}" y2="${gy}" />`; }).join("");
+    const body = bars.map((b, i) => {
+      const x = i * step + step / 2, up = b.close >= b.open, top = y(Math.max(b.open, b.close)), h = Math.max(1, y(Math.min(b.open, b.close)) - top);
+      return `<g class="${up ? "up" : "down"}" style="--d:${(i * 9).toFixed(0)}ms"><line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${y(b.high).toFixed(1)}" y2="${y(b.low).toFixed(1)}" /><rect x="${(x - step * 0.32).toFixed(1)}" y="${top.toFixed(1)}" width="${(step * 0.64).toFixed(1)}" height="${h.toFixed(1)}" rx="0.6" /></g>`;
+    }).join("");
+    fig.querySelector("svg").outerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${grid}${body}</svg>`;
+    fig.querySelector("figcaption").textContent = loc("{name} · daily chart", { name });
+    fig.classList.add("on");
+  } catch {
+    fig.classList.remove("on");
+  }
+}
 function setDaily(h) {
   if (!D.DAILY_HORIZONS.includes(h) || (h === opts.dailyH && isDaily()) || phase === "playing") return;
   opts.dailyH = h;
@@ -892,6 +965,7 @@ function drawHistory() {
 
 // Everything that follows the mode, the phase and the results.
 function drawAll() {
+  if (inMenu) drawMenu();
   const trade = isTrade();
   $("#pgGrid").classList.toggle("pz-trading", trade);
   $("#pgIntro").textContent = trade
@@ -959,11 +1033,33 @@ function resetGame() {
   if (LW && phase !== "loading") startRound();
 }
 
+const BACK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>';
+// The game icons on the start screen: plain lines in the text colour.
+const ICON = {
+  trade: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M12 8v6M12 32v8M24 4v8M24 30v6M36 14v6M36 34v8" /><rect x="7" y="14" width="10" height="18" rx="2" /><rect x="19" y="12" width="10" height="18" rx="2" /><rect x="31" y="20" width="10" height="14" rx="2" /></svg>',
+  guess: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M16 36V12M8 20l8-8 8 8M32 12v24M24 28l8 8 8-8" /></svg>',
+  daily: '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="10" width="36" height="30" rx="4" /><path d="M6 18h36M16 6v8M32 6v8" /><path d="M13 25h4M22 25h4M31 25h4M13 32h4M22 32h4" /></svg>',
+};
 const SLIDERS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" /><circle cx="16" cy="7" r="2" /><circle cx="10" cy="17" r="2" /></svg>';
 function page() {
   $("#pgMain").innerHTML = `
+    <section class="pz-menu" id="pgMenu" aria-labelledby="pgMenuTitle">
+      <div class="pz-hero panel">
+        <div class="pz-hero-text">
+          <span class="muted pz-kicker">OpenWick</span>
+          <h1 id="pgMenuTitle">${esc(loc("Practice"))}</h1>
+          <p>${esc(loc("Real charts with the names and dates hidden. Trade them, call them and climb the ranks."))}</p>
+          <div class="pz-hero-go"><button type="button" class="pg-btn pg-next pg-next-still" id="pgContinue"></button></div>
+          <div class="pz-streak" id="pgMenuStreak"></div>
+        </div>
+        <figure class="pz-art" id="pgArt" aria-hidden="true"><svg></svg><figcaption class="muted"></figcaption></figure>
+      </div>
+      <h2 class="pz-menu-h">${esc(loc("Choose a game"))}</h2>
+      <div class="pz-games" id="pgGames"></div>
+    </section>
+    <div id="pgGame" hidden>
     <header class="pz-head">
-      <div><h1>${esc(loc("Practice"))}</h1><p id="pgIntro"></p></div>
+      <div><button type="button" class="pg-rbtn pz-back" id="pgBack">${BACK}${esc(loc("Menu"))}<kbd>Esc</kbd></button><h1>${esc(loc("Practice"))}</h1><p id="pgIntro"></p></div>
       <div class="pz-streak" id="pgStreakBox"></div>
     </header>
     <nav class="pz-modes" id="pgMode" aria-label="${esc(loc("Mode"))}"></nav>
@@ -992,6 +1088,7 @@ function page() {
       <aside class="panel pz-results" id="pgStatsPanel"><h3>${esc(loc("Your results"))}</h3><div class="pz-rank" id="pgRank"></div><div class="pg-stats" id="pgStats"></div><div class="pz-trend" id="pgTrend"></div>
         <p class="pg-small" id="pgStatsNote"></p><p class="pg-small pg-keys" id="pgKeys"></p></aside>
     </div>
+    </div>
     <p class="pg-note">${esc(loc("This is practice for reading charts, not a way to predict prices."))}</p>`;
   drawOptions();
   drawReset(false);
@@ -1012,6 +1109,9 @@ function page() {
     if (b?.dataset.h) setDaily(Number(b.dataset.h));
     else if (b) setMode(b.dataset.go);
   };
+  $("#pgGames").onclick = (e) => startGame(e.target.closest("[data-k]")?.dataset.k);
+  $("#pgContinue").onclick = () => startGame(opts.mode);
+  $("#pgBack").onclick = () => showMenu(true);
   $("#pgSets").onclick = (e) => setDaily(Number(e.target.closest("[data-h]")?.dataset.h));
   $("#pgSetBtn").onclick = () => showSettings();
   $("#pgTrend").onmouseover = (e) => e.target.dataset?.i != null && noteTrend(Number(e.target.dataset.i));
@@ -1083,6 +1183,17 @@ function page() {
 
 document.addEventListener("keydown", (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) || document.querySelector("dialog[open], .dd-menu")) return;
+  // The start screen: Enter goes on with the last game, 1 to 3 pick one.
+  if (inMenu) {
+    const k = e.key === "Enter" ? opts.mode : MODES[Number(e.key) - 1];
+    if (!k || (e.key === "Enter" && document.activeElement?.closest?.("a, button:not(#pgContinue)"))) return;
+    e.preventDefault();
+    return startGame(k);
+  }
+  if (e.key === "Escape") {
+    if (!$("#pgSettings").hidden) return showSettings(false);
+    return showMenu(true);
+  }
   if (isTrade() && phase === "trade") {
     const t = { ArrowUp: "long", ArrowDown: "short", x: "close", X: "close", ArrowRight: "step", " ": "play" }[e.key];
     if (!t) return;
@@ -1103,6 +1214,8 @@ document.addEventListener("keydown", (e) => {
 
 await mountSite("practice");
 page();
+showMenu(true);
+drawArt();
 if (!LW) {
   phase = "error";
   showMsg(loc("The chart library didn't load. An ad blocker is the usual cause."));
