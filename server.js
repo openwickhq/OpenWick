@@ -42,6 +42,7 @@ import { indiaEvents } from "./lib/india-calendar.js";
 import { mergeCalendar, scheduledEvents } from "./lib/world-calendar.js";
 import * as logos from "./lib/logos.js";
 import * as notes from "./lib/notes.js";
+import * as networth from "./lib/networth.js";
 import * as journal from "./lib/journal.js";
 import * as ledger from "./lib/ledger.js";
 import * as headlines from "./lib/headlines.js";
@@ -552,6 +553,13 @@ async function handle(req, res) {
     }
     // Past dividends and splits of the holdings (lib/dividends.js), kept for a day.
     if (p === "/api/dividends") return send(res, 200, await dividends.forSymbols(String(q.symbols || "").split(",").filter(Boolean).slice(0, 300)));
+    // The Net worth page (data/networth.json): accounts typed in, goals and monthly snapshots.
+    if (p === "/api/networth") {
+      if (req.method === "GET") return send(res, 200, networth.load());
+      if (req.method === "PUT") return send(res, 200, networth.save(await readBody(req, 2e6)));
+    }
+    if (p === "/api/networth/snapshot" && req.method === "POST") return send(res, 200, networth.snapshot(await readBody(req, 1e5)));
+    if (p.startsWith("/api/networth/snapshot/") && req.method === "DELETE") return send(res, 200, networth.removeSnapshot(decodeURIComponent(p.slice(23))));
     if (p === "/api/portfolio/info") return send(res, 200, company.describe(String(q.symbols || "").split(",").filter(Boolean).slice(0, 2000)));
     // How fresh the saved company figures are, and a "refresh now" for the screener page.
     if (p === "/api/data-status") return send(res, 200, { ...listsUpdated(), ageDays: refresh.ageDays(), ...refresh.status });
