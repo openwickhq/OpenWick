@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { seedOf, dayStart, dailyPlan, dailyIndex, readDaily, addDaily, dailyDone, dailyResult, readStreak, addStreak, currentStreak, DAILY_CHARTS } from "../public/lib/practice-daily.js";
+import { seedOf, dayStart, dailyPlan, dailyIndex, readDaily, addDaily, dailyDone, dailyResult, readStreak, addStreak, currentStreak, DAILY_CHARTS, DAILY_HORIZONS } from "../public/lib/practice-daily.js";
 
 const POOL = {
   US: Array.from({ length: 30 }, (_, i) => ({ symbol: `US:S${i}`, name: `S${i}` })),
@@ -29,15 +29,27 @@ test("the decision bar is the last one at or before the target, away from both e
   assert.equal(dailyIndex(bars.slice(0, 210), 0), -1);
 });
 
-test("today's progress: in order, at most ten, cleaned and reset each day", () => {
+test("each horizon has its own charts, and the 30-bar one keeps 30 bars after its stop", () => {
+  const plans = DAILY_HORIZONS.map((h) => dailyPlan("2026-12-25", POOL, h).flat().map((x) => x.symbol).join());
+  assert.equal(new Set(plans).size, DAILY_HORIZONS.length);
+  assert.deepEqual(dailyPlan("2026-12-25", POOL, 10), dailyPlan("2026-12-25", POOL));
+  const bars = Array.from({ length: 300 }, (_, i) => ({ time: i * 86400 }));
+  assert.equal(dailyIndex(bars, 299 * 86400, { horizon: 30 }), 269);
+});
+
+test("today's progress: per horizon, in order, at most ten, cleaned and reset each day", () => {
   let d = readDaily(null, "2026-12-25");
-  for (let k = 0; k < 12; k++) d = addDaily(d, { symbol: `US:S${k}`, t: k, choice: k % 3 ? "up" : "down", move: 1, score: k % 2 ? 1 : -1 }, "2026-12-25");
-  assert.equal(d.items.length, DAILY_CHARTS);
-  assert.ok(dailyDone(d));
-  assert.equal(d.items[0].symbol, "US:S0");
-  assert.equal(addDaily(readDaily(null, "x"), { symbol: "US:A", t: 1, choice: "skip" }, "x").items.length, 0);
-  assert.equal(readDaily(d, "2026-12-26").items.length, 0);
-  const r = dailyResult(d.items);
+  for (let k = 0; k < 12; k++) d = addDaily(d, { symbol: `US:S${k}`, t: k, choice: k % 3 ? "up" : "down", move: 1, score: k % 2 ? 1 : -1 }, "2026-12-25", 20);
+  assert.equal(d.sets[20].length, DAILY_CHARTS);
+  assert.ok(dailyDone(d, 20));
+  assert.ok(!dailyDone(d, 5));
+  assert.equal(d.sets[20][0].symbol, "US:S0");
+  assert.equal(d.sets[20][0].horizon, 20);
+  assert.equal(addDaily(readDaily(null, "x"), { symbol: "US:A", t: 1, choice: "skip" }, "x", 5).sets[5].length, 0);
+  assert.equal(readDaily(d, "2026-12-26").sets[20].length, 0);
+  const old = readDaily({ day: "2026-12-25", items: [{ symbol: "US:A", t: 1, choice: "up", score: 2 }] }, "2026-12-25");
+  assert.equal(old.sets[10].length, 1, "a day saved before horizons keeps its 10-bar answers");
+  const r = dailyResult(d.sets[20]);
   assert.equal(r.right, 5);
   assert.equal(r.squares, "□■□■□■□■□■");
 });

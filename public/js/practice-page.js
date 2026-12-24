@@ -53,6 +53,8 @@ const opts = {
   stop: T.STOPS.includes(saved.stop) ? saved.stop : null,
   target: T.TARGETS.includes(saved.target) ? saved.target : null,
   speed: SPEEDS.includes(saved.speed) ? saved.speed : 2,
+  // The daily challenge being played: 5, 10, 20 or 30 days ahead.
+  dailyH: D.DAILY_HORIZONS.includes(saved.dailyH) ? saved.dailyH : D.DAILY_HORIZON,
   tf: saved.tf === "1W" ? "1W" : "1D",
   horizon: P.HORIZONS.includes(saved.horizon) ? saved.horizon : 10,
   markets: Array.isArray(saved.markets) ? saved.markets.filter((m) => P.MARKETS.includes(m)) : [...P.MARKETS],
@@ -75,7 +77,10 @@ const isTrade = () => opts.mode === "trade";
 const isDaily = () => opts.mode === "daily";
 // The daily challenge uses the same settings for everyone.
 const tfNow = () => (isDaily() ? "1D" : opts.tf);
-const horizonNow = () => (isDaily() ? D.DAILY_HORIZON : opts.horizon);
+const horizonNow = () => (isDaily() ? opts.dailyH : opts.horizon);
+// The answers of the daily challenge being played, and how many of today's challenges are done.
+const dailySet = () => daily.sets[opts.dailyH];
+const doneSets = () => D.DAILY_HORIZONS.filter((h) => D.dailyDone(daily, h)).length;
 
 // ---------- numbers ----------
 const nf = (d) => new Intl.NumberFormat(lang, { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -134,14 +139,16 @@ async function makeRound(tf, mode) {
   }
   throw lastErr || new Error("no symbol");
 }
-// Chart k of today's challenge: the first of its candidates that loads with enough history.
-let plan = null;
-async function makeDailyRound(k) {
-  if (plan?.day !== today()) plan = { day: today(), list: D.dailyPlan(today(), POOL) };
+// Chart k of today's challenge for horizon h: the first of its candidates that loads with enough
+// history.
+const plans = new Map();
+async function makeDailyRound(k, h) {
+  const key = `${today()} ${h}`;
+  if (!plans.has(key)) plans.set(key, D.dailyPlan(today(), POOL, h));
   let lastErr = null;
-  for (const c of plan.list[k] || []) {
+  for (const c of plans.get(key)[k] || []) {
     try {
-      const r = await loadRound(c, "1D", (bars) => D.dailyIndex(bars, c.target));
+      const r = await loadRound(c, "1D", (bars) => D.dailyIndex(bars, c.target, { horizon: h }));
       if (r) return r;
     } catch (e) {
       lastErr = e;
@@ -158,9 +165,9 @@ let tr = null, play = 0;
 const NEXT_AFTER = 2600;
 // The next chart loads while this one is played, so Enter shows it straight away. In the daily
 // challenge that's the next chart of the plan.
-const dailyAt = () => daily.items.length;
-const roundKey = (ahead = 0) => (isDaily() ? `daily ${today()} ${dailyAt() + ahead}` : `${opts.mode} ${tfNow()} ${opts.markets.join()}`);
-const makeFor = (ahead = 0) => (isDaily() ? makeDailyRound(dailyAt() + ahead) : makeRound(tfNow(), opts.mode));
+const dailyAt = () => dailySet().length;
+const roundKey = (ahead = 0) => (isDaily() ? `daily ${today()} ${opts.dailyH} ${dailyAt() + ahead}` : `${opts.mode} ${tfNow()} ${opts.markets.join()}`);
+const makeFor = (ahead = 0) => (isDaily() ? makeDailyRound(dailyAt() + ahead, opts.dailyH) : makeRound(tfNow(), opts.mode));
 function prefetch() {
   const ahead = isDaily() ? 1 : 0;
   if (isDaily() && dailyAt() + ahead >= D.DAILY_CHARTS) return (next = null);
@@ -176,7 +183,7 @@ async function startRound() {
   tr = null;
   choice = null;
   daily = D.readDaily(daily, today());
-  if (isDaily() && D.dailyDone(daily)) {
+  if (isDaily() && D.dailyDone(daily, opts.dailyH)) {
     phase = "daily-done";
     showDone();
     return drawAll();
@@ -347,9 +354,9 @@ function finish() {
   const item = { symbol: round.symbol, name: round.name, market: round.market, tf: round.tf, t, horizon: h, choice, move, score };
   let best = false, last = false;
   if (isDaily()) {
-    daily = D.addDaily(daily, item, today());
+    daily = D.addDaily(daily, item, today(), h);
     writeJson(DAILY, daily);
-    last = D.dailyDone(daily);
+    last = D.dailyDone(daily, h);
     if (last) {
       streak = D.addStreak(streak, today());
       writeJson(STREAK, streak);
@@ -386,7 +393,7 @@ const act = (k) => (k === "next" ? phase === "done" && startRound() : answer(k))
 function drawAsk() {
   const off = phase !== "guess" ? " disabled" : "";
   const on = (c) => (choice === c ? " on" : "");
-  const r = D.dailyResult(daily.items);
+  const r = D.dailyResult(dailySet());
   const foot = isDaily()
     ? [[loc("Chart"), `${nf(0).format(Math.min(D.DAILY_CHARTS, dailyAt() + 1))}/${nf(0).format(D.DAILY_CHARTS)}`], [loc("Right"), nf(0).format(r.right)], [loc("Daily streak"), nf(0).format(D.currentStreak(streak, today()))]]
     : [[loc("Streak"), nf(0).format(stats.streak)], [loc("Best streak"), nf(0).format(stats.best)], [loc("Hit rate"), share(P.summary(stats).hitRate)]];
@@ -557,16 +564,16 @@ function onTradeClick(e) {
 
 // ---------- the daily challenge's result ----------
 function dailyText() {
-  const r = D.dailyResult(daily.items);
-  return `${loc("OpenWick daily practice, {date}", { date: todayText() })}\n${nf(0).format(r.right)}/${nf(0).format(D.DAILY_CHARTS)} · ${pct(r.total)}\n${r.squares}`;
+  const r = D.dailyResult(dailySet());
+  return `${loc("OpenWick daily practice, {date}", { date: todayText() })} · ${loc("{n} days ahead", { n: opts.dailyH })}\n${nf(0).format(r.right)}/${nf(0).format(D.DAILY_CHARTS)} · ${pct(r.total)}\n${r.squares}`;
 }
 function drawDailyFinal() {
-  const r = D.dailyResult(daily.items);
+  const r = D.dailyResult(dailySet());
   const s = D.readStreak(streak);
   $("#pgPad").innerHTML = `<div class="pz-res pz-in pz-final">
-      <span class="muted pz-kicker">${esc(loc("Daily challenge"))} · ${esc(todayText())}</span>
+      <span class="muted pz-kicker">${esc(loc("{n} days ahead", { n: opts.dailyH }))} · ${esc(todayText())}</span>
       <div class="pz-total"><b>${nf(0).format(r.right)}</b><span>/${nf(0).format(D.DAILY_CHARTS)}</span></div>
-      <div class="pz-squares" aria-label="${esc(r.squares)}">${daily.items.map((x) => `<i class="${x.score > 0 ? "up" : "down"}"></i>`).join("")}</div>
+      <div class="pz-squares" aria-label="${esc(r.squares)}">${dailySet().map((x) => `<i class="${x.score > 0 ? "up" : "down"}"></i>`).join("")}</div>
       <p class="pz-sub">${esc(loc("Total score {v}", { v: pct(r.total) }))}</p>
       <div class="pz-grid">${cell(loc("Daily streak"), nf(0).format(D.currentStreak(s, today())))}${cell(loc("Best streak"), nf(0).format(s.best))}${cell(loc("Days played"), nf(0).format(s.played))}</div>
       <div class="pz-share"><button type="button" class="pg-btn" data-s="copy">${esc(loc("Copy result"))}</button><button type="button" class="pg-btn" data-s="image">${esc(loc("Save image"))}</button></div>
@@ -588,7 +595,7 @@ async function copyDaily(btn) {
 }
 // A 1200 by 630 picture of the result, in the page's colours.
 function saveDailyImage() {
-  const r = D.dailyResult(daily.items);
+  const r = D.dailyResult(dailySet());
   const W = 1200, H = 630, c = Object.assign(document.createElement("canvas"), { width: W, height: H });
   const g = c.getContext("2d");
   const font = getComputedStyle(document.body).fontFamily;
@@ -596,7 +603,7 @@ function saveDailyImage() {
   g.fillRect(0, 0, W, H);
   g.fillStyle = css("--muted") || "#666";
   g.font = `600 30px ${font}`;
-  g.fillText(`OpenWick · ${loc("Daily challenge")}`, 80, 110);
+  g.fillText(`OpenWick · ${loc("Daily challenge")} · ${loc("{n} days ahead", { n: opts.dailyH })}`, 80, 110);
   g.font = `500 28px ${font}`;
   g.fillText(todayText(), 80, 156);
   g.fillStyle = css("--text") || "#111";
@@ -610,26 +617,50 @@ function saveDailyImage() {
   g.fillStyle = r.total >= 0 ? css("--up") : css("--down");
   g.font = `600 44px ${font}`;
   g.fillText(pct(r.total), 80, 418);
-  daily.items.forEach((x, i) => {
+  dailySet().forEach((x, i) => {
     g.fillStyle = x.score > 0 ? css("--up") : css("--down");
     g.beginPath();
     g.roundRect(80 + i * 76, 470, 60, 60, 10);
     g.fill();
   });
-  const a = Object.assign(document.createElement("a"), { href: c.toDataURL("image/png"), download: `openwick-daily-${today()}.png` });
+  const a = Object.assign(document.createElement("a"), { href: c.toDataURL("image/png"), download: `openwick-daily-${today()}-${opts.dailyH}d.png` });
   a.click();
 }
 
 // On the board once today's challenge is done: when new charts come, and the other two modes.
+// The challenges still open today come first.
 function showDone() {
-  const now = new Date(), left = Math.max(1, Math.ceil((new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1) - now) / 60000));
+  const now = new Date(), mins = Math.max(1, Math.ceil((new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1) - now) / 60000));
+  const open = D.DAILY_HORIZONS.filter((h) => !D.dailyDone(daily, h));
   const m = $("#pgMsg");
   m.hidden = false;
-  m.innerHTML = `<p class="pz-done-t">${esc(loc("Today's challenge is done."))}</p>
-    <p>${esc(loc("New charts in {time}.", { time: loc("{h} h {m} min", { h: nf(0).format(Math.floor(left / 60)), m: nf(0).format(left % 60) }) }))}</p>
-    <span class="pz-done-k">${esc(loc("Keep practising"))}</span>
+  m.innerHTML = open.length
+    ? `<p class="pz-done-t">${esc(loc("This challenge is done."))}</p>
+      <span class="pz-done-k">${esc(loc("Still open today"))}</span>
+      <div class="pz-done-go">${open.map((h) => `<button type="button" class="pg-btn" data-h="${h}">${esc(loc("{n} days ahead", { n: h }))}</button>`).join("")}</div>`
+    : `<p class="pz-done-t">${esc(loc("All of today's challenges are done."))}</p>
+      <p>${esc(loc("New charts in {time}.", { time: loc("{h} h {m} min", { h: nf(0).format(Math.floor(mins / 60)), m: nf(0).format(mins % 60) }) }))}</p>`;
+  m.innerHTML += `<span class="pz-done-k">${esc(loc("Keep practising"))}</span>
     <div class="pz-done-go"><button type="button" class="pg-btn" data-go="trade">${esc(loc("Trading"))}</button><button type="button" class="pg-btn" data-go="guess">${esc(loc("Guess"))}</button></div>`;
   $("#pgGrid").classList.add("pz-rest");
+}
+function setDaily(h) {
+  if (!D.DAILY_HORIZONS.includes(h) || (h === opts.dailyH && isDaily()) || phase === "playing") return;
+  opts.dailyH = h;
+  opts.mode = "daily";
+  keepOpts();
+  startRound();
+}
+// The four challenges of the day, each with how far it has got.
+function drawSets() {
+  const box = $("#pgSets");
+  box.hidden = !isDaily();
+  if (box.hidden) return (box.innerHTML = "");
+  box.innerHTML = D.DAILY_HORIZONS.map((h) => {
+    const set = daily.sets[h], done = set.length >= D.DAILY_CHARTS, r = D.dailyResult(set);
+    const status = done ? loc("Done · {n}/{total}", { n: nf(0).format(r.right), total: nf(0).format(D.DAILY_CHARTS) }) : set.length ? loc("{n} of {total} played", { n: nf(0).format(set.length), total: nf(0).format(D.DAILY_CHARTS) }) : loc("Not started");
+    return `<button type="button" class="pz-tile${h === opts.dailyH ? " active" : ""}${done ? " done" : ""}" data-h="${h}" aria-pressed="${h === opts.dailyH}"><b>${esc(loc("{n} days ahead", { n: h }))}</b><span>${esc(status)}</span><i class="pz-tile-bar"><i style="width:${(set.length / D.DAILY_CHARTS) * 100}%"></i></i></button>`;
+  }).join("");
 }
 function setMode(k) {
   if (!MODES.includes(k) || k === opts.mode || phase === "playing") return;
@@ -653,8 +684,9 @@ function drawHud() {
   let pips = [], label = "", count = "";
   if (isDaily()) {
     label = loc("Daily challenge");
-    pips = Array.from({ length: D.DAILY_CHARTS }, (_, i) => (daily.items[i] ? (daily.items[i].score > 0 ? "up" : "down") : i === daily.items.length && phase !== "daily-done" ? "now" : ""));
-    count = loc("{n} of {total}", { n: nf(0).format(daily.items.length), total: nf(0).format(D.DAILY_CHARTS) });
+    const set = dailySet();
+    pips = Array.from({ length: D.DAILY_CHARTS }, (_, i) => (set[i] ? (set[i].score > 0 ? "up" : "down") : i === set.length && phase !== "daily-done" ? "now" : ""));
+    count = loc("{n} of {total}", { n: nf(0).format(set.length), total: nf(0).format(D.DAILY_CHARTS) });
   } else if (isTrade()) {
     label = loc("Today");
     const items = thistory.items.slice(0, 10).reverse();
@@ -670,11 +702,11 @@ function drawHud() {
 }
 // The mode cards, each with how it's going.
 function drawModes() {
-  const g = P.summary(stats), t = T.tradeStatsSummary(tstats), r = D.dailyResult(daily.items);
+  const g = P.summary(stats), t = T.tradeStatsSummary(tstats);
   const status = {
     trade: t.charts ? loc("Average {v} per chart", { v: pct(t.average) }) : loc("Replay and trade a hidden chart"),
     guess: g.rounds ? loc("Hit rate {v}", { v: share(g.hitRate) }) : loc("Up or down, one chart after another"),
-    daily: D.dailyDone(daily) ? loc("Done · {n} of {total} right", { n: nf(0).format(r.right), total: nf(0).format(D.DAILY_CHARTS) }) : daily.items.length ? loc("{n} of {total} played", { n: nf(0).format(daily.items.length), total: nf(0).format(D.DAILY_CHARTS) }) : loc("Ten new charts today"),
+    daily: doneSets() ? loc("{n} of {total} challenges done", { n: nf(0).format(doneSets()), total: nf(0).format(D.DAILY_HORIZONS.length) }) : loc("Four new challenges today"),
   };
   const name = { trade: loc("Trading"), guess: loc("Guess"), daily: loc("Daily challenge") };
   $("#pgMode").innerHTML = MODES.map((m) => `<button type="button" class="pz-mode${m === opts.mode ? " active" : ""}" data-k="${m}" aria-pressed="${m === opts.mode}"><b>${esc(name[m])}</b><span>${esc(status[m])}</span></button>`).join("");
@@ -688,9 +720,10 @@ function drawStats() {
     $("#pgStatsNote").textContent = loc("Charts without trades are left out. Kept on this computer.");
     cells = [cell(loc("Charts traded"), nf(0).format(t.charts)), cell(loc("Trades"), nf(0).format(t.trades)), cell(loc("Win rate"), share(t.winRate)), cell(loc("Beat holding"), share(t.beatRate)), cell(loc("Average per chart"), pct(t.average), tone(t.average)), cell(loc("Average R"), fmtR(t.averageR), tone(t.averageR))];
   } else if (isDaily()) {
-    const s = D.readStreak(streak), r = D.dailyResult(daily.items);
-    $("#pgStatsNote").textContent = loc("Finish all ten to keep your streak. Kept on this computer.");
-    cells = [cell(loc("Today"), daily.items.length ? `${nf(0).format(r.right)}/${nf(0).format(daily.items.length)}` : "—"), cell(loc("Total score"), daily.items.length ? pct(r.total) : "—", tone(r.total)), cell(loc("Daily streak"), nf(0).format(D.currentStreak(s, today()))), cell(loc("Best streak"), nf(0).format(s.best)), cell(loc("Days played"), nf(0).format(s.played))];
+    const s = D.readStreak(streak), r = D.dailyResult(dailySet());
+    $("#pgStatsNote").textContent = loc("Finish a challenge each day to keep your streak. Kept on this computer.");
+    const n = dailySet().length;
+    cells = [cell(loc("Today"), n ? `${nf(0).format(r.right)}/${nf(0).format(n)}` : "—"), cell(loc("Total score"), n ? pct(r.total) : "—", tone(r.total)), cell(loc("Daily streak"), nf(0).format(D.currentStreak(s, today()))), cell(loc("Best streak"), nf(0).format(s.best)), cell(loc("Days played"), nf(0).format(s.played))];
   } else {
     const s = P.summary(stats);
     $("#pgStatsNote").textContent = loc("Hit rate and average leave out skipped charts. Kept on this computer.");
@@ -737,7 +770,7 @@ function drawHistory() {
   if (isDaily()) {
     $("#pgHistTitle").textContent = loc("Today's challenge");
     $("#pgHistNote").textContent = loc("The same ten charts for everyone today.");
-    return drawAnswers([...D.readDaily(daily, today()).items].reverse(), loc("Your answers to today's challenge show here."));
+    return drawAnswers([...(daily = D.readDaily(daily, today())).sets[opts.dailyH]].reverse(), loc("Your answers to today's challenge show here."));
   }
   history = P.readHistory(history, today());
   drawAnswers(history.items, loc("Charts you answer today show here."));
@@ -750,7 +783,7 @@ function drawAll() {
   $("#pgIntro").textContent = trade
     ? loc("Trade a hidden chart bar by bar. Go long or short, set a stop and a target, and compare your return with holding. The name and the dates show at the end.")
     : isDaily()
-      ? loc("Ten charts, the same for everyone today. Up or down over the next 10 bars, no skipping. Come back tomorrow for ten more.")
+      ? loc("Four challenges of ten charts, the same for everyone today: up or down 5, 10, 20 or 30 days ahead, no skipping. New ones come tomorrow.")
       : loc("Read the chart, then say whether the price is higher or lower a few bars later. The name, the dates and the real prices stay hidden until you answer.");
   $("#pgKeys").textContent = trade
     ? loc("Keys: ↑ long, ↓ short, X close, → next bar, Space play or pause, Enter for the next chart.")
@@ -761,6 +794,7 @@ function drawAll() {
   $("#pgSetBtn").hidden = isDaily();
   if (isDaily()) showSettings(false);
   drawModes();
+  drawSets();
   drawHud();
   drawStats();
   drawHistory();
@@ -815,6 +849,7 @@ function page() {
     <nav class="pz-modes" id="pgMode" aria-label="${esc(loc("Mode"))}"></nav>
     <div class="pz-stage" id="pgGrid">
       <section class="pz-board panel">
+        <div class="pz-sets" id="pgSets" hidden></div>
         <div class="pz-board-top"><div class="pz-hud" id="pgHud"></div>
           <button type="button" class="pg-rbtn pz-setbtn" id="pgSetBtn" aria-expanded="false" aria-controls="pgSettings">${SLIDERS}${esc(loc("Settings"))}</button></div>
         <div class="pz-settings" id="pgSettings" hidden>
@@ -851,7 +886,12 @@ function page() {
   };
   $("#pgPlay").onclick = onTradeClick;
   $("#pgMode").onclick = (e) => setMode(e.target.closest("[data-k]")?.dataset.k);
-  $("#pgMsg").onclick = (e) => setMode(e.target.closest("[data-go]")?.dataset.go);
+  $("#pgMsg").onclick = (e) => {
+    const b = e.target.closest("[data-go], [data-h]");
+    if (b?.dataset.h) setDaily(Number(b.dataset.h));
+    else if (b) setMode(b.dataset.go);
+  };
+  $("#pgSets").onclick = (e) => setDaily(Number(e.target.closest("[data-h]")?.dataset.h));
   $("#pgSetBtn").onclick = () => showSettings();
   $("#pgTf").onclick = (e) => {
     const k = e.target.closest("[data-k]")?.dataset.k;
