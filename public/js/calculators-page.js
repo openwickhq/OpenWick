@@ -643,7 +643,7 @@ function showHub() {
   fig.setAttribute("aria-hidden", "true");
   $("#calcMain .cx-hero").classList.add("ph");
   $("#calcMain .cx-hero").append(fig);
-  drawArt(fig, "growth");
+  drawArt(fig, "keypad");
 }
 
 function showCalc(c) {

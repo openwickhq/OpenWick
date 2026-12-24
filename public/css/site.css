@@ -1459,34 +1459,58 @@ body.pz-full #pgMain { max-width: 1680px; padding: 0 20px 32px; }
 .ph-art { position: relative; flex: none; width: 360px; height: 120px; margin: 0; }
 .ph-art:not(.on) { visibility: hidden; }
 .ph-art svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.ph-art figcaption { position: absolute; top: 0; right: 0; color: var(--muted); font-size: 11.5px; }
+.ph-art svg svg { overflow: hidden; }
 .ph-art rect, .ph-art circle, .ph-art text { stroke: none; }
-.ph-art g line { stroke-width: 1; }
-.ph-art g.up line { stroke: var(--candle-up); }
-.ph-art g.down line { stroke: var(--candle-down); }
-.ph-art g.up rect { fill: var(--candle-up); }
-.ph-art g.down rect { fill: var(--candle-down); }
-.ph-art .ph-ohlc line { stroke-width: 1.4; }
-.ph-art .ph-vol.up { fill: var(--candle-up); fill-opacity: 0.32; }
-.ph-art .ph-vol.down { fill: var(--candle-down); fill-opacity: 0.32; }
-.ph-rise { animation: pz-rise 420ms ease-out both; animation-delay: var(--d); }
-.ph-vol { transform-box: fill-box; transform-origin: 50% 100%; animation-name: ph-grow; }
-.ph-trace { fill: none; stroke: var(--text); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: ph-trace 1200ms ease-out forwards; animation-delay: var(--d, 0ms); }
-.ph-trace.c0 { stroke: var(--muted); }
-.ph-trace.c2 { stroke: var(--up); }
-.ph-dot { fill: var(--text); opacity: 0; animation: ph-fade 200ms ease-out 1150ms forwards; }
-.ph-pulse { fill: var(--text); opacity: 0; transform-box: fill-box; transform-origin: center; animation: ph-pulse 2400ms ease-out 1300ms infinite; }
-.ph-label { fill: var(--muted); font-size: 11.5px; font-weight: 600; opacity: 0; animation: ph-fade 300ms ease-out forwards; animation-delay: var(--d); }
-.ph-base { stroke: var(--card-border); stroke-width: 1; }
-@keyframes ph-grow { from { opacity: 0; transform: scaleY(0); } to { opacity: 1; transform: none; } }
-@keyframes ph-trace { to { stroke-dashoffset: 0; } }
+.ph-ln, .ph-rim, .ph-arc, .ph-margin, .ph-pen, .ph-mark { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.ph-ln { stroke: var(--text); stroke-width: 1; opacity: 0.22; }
+.ph-rim { stroke: var(--text); stroke-width: 1.4; opacity: 0.6; }
+.ph-sheet { fill: none; stroke: var(--card-border) !important; stroke-width: 1.5 !important; }
+/* Markets: the globe */
+.ph-turn { transform-box: fill-box; transform-origin: center; animation: ph-turn 9s ease-in-out infinite; animation-delay: var(--d); }
+.ph-arc { stroke: var(--up); stroke-width: 1.4; stroke-dasharray: 1; stroke-dashoffset: 1; animation: ph-draw 900ms ease-out forwards; animation-delay: var(--d); }
+.ph-city { fill: var(--text); opacity: 0; animation: ph-fade 300ms ease-out forwards; animation-delay: var(--d); }
+.ph-ping, .ph-dot + .ph-ping { fill: var(--up); opacity: 0; transform-box: fill-box; transform-origin: center; animation: ph-ping 3.2s ease-out infinite; animation-delay: var(--d); }
+/* Screener: the funnel */
+.ph-drop, .ph-pass { fill: var(--text); opacity: 0; animation: ph-drop 4.8s ease-in infinite; animation-delay: var(--d); }
+.ph-pass { fill: var(--up); animation-name: ph-pass; }
+.ph-pick { fill: var(--up); opacity: 0; animation: ph-fade 300ms ease-out forwards; animation-delay: var(--d); }
+/* News: the paper */
+.ph-write { fill: var(--text); opacity: 0.28; transform-box: fill-box; transform-origin: left center; transform: scaleX(0); animation: ph-write 420ms ease-out forwards; animation-delay: var(--d); }
+.ph-head { opacity: 0.85; }
+.ph-mast { opacity: 0.55; }
+.ph-dot { fill: var(--up); }
+.ph-tick.up { fill: var(--up); opacity: 0.55; }
+.ph-tick.down { fill: var(--down); opacity: 0.55; }
+.ph-tape { animation: ph-tape 9s linear infinite; }
+/* Journal: the notebook */
+.ph-margin { stroke: var(--down); stroke-width: 1; opacity: 0.35; }
+.ph-pen { stroke: var(--text); stroke-width: 1.3; opacity: 0.7; stroke-dasharray: 1; stroke-dashoffset: 1; animation: ph-draw 650ms ease-in-out forwards; animation-delay: var(--d); }
+.ph-mark { stroke-width: 2; stroke-dasharray: 1; stroke-dashoffset: 1; animation: ph-draw 300ms ease-out forwards; animation-delay: var(--d); }
+.ph-mark.up { stroke: var(--up); }
+.ph-mark.down { stroke: var(--down); }
+/* Calculators: the keypad */
+.ph-ch { fill: var(--muted); font: 600 10.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; opacity: 0; animation: ph-fade 120ms ease-out forwards; animation-delay: var(--d); }
+.ph-ans { fill: var(--text); font-size: 15px; font-weight: 700; opacity: 0; animation: ph-fade 300ms ease-out forwards; animation-delay: var(--d); }
+.ph-key rect { fill: none; stroke: var(--card-border) !important; stroke-width: 1.2 !important; }
+.ph-key text { fill: var(--muted); font-size: 10px; font-weight: 600; }
+.ph-key.hit rect { animation: ph-press 360ms ease-out both; animation-delay: var(--d); }
+.ph-key.eq.hit rect { animation-name: ph-press-eq; animation-fill-mode: forwards; }
+@keyframes ph-turn { 0% { transform: scaleX(1); } 50% { transform: scaleX(-1); } 100% { transform: scaleX(1); } }
+@keyframes ph-draw { to { stroke-dashoffset: 0; } }
 @keyframes ph-fade { to { opacity: 1; } }
-@keyframes ph-pulse { 0% { opacity: 0.35; transform: scale(0.4); } 70%, 100% { opacity: 0; transform: scale(1.6); } }
+@keyframes ph-ping { 0% { opacity: 0.4; transform: scale(0.3); } 60%, 100% { opacity: 0; transform: scale(1.5); } }
+@keyframes ph-drop { 0% { opacity: 0; transform: translate(var(--x0), 4px); } 12% { opacity: 0.6; } 55% { opacity: 0; transform: translate(var(--xm), 56px); } 100% { opacity: 0; transform: translate(var(--xm), 56px); } }
+@keyframes ph-pass { 0% { opacity: 0; transform: translate(var(--x0), 4px); } 12% { opacity: 1; } 55% { transform: translate(var(--x1), 80px); } 75% { opacity: 1; transform: translate(var(--x1), 100px); } 85%, 100% { opacity: 0; transform: translate(var(--x1), 104px); } }
+@keyframes ph-write { to { transform: scaleX(1); } }
+@keyframes ph-tape { to { transform: translateX(-276px); } }
+@keyframes ph-press { 0% { fill: transparent; } 30% { fill: var(--card-border); } 100% { fill: transparent; } }
+@keyframes ph-press-eq { 0% { fill: transparent; } 100% { fill: var(--up); fill-opacity: 0.25; } }
 @media (max-width: 760px) { .ph-art { display: none; } .ph-text h1 { font-size: 28px; } }
 @media (prefers-reduced-motion: reduce) {
-  .ph-rise, .ph-vol { animation: none; }
-  .ph-trace { animation: none; stroke-dashoffset: 0; }
-  .ph-dot, .ph-label { animation: none; opacity: 1; }
-  .ph-pulse { animation: none; }
+  .ph-art * { animation: none !important; }
+  .ph-arc, .ph-pen, .ph-mark { stroke-dashoffset: 0; }
+  .ph-city, .ph-pick, .ph-ch, .ph-ans { opacity: 1; }
+  .ph-write { transform: none; }
+  .ph-pass { opacity: 1; transform: translate(var(--x1), 100px); }
 }
 .jn > .ph { padding-top: 4px; }

@@ -422,10 +422,10 @@ export async function mountSite(active) {
   fitHeader(header);
   // The small header with a drawn picture on the main pages (page-hero.js).
   const hero = {
-    markets: ["main .pg-head", loc("Markets"), loc("Today's movers, breadth and the world's markets in one place."), "candles"],
-    screener: ["main .pg-head", loc("Screener"), loc("Filter stocks, indices and coins by the numbers that matter to you."), "skyline"],
-    news: ["main .pg-head", loc("News"), loc("Headlines for your market and the coins, as they come in."), "line"],
-    journal: [".jn-bar", loc("Journal"), loc("Your trades and your numbers, kept on this computer."), "ohlc"],
+    markets: ["main .pg-head", loc("Markets"), loc("Today's movers, breadth and the world's markets in one place."), "globe"],
+    screener: ["main .pg-head", loc("Screener"), loc("Filter stocks, indices and coins by the numbers that matter to you."), "funnel"],
+    news: ["main .pg-head", loc("News"), loc("Headlines for your market and the coins, as they come in."), "paper"],
+    journal: [".jn-bar", loc("Journal"), loc("Your trades and your numbers, kept on this computer."), "notebook"],
   }[active];
   const heroAt = hero && document.querySelector(hero[0]);
   if (heroAt) import("./page-hero.js").then((m) => m.mountHero(heroAt, hero[1], hero[2], hero[3]));
