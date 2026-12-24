@@ -2904,4 +2904,11 @@ export default {
   "Bar {n} of {total}": "第 {n} 根，共 {total} 根",
   "Trade a hidden chart bar by bar. Go long or short, set a stop and a target, and compare your return with holding. The name and the dates show at the end.": "逐根K線交易一張隱藏的圖表。做多或做空，設定停損和目標，並把你的報酬與一直持有相比。名稱和日期在結束時顯示。",
   "Keys: ↑ long, ↓ short, X close, → next bar, Space play or pause, Enter for the next chart.": "按鍵：↑ 做多，↓ 做空，X 平倉，→ 下一根K線，空白鍵 播放或暫停，Enter 下一張圖。",
+  "Order": "下單",
+  "Reward to risk {r}": "盈虧比 {r}",
+  "Risk {n} per trade": "每筆風險 {n}",
+  "No stop: the trade runs until you close it.": "沒有停損：交易會一直持有，直到你平倉。",
+  "Open P&L": "未實現損益",
+  "Your trades on this chart show here.": "你在這張圖上的交易會顯示在這裡。",
+  "Trades on this chart": "本圖交易",
 };

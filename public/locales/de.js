@@ -2904,4 +2904,11 @@ export default {
   "Bar {n} of {total}": "Kerze {n} von {total}",
   "Trade a hidden chart bar by bar. Go long or short, set a stop and a target, and compare your return with holding. The name and the dates show at the end.": "Trade einen verdeckten Chart Kerze für Kerze. Geh long oder short, setz einen Stop und ein Ziel und vergleiche deine Rendite mit dem Halten. Name und Daten erscheinen am Ende.",
   "Keys: ↑ long, ↓ short, X close, → next bar, Space play or pause, Enter for the next chart.": "Tasten: ↑ long, ↓ short, X schließen, → nächste Kerze, Leertaste abspielen oder pausieren, Enter für den nächsten Chart.",
+  "Order": "Order",
+  "Reward to risk {r}": "Chance-Risiko {r}",
+  "Risk {n} per trade": "Risiko {n} pro Trade",
+  "No stop: the trade runs until you close it.": "Kein Stop: Der Trade läuft, bis du ihn schließt.",
+  "Open P&L": "Offener G/V",
+  "Your trades on this chart show here.": "Deine Trades auf diesem Chart erscheinen hier.",
+  "Trades on this chart": "Trades auf diesem Chart",
 };

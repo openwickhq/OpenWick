@@ -2904,4 +2904,11 @@ export default {
   "Bar {n} of {total}": "{total} 本中 {n} 本目",
   "Trade a hidden chart bar by bar. Go long or short, set a stop and a target, and compare your return with holding. The name and the dates show at the end.": "隠されたチャートを1本ずつトレードします。ロングかショートで入り、ストップと目標を設定し、保有し続けた場合とリターンを比べます。銘柄名と日付は最後に表示されます。",
   "Keys: ↑ long, ↓ short, X close, → next bar, Space play or pause, Enter for the next chart.": "キー: ↑ ロング、↓ ショート、X 決済、→ 次のバー、スペース 再生/一時停止、Enter で次のチャート。",
+  "Order": "注文",
+  "Reward to risk {r}": "リスクリワード {r}",
+  "Risk {n} per trade": "1回のリスク {n}",
+  "No stop: the trade runs until you close it.": "ストップなし: 決済するまでトレードは続きます。",
+  "Open P&L": "含み損益",
+  "Your trades on this chart show here.": "このチャートでのトレードがここに表示されます。",
+  "Trades on this chart": "このチャートのトレード",
 };

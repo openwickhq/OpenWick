@@ -2904,4 +2904,11 @@ export default {
   "Bar {n} of {total}": "Barra {n} de {total}",
   "Trade a hidden chart bar by bar. Go long or short, set a stop and a target, and compare your return with holding. The name and the dates show at the end.": "Opere um gráfico oculto barra a barra. Entre comprado ou vendido, defina um stop e um alvo e compare seu retorno com manter. O nome e as datas aparecem no final.",
   "Keys: ↑ long, ↓ short, X close, → next bar, Space play or pause, Enter for the next chart.": "Teclas: ↑ comprado, ↓ vendido, X encerrar, → próxima barra, Espaço reproduzir ou pausar, Enter para o próximo gráfico.",
+  "Order": "Ordem",
+  "Reward to risk {r}": "Retorno/risco {r}",
+  "Risk {n} per trade": "Risco de {n} por operação",
+  "No stop: the trade runs until you close it.": "Sem stop: a operação continua até você encerrar.",
+  "Open P&L": "P&L aberto",
+  "Your trades on this chart show here.": "Suas operações neste gráfico aparecem aqui.",
+  "Trades on this chart": "Operações neste gráfico",
 };

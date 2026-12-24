@@ -2904,4 +2904,11 @@ export default {
   "Bar {n} of {total}": "{total}개 중 {n}번째 봉",
   "Trade a hidden chart bar by bar. Go long or short, set a stop and a target, and compare your return with holding. The name and the dates show at the end.": "숨겨진 차트를 봉 하나씩 거래합니다. 롱이나 숏으로 들어가고 손절과 목표가를 정한 뒤, 보유만 했을 때와 수익률을 비교하세요. 이름과 날짜는 끝에 표시됩니다.",
   "Keys: ↑ long, ↓ short, X close, → next bar, Space play or pause, Enter for the next chart.": "키: ↑ 롱, ↓ 숏, X 청산, → 다음 봉, 스페이스 재생 또는 일시 중지, Enter 다음 차트.",
+  "Order": "주문",
+  "Reward to risk {r}": "손익비 {r}",
+  "Risk {n} per trade": "거래당 위험 {n}",
+  "No stop: the trade runs until you close it.": "손절 없음: 청산할 때까지 거래가 유지됩니다.",
+  "Open P&L": "평가 손익",
+  "Your trades on this chart show here.": "이 차트에서 한 거래가 여기에 표시됩니다.",
+  "Trades on this chart": "이 차트의 거래",
 };

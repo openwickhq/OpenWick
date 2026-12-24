@@ -39,7 +39,8 @@ const saved = readJson(SAVE) || {};
 // Replay speeds, in bars a second at 1x times the factor.
 const SPEEDS = [1, 2, 5];
 const opts = {
-  mode: saved.mode === "trade" ? "trade" : "guess",
+  // Trading comes first.
+  mode: saved.mode === "guess" ? "guess" : "trade",
   length: T.LENGTHS.includes(saved.length) ? saved.length : 80,
   stop: T.STOPS.includes(saved.stop) ? saved.stop : null,
   target: T.TARGETS.includes(saved.target) ? saved.target : null,
@@ -306,6 +307,9 @@ function finish() {
 const chartHref = (symbol, tf, t) => `/chart?symbol=${encodeURIComponent(symbol)}&tf=${tf}&date=${t}`;
 
 // ---------- trade mode ----------
+// The simulator's account starts at 10,000 (no currency: the prices are rebased), and each trade
+// uses all of it.
+const START = 10000;
 function trade(action) {
   if (phase !== "trade" || !tr) return;
   if (!T.placeOrder(tr, action, { stop: opts.stop, target: opts.target }).length) return;
@@ -324,7 +328,7 @@ function togglePlay(on = !play) {
   clearInterval(play);
   play = 0;
   if (on && phase === "trade") play = setInterval(stepTrade, 1000 / (2 * opts.speed));
-  if (phase === "trade") drawTradeState();
+  drawTradeState();
 }
 function endEarly() {
   if (phase !== "trade" || !tr) return;
@@ -334,6 +338,8 @@ function endEarly() {
 }
 const REASON = { stop: () => loc("Stop"), target: () => loc("Target"), close: () => loc("Closed"), reverse: () => loc("Reversed"), end: () => loc("End of chart") };
 const fmtR = (r) => (Number.isFinite(r) ? `${r > 0 ? "+" : ""}${nf(1).format(r).replace(/^-/, "−")}R` : "—");
+const sideText = (side) => (side === "long" ? loc("Long") : loc("Short"));
+const cell = (label, value, cls = "") => `<div><span class="muted">${esc(label)}</span><b class="${cls}">${value}</b></div>`;
 function finishTrade() {
   togglePlay(false);
   phase = "done";
@@ -341,23 +347,96 @@ function finishTrade() {
   const sum = T.tradeSummary(tr);
   const t = round.bars[round.i].time;
   const when = round.tf === "1W" ? loc("Week of {date}", { date: dateText(t) }) : dateText(t);
-  const cell = (label, value, cls = "") => `<div><span class="muted">${esc(label)}</span><b class="${cls}">${value}</b></div>`;
   const head = sum.trades
     ? `<div class="pg-score"><b class="${tone(sum.total)}">${pct(sum.total)}</b><span>${esc(loc("Your return on this chart. Holding from the start: {move}.", { move: pct(sum.hold) }))}</span></div>`
     : `<div class="pg-score"><b>${esc(loc("No trades"))}</b><span>${esc(loc("Holding from the start: {move}.", { move: pct(sum.hold) }))}</span></div>`;
-  const list = sum.trades
-    ? `<div class="pg-tlist"><div class="pg-trow-head muted"><span>#</span><span>${esc(loc("Side"))}</span><span>${esc(loc("Bars"))}</span><span>${esc(loc("Reason"))}</span><span>R</span><span>${esc(loc("Result"))}</span></div>` +
-      tr.trades.map((x, i) => `<div class="pg-tline"><span class="muted">${nf(0).format(i + 1)}</span><span class="pg-c-pick pg-${x.side === "long" ? "up" : "down"}">${x.side === "long" ? ARROW_UP : ARROW_DOWN}${esc(x.side === "long" ? loc("Long") : loc("Short"))}</span><span>${nf(0).format(x.entryAt - tr.from)}–${nf(0).format(x.exitAt - tr.from)}</span><span class="muted">${esc(REASON[x.reason]())}</span><span class="${tone(x.r)}">${fmtR(x.r)}</span><span class="${tone(x.pct)}">${pct(x.pct)}</span></div>`).join("") + "</div>"
-    : "";
   const r = $("#pgResult");
   r.hidden = false;
   r.innerHTML = `<div class="pg-res">${head}
       ${sum.trades ? `<div class="pg-tstats">${cell(loc("Trades"), nf(0).format(sum.trades))}${cell(loc("Win rate"), `${nf(0).format(sum.winRate)}%`)}${cell(loc("Average R"), fmtR(sum.averageR), tone(sum.averageR))}${cell(loc("Profit factor"), sum.profitFactor == null ? "—" : nf(2).format(sum.profitFactor))}${cell(loc("Max drawdown"), sum.maxDrawdown ? pct(-sum.maxDrawdown) : "—", sum.maxDrawdown ? "down" : "")}${cell(loc("Best trade"), pct(sum.best), tone(sum.best))}</div>` : ""}
-      ${list}
       <div class="pg-reveal"><b>${esc(round.name)}</b> <span class="muted">${esc(ticker(round.symbol))}</span><div class="muted">${esc(marketName(round.market))} · ${esc(loc("Trading started {date}", { date: when }))}</div></div></div>
     <div class="pg-go"><button type="button" class="pg-btn pg-next pg-next-still" data-a="next">${esc(loc("Next chart"))}<kbd>Enter</kbd></button>
       <a class="go" href="${esc(chartHref(round.symbol, round.tf, t))}"><span>${esc(loc("Open this chart at that date"))}</span><svg class="go-ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M12.5 6.5 18 12l-5.5 5.5" /></svg></a></div>`;
   r.querySelector(".pg-next").onclick = () => act("next");
+}
+
+// The order ticket beside the chart: Long and Short, the stop and target for the next trade (or the
+// open one), Close trade, then the open position and the account.
+const pctSeg = (list, cur) => [["", loc("Off")], ...list.map((n) => [n, `${nf(0).format(n)}%`])].map(([k, l]) => `<button type="button" data-k="${k}" class="${String(k) === String(cur ?? "") ? "active" : ""}">${esc(l)}</button>`).join("");
+function drawTicket() {
+  $("#pgTicket").innerHTML = `<h3>${esc(loc("Order"))}</h3>
+    <div class="pg-tk-sides">
+      <button type="button" class="pg-btn pg-up pg-tk-side" data-t="long">${ARROW_UP}${esc(loc("Long"))}<kbd>↑</kbd></button>
+      <button type="button" class="pg-btn pg-down pg-tk-side" data-t="short">${ARROW_DOWN}${esc(loc("Short"))}<kbd>↓</kbd></button>
+    </div>
+    <div class="pg-tk-field"><span class="muted">${esc(loc("Stop"))}</span><div class="seg small" id="pgStop">${pctSeg(T.STOPS, opts.stop)}</div></div>
+    <div class="pg-tk-field"><span class="muted">${esc(loc("Target"))}</span><div class="seg small" id="pgTarget">${pctSeg(T.TARGETS, opts.target)}</div></div>
+    <p class="pg-rr muted" id="pgRR"></p>
+    <button type="button" class="pg-btn pg-tk-close" data-t="close">${esc(loc("Close trade"))}<kbd>X</kbd></button>
+    <div class="pg-tk-sec"><h4>${esc(loc("Position"))}</h4><div class="pg-kv" id="pgPosKv"></div></div>
+    <div class="pg-tk-sec"><h4>${esc(loc("Account"))}</h4><div class="pg-kv" id="pgAcctKv"></div></div>`;
+  drawTradeState();
+}
+// Under the chart: Play, Next bar, the speed, how far the replay has gone and Finish.
+function drawPlayback(a) {
+  a.innerHTML = `<div class="pg-pb">
+      <button type="button" class="pg-btn pg-playbtn" data-t="play"></button>
+      <button type="button" class="pg-btn pg-step" data-t="step">${esc(loc("Next bar"))}<kbd>→</kbd></button>
+      <div class="seg small" id="pgSpeed">${SPEEDS.map((n) => `<button type="button" data-k="${n}" class="${n === opts.speed ? "active" : ""}">${nf(0).format(n)}×</button>`).join("")}</div>
+      <div class="pg-prog"><div class="pg-prog-bar"><i id="pgProg"></i></div><span class="muted" id="pgBarNo"></span></div>
+      <button type="button" class="pg-rbtn" data-t="finish">${esc(loc("Finish"))}</button>
+    </div>`;
+  drawTradeState();
+}
+const kv = (rows) => rows.map(([k, v, cls = ""]) => `<span class="muted">${esc(k)}</span><b class="${cls}">${v}</b>`).join("");
+// What changes bar by bar: the buttons that apply, the position, the account, the playback and the log.
+function drawTradeState() {
+  const tk = $("#pgTicket");
+  if (opts.mode !== "trade" || !tk?.firstChild) return;
+  const p = tr?.pos, live = phase === "trade" && !!tr;
+  const btn = (k) => tk.querySelector(`[data-t=${k}]`);
+  btn("long").disabled = !live || p?.side === "long";
+  btn("short").disabled = !live || p?.side === "short";
+  btn("close").disabled = !live || !p;
+  btn("long").classList.toggle("on", p?.side === "long");
+  btn("short").classList.toggle("on", p?.side === "short");
+  const stop = p ? p.stopPct : opts.stop, target = p ? p.targetPct : opts.target;
+  $("#pgRR").textContent = stop && target ? loc("Reward to risk {r}", { r: nf(1).format(target / stop) }) : stop ? loc("Risk {n} per trade", { n: `${nf(0).format(stop)}%` }) : loc("No stop: the trade runs until you close it.");
+  const fmt = (v) => (Number.isFinite(v) ? nf(2).format(v) : "—");
+  const open = tr ? T.openPct(tr) : null;
+  $("#pgPosKv").innerHTML = kv(p
+    ? [[loc("Side"), esc(sideText(p.side)), p.side === "long" ? "up" : "down"], [loc("Entry"), fmt(p.entry)], [loc("Last"), fmt(tr.bars[tr.at].close)], [loc("Stop"), fmt(p.stop)], [loc("Target"), fmt(p.target)],
+      [loc("Open P&L"), `${pct(open)}${p.stopPct ? ` · ${fmtR(open / p.stopPct)}` : ""}`, tone(open)]]
+    : [[loc("Side"), esc(loc("Flat"))]]);
+  const closed = tr ? T.equityCurve(tr.trades).at(-1) : 0;
+  const balance = START * (1 + closed / 100), equity = balance * (1 + (open ?? 0) / 100);
+  const wins = tr ? tr.trades.filter((x) => x.pct > 0).length : 0, n = tr ? tr.trades.length : 0;
+  $("#pgAcctKv").innerHTML = kv([[loc("Balance"), nf(2).format(balance)], [loc("Equity"), nf(2).format(equity), tone(equity - START)], [loc("Return"), pct((equity / START - 1) * 100), tone(equity - START)],
+    [loc("Trades"), nf(0).format(n)], [loc("Win rate"), n ? `${nf(0).format((wins / n) * 100)}%` : "—"]]);
+  const pb = $("#pgActions .pg-pb");
+  if (pb && tr) {
+    pb.querySelector("[data-t=play]").innerHTML = `${play ? PAUSE : PLAY}${esc(play ? loc("Pause") : loc("Play"))}<kbd>${esc(loc("Space"))}</kbd>`;
+    $("#pgProg").style.width = `${((tr.at - tr.from) / (tr.last - tr.from || 1)) * 100}%`;
+    $("#pgBarNo").textContent = loc("Bar {n} of {total}", { n: nf(0).format(tr.at - tr.from), total: nf(0).format(tr.last - tr.from) });
+  }
+  drawLog();
+}
+const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" /></svg>';
+const PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" /></svg>';
+// The trades on this chart, newest first, as they happen.
+function drawLog() {
+  const box = $("#pgLog");
+  if (!box) return;
+  const list = tr ? [...tr.trades].reverse() : [];
+  const sum = tr && list.length ? T.tradeSummary(tr) : null;
+  $("#pgLogSum").innerHTML = sum
+    ? `<span><span class="muted">${esc(loc("Trades"))}</span> <b>${nf(0).format(sum.trades)}</b></span>
+       <span><span class="muted">${esc(loc("Win rate"))}</span> <b>${nf(0).format(sum.winRate)}%</b></span>
+       <span><span class="muted">${esc(loc("Return"))}</span> <b class="${tone(sum.total)}">${pct(sum.total)}</b></span>`
+    : "";
+  if (!list.length) return (box.innerHTML = `<p class="pg-small pg-empty">${esc(loc("Your trades on this chart show here."))}</p>`);
+  box.innerHTML = `<div class="pg-tline pg-trow-head muted"><span>#</span><span>${esc(loc("Side"))}</span><span>${esc(loc("Bars"))}</span><span>${esc(loc("Entry price"))}</span><span>${esc(loc("Exit price"))}</span><span>${esc(loc("Reason"))}</span><span>R</span><span>${esc(loc("Result"))}</span></div>` +
+    list.map((x, i) => `<div class="pg-tline"><span class="muted">${nf(0).format(list.length - i)}</span><span class="pg-c-pick pg-${x.side === "long" ? "up" : "down"}">${x.side === "long" ? ARROW_UP : ARROW_DOWN}${esc(sideText(x.side))}</span><span>${nf(0).format(x.entryAt - tr.from)}–${nf(0).format(x.exitAt - tr.from)}</span><span>${nf(2).format(x.entry)}</span><span>${nf(2).format(x.exit)}</span><span class="muted">${esc(REASON[x.reason]())}</span><span class="${tone(x.r)}">${fmtR(x.r)}</span><span class="${tone(x.pct)}">${pct(x.pct)}</span></div>`).join("");
 }
 
 // ---------- today's list ----------
@@ -390,8 +469,13 @@ function drawActions() {
   const a = $("#pgActions");
   // After an answer, its result holds the Next chart button.
   a.hidden = phase === "done" || phase === "error";
+  if (opts.mode === "trade") {
+    // The ticket stays, its buttons off while loading and after the chart.
+    if ($("#pgTicket").firstChild) drawTradeState();
+    else drawTicket();
+    return a.hidden ? (a.innerHTML = "") : drawPlayback(a);
+  }
   if (a.hidden) return (a.innerHTML = "");
-  if (opts.mode === "trade") return drawTradeControls(a);
   const off = phase !== "guess" ? " disabled" : "";
   a.innerHTML = `<button type="button" class="pg-btn pg-up${choice === "up" ? " on" : ""}" data-a="up"${off}>${ARROW_UP}${esc(loc("Up"))}<kbd>↑</kbd></button>
     <button type="button" class="pg-btn pg-down${choice === "down" ? " on" : ""}" data-a="down"${off}>${ARROW_DOWN}${esc(loc("Down"))}<kbd>↓</kbd></button>
@@ -399,48 +483,6 @@ function drawActions() {
 }
 const act = (k) => (k === "next" ? phase === "done" && startRound() : answer(k));
 
-// Long, Short and Close; the stop and target for the next trade (or the open one); then stepping,
-// playing and the speed, how far the replay has gone, and Finish.
-const pctSeg = (list, cur) => [["", loc("Off")], ...list.map((n) => [n, `${nf(0).format(n)}%`])].map(([k, l]) => `<button type="button" data-k="${k}" class="${String(k) === String(cur ?? "") ? "active" : ""}">${esc(l)}</button>`).join("");
-function drawTradeControls(a) {
-  a.innerHTML = `<div class="pg-trade">
-    <div class="pg-trow">
-      <button type="button" class="pg-btn pg-up" data-t="long">${ARROW_UP}${esc(loc("Long"))}<kbd>↑</kbd></button>
-      <button type="button" class="pg-btn pg-down" data-t="short">${ARROW_DOWN}${esc(loc("Short"))}<kbd>↓</kbd></button>
-      <button type="button" class="pg-btn pg-close" data-t="close">${esc(loc("Close trade"))}<kbd>X</kbd></button>
-      <div class="pg-pos" id="pgPos"></div>
-    </div>
-    <div class="pg-trow pg-exits">
-      <span class="pg-exit"><span class="muted">${esc(loc("Stop"))}</span><span class="seg small" id="pgStop">${pctSeg(T.STOPS, opts.stop)}</span></span>
-      <span class="pg-exit"><span class="muted">${esc(loc("Target"))}</span><span class="seg small" id="pgTarget">${pctSeg(T.TARGETS, opts.target)}</span></span>
-    </div>
-    <div class="pg-trow">
-      <button type="button" class="pg-btn pg-step" data-t="step">${esc(loc("Next bar"))}<kbd>→</kbd></button>
-      <button type="button" class="pg-btn pg-playbtn" data-t="play"></button>
-      <div class="seg small" id="pgSpeed">${SPEEDS.map((n) => `<button type="button" data-k="${n}" class="${n === opts.speed ? "active" : ""}">${nf(0).format(n)}×</button>`).join("")}</div>
-      <span class="spacer"></span>
-      <span class="muted pg-barno" id="pgBarNo"></span>
-      <button type="button" class="pg-rbtn" data-t="finish">${esc(loc("Finish"))}</button>
-    </div></div>`;
-  drawTradeState();
-}
-// What changes bar by bar: the position, the buttons that apply, the play button and the count.
-function drawTradeState() {
-  const a = $("#pgActions");
-  if (!tr || !a.querySelector(".pg-trade")) return;
-  const p = tr.pos, live = phase === "trade";
-  a.querySelector("[data-t=long]").disabled = !live || p?.side === "long";
-  a.querySelector("[data-t=short]").disabled = !live || p?.side === "short";
-  a.querySelector("[data-t=close]").disabled = !live || !p;
-  a.querySelector("[data-t=long]").classList.toggle("on", p?.side === "long");
-  a.querySelector("[data-t=short]").classList.toggle("on", p?.side === "short");
-  a.querySelector("[data-t=play]").innerHTML = `${esc(play ? loc("Pause") : loc("Play"))}<kbd>${esc(loc("Space"))}</kbd>`;
-  const closed = T.equityCurve(tr.trades).at(-1);
-  const open = T.openPct(tr);
-  $("#pgPos").innerHTML = `<span><span class="muted">${esc(loc("Position"))}</span> <b class="${tone(open)}">${p ? `${esc(p.side === "long" ? loc("Long") : loc("Short"))} ${pct(open)}` : esc(loc("Flat"))}</b></span>
-    <span><span class="muted">${esc(loc("Account"))}</span> <b class="${tone(closed)}">${pct(closed)}</b></span>`;
-  $("#pgBarNo").textContent = loc("Bar {n} of {total}", { n: nf(0).format(tr.at - tr.from), total: nf(0).format(tr.last - tr.from) });
-}
 function onTradeClick(e) {
   const k = e.target.closest("[data-t]")?.dataset.t;
   if (k === "step") return togglePlay(false), stepTrade();
@@ -457,10 +499,11 @@ function onTradeClick(e) {
     opts[seg.id === "pgStop" ? "stop" : "target"] = v === "" ? null : Number(v);
     keepOpts();
     // The open trade takes the new exits, measured from its entry.
-    if (tr?.pos) {
+    if (tr?.pos && phase === "trade") {
       T.setExits(tr, { stop: opts.stop, target: opts.target });
       drawTradeMarks();
     }
+    drawTradeState();
   }
   for (const b of seg.querySelectorAll("[data-k]")) b.classList.toggle("active", b.dataset.k === v);
 }
@@ -479,7 +522,7 @@ function drawStats() {
 function drawOptions() {
   const seg = (id, items, cur) => ($(id).innerHTML = items.map(([k, l]) => `<button type="button" data-k="${k}" class="${String(k) === String(cur) ? "active" : ""}">${esc(l)}</button>`).join(""));
   seg("#pgTf", [["1D", loc("Daily bars")], ["1W", loc("Weekly bars")]], opts.tf);
-  seg("#pgMode", [["guess", loc("Guess")], ["trade", loc("Trading")]], opts.mode);
+  seg("#pgMode", [["trade", loc("Trading")], ["guess", loc("Guess")]], opts.mode);
   const trade = opts.mode === "trade";
   seg("#pgHorizon", (trade ? T.LENGTHS : P.HORIZONS).map((n) => [n, loc("{n} bars", { n })]), trade ? opts.length : opts.horizon);
   $("#pgMarkets").innerHTML = P.MARKETS.filter((m) => POOL[m].length).map((m) => `<button type="button" class="chip${opts.markets.includes(m) ? " active" : ""}" data-m="${m}" aria-pressed="${opts.markets.includes(m)}">${esc(marketName(m))}</button>`).join("");
@@ -489,17 +532,20 @@ function page() {
   $("#pgMain").innerHTML = `
     <div class="pg-hero"><h1>${esc(loc("Practice"))}</h1>
       <p id="pgIntro"></p></div>
-    <div class="pg">
+    <div class="pg" id="pgGrid">
       <div class="pg-col"><section class="pg-play panel">
         <div class="pg-bar"><div class="seg small" id="pgMode"></div><div class="seg small" id="pgTf"></div><div class="seg small" id="pgHorizon"></div><span class="spacer"></span><div class="pg-reset" id="pgReset"></div></div>
         <div class="pg-chart" id="pgChart"><div class="pg-future" id="pgFuture" hidden><span></span></div><div class="pg-msg" id="pgMsg" hidden></div></div>
         <div class="pg-actions" id="pgActions"></div>
         <div class="pg-result" id="pgResult" hidden></div>
       </section>
+      <section class="panel pg-log-panel" id="pgLogPanel"><div class="pg-hist-head"><h3>${esc(loc("Trades on this chart"))}</h3><div class="pg-hist-sum" id="pgLogSum"></div></div>
+        <div class="pg-hist" id="pgLog"></div></section>
       <section class="panel pg-hist-panel" id="pgHistPanel"><div class="pg-hist-head"><h3>${esc(loc("Today's charts"))}</h3><div class="pg-hist-sum" id="pgHistSum"></div></div>
         <div class="pg-hist" id="pgHist"></div>
         <p class="pg-small">${esc(loc("The list starts again each day. Your overall results keep counting."))}</p></section></div>
       <aside class="pg-side">
+        <div class="panel pg-ticket" id="pgTicket"></div>
         <div class="panel" id="pgStatsPanel"><h3>${esc(loc("Your results"))}</h3><div class="pg-stats" id="pgStats"></div>
           <p class="pg-small">${esc(loc("Hit rate and average leave out skipped charts. Kept on this computer."))}</p></div>
         <div class="panel"><h3>${esc(loc("Markets"))}</h3><div class="pg-markets" id="pgMarkets"></div>
@@ -514,6 +560,7 @@ function page() {
   drawHistory();
   drawActions();
 
+  $("#pgTicket").onclick = onTradeClick;
   $("#pgActions").onclick = (e) => {
     if (opts.mode === "trade") return onTradeClick(e);
     const k = e.target.closest("[data-a]")?.dataset.a;
@@ -590,9 +637,13 @@ function drawMode() {
   $("#pgKeys").textContent = trade
     ? loc("Keys: ↑ long, ↓ short, X close, → next bar, Space play or pause, Enter for the next chart.")
     : loc("Keys: ↑ up, ↓ down, S skip, Enter for the next chart.");
+  $("#pgGrid").classList.toggle("pg-trading", trade);
   $("#pgHistPanel").hidden = trade;
   $("#pgStatsPanel").hidden = trade;
   $("#pgReset").hidden = trade;
+  $("#pgLogPanel").hidden = !trade;
+  $("#pgTicket").hidden = !trade;
+  if (!trade) $("#pgTicket").innerHTML = "";
 }
 
 // Reset game: asks once, then clears the results and today's list and starts a new chart.
