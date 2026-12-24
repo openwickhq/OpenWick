@@ -325,6 +325,7 @@ const backups = createBackups({
   onRestored: () => {
     alerts.reload();
     screenAlerts.reload();
+    phone.reload();
     proxy.applySetting(proxy.readSetting());
     broadcast("restored", {});
   },
