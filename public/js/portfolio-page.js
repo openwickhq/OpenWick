@@ -16,6 +16,7 @@ import { createDividends } from "./portfolio-dividends.js";
 import { fiatOf } from "./fx.js";
 import { mountLedger } from "./ledger-view.js";
 import { drawWhy } from "./portfolio-why.js";
+import { mountCorrelation } from "./correlation-view.js";
 
 await mountSite("portfolio");
 let pf = { holdings: [], source: null, realised: 0 };
@@ -56,6 +57,8 @@ const label = (s) => (s.includes(":") ? s.split(":")[1].replace(/\.(L|T|DE|HK)$/
 const LISTED = new Set(SYMBOLS.filter((r) => r[2] === "stock").map((r) => r[0]));
 const SYMBOL_OPTS = { home: C.code, known: LISTED };
 const holdingSymbol = (typed) => cleanSym(typed, SYMBOL_OPTS);
+// How the holdings (or any watchlist) move together: correlation-view.js.
+const corr = mountCorrelation($("#corr"), { home: BASE });
 
 // ---------- load and save ----------
 async function save(next) {
@@ -169,6 +172,7 @@ function rows() {
 }
 
 function draw() {
+  corr.holdings(rows().map((r) => ({ id: yahoo(r.symbol), label: r.label, weight: r.value ?? r.cost, priced: r.value != null })), { sample });
   const has = pf.holdings.length > 0, tx = pf.mode === "transactions";
   drawMode();
   $("#empty").hidden = has || tx;

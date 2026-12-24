@@ -965,3 +965,42 @@ table.wb td.wb-none { color: var(--muted); font-size: 12px; }
   .pw-nm small { white-space: normal; }
   .pw-movers { grid-template-columns: 1fr; }
 }
+/* ---------- Portfolio: how your holdings move together (correlation-view.js) ---------- */
+/* Diverging scale: blue for moving in step, orange for moving opposite, a neutral middle. */
+.cor { --cor-pos: #5f9bf5; --cor-neg: #d97a34; --cor-mid: color-mix(in srgb, var(--text) 9%, var(--bg)); }
+[data-theme="light"] .cor { --cor-pos: #2f6fd6; --cor-neg: #d3661c; }
+.cor-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 16px; }
+.cor-bar .seg button { padding: 6px 12px; }
+.cor-headline { margin: 0 0 4px; font-size: 18px; font-weight: 700; color: var(--text); }
+.cor-note { margin: 6px 0 0; font-size: 12.5px; line-height: 1.55; color: var(--muted); }
+.cor-empty { margin: 8px 0; color: var(--text); }
+.cor-progress { display: flex; flex-direction: column; gap: 8px; padding: 18px 0; font-size: 13px; color: var(--muted); }
+.cor-track { height: 4px; border-radius: 2px; background: var(--card-border); overflow: hidden; max-width: 360px; }
+.cor-track i { display: block; height: 100%; background: var(--accent); }
+.cor-grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; align-items: start; margin: 16px 0 6px; }
+@media (max-width: 1000px) { .cor-grid { grid-template-columns: 1fr; } }
+.cor-scroll { overflow-x: auto; padding-bottom: 4px; }
+.cor-mx { display: grid; grid-template-columns: max-content max-content; width: max-content; font-size: var(--f); color: var(--text); }
+.cor-cols { display: flex; align-items: flex-end; }
+.cor-cols span { width: var(--c); writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-height: 80px; display: flex; align-items: center; padding-top: 4px; }
+.cor-rows { display: flex; flex-direction: column; padding-right: 6px; }
+.cor-rows span { height: var(--c); line-height: var(--c); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 80px; text-align: right; }
+.cor-cells { position: relative; }
+.cor-cells > div[role="row"] { display: flex; }
+.cor-c { width: var(--c); height: var(--c); box-sizing: border-box; border: 1px solid var(--bg); }
+.cor-c.same { background: repeating-linear-gradient(135deg, var(--cor-mid) 0 2px, var(--bg) 2px 4px); }
+.cor-c:focus { outline: 2px solid var(--text); outline-offset: -2px; }
+.cor-box { position: absolute; box-sizing: border-box; border: 2px solid var(--text); border-radius: 3px; pointer-events: none; }
+.cor-legend { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 12px; color: var(--muted); flex-wrap: wrap; }
+.cor-legend i { width: 64px; height: 8px; border-radius: 2px; background: linear-gradient(90deg, var(--cor-neg), color-mix(in srgb, var(--cor-neg) 71%, var(--cor-mid)) 50%, color-mix(in srgb, var(--cor-neg) 50%, var(--cor-mid)) 75%, var(--cor-mid)); }
+.cor-legend i.pos { background: linear-gradient(90deg, var(--cor-mid), color-mix(in srgb, var(--cor-pos) 50%, var(--cor-mid)) 25%, color-mix(in srgb, var(--cor-pos) 71%, var(--cor-mid)) 50%, var(--cor-pos)); }
+.cor-facts { display: flex; flex-direction: column; gap: 14px; font-size: 13.5px; color: var(--text); }
+.cor-fact .lbl { color: var(--muted); font-size: 12px; margin-bottom: 3px; }
+.cor-fact .val { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.cor-fact .sub { color: var(--muted); font-size: 12px; }
+.cor-num { font-variant-numeric: tabular-nums; font-weight: 600; margin-left: 6px; }
+.cor-groups { margin: 0; padding-left: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.cor-groups li { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border: 1.5px solid var(--card-border); border-radius: 10px; }
+.cor-gname { font-weight: 600; }
+.cor-gname small { color: var(--muted); font-weight: 400; margin-left: 4px; }
+.cor-tip { position: fixed; z-index: 50; pointer-events: none; padding: 6px 10px; border-radius: 8px; background: var(--bg); border: 1.5px solid var(--card-border); color: var(--text); font-size: 12.5px; white-space: nowrap; }
