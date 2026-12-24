@@ -131,6 +131,9 @@ async function captureNow(pane, w, h) {
   const chart = pane.chart, el = pane.chartEl, ts = chart.timeScale();
   const range = ts.getVisibleLogicalRange();
   const style = el.getAttribute("style");
+  // A manual resize also writes a pixel size on the chart's own element (100% by default), which
+  // autoSize never changes again: it's put back too, or a bigger window later would clip the chart.
+  const inner = chart.chartElement(), iw = inner.style.width, ih = inner.style.height;
   try {
     chart.applyOptions({ autoSize: false });
     chart.resize(Math.round(w), Math.round(h), true);
@@ -141,6 +144,12 @@ async function captureNow(pane, w, h) {
   } finally {
     if (style == null) el.removeAttribute("style");
     else el.setAttribute("style", style);
+    // Back to the box's own size first: turning autoSize on again doesn't resize by itself when
+    // the box kept its size, which left the chart at the card's height (empty below it).
+    const w0 = el.clientWidth, h0 = el.clientHeight;
+    if (w0 > 0 && h0 > 0) chart.resize(w0, h0, true);
+    inner.style.width = iw;
+    inner.style.height = ih;
     chart.applyOptions({ autoSize: true });
     await frame();
     if (range) ts.setVisibleLogicalRange(range);

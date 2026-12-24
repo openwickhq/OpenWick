@@ -3,6 +3,12 @@
 What changed in each version of OpenWick. The section for a version is also the text of its
 release on GitHub.
 
+## Unreleased
+
+### Fixed
+
+- **The chart after a share card.** Making a share card left the chart at the card's height, empty below it, until the window was resized, and a window made bigger later could cut the chart off. The chart now keeps its size.
+
 ## v0.7.0
 
 ### Added
