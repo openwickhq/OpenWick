@@ -1211,9 +1211,8 @@ table.wb td.wb-none { color: var(--muted); font-size: 12px; }
 .pz-mode span { color: var(--muted); font-size: 13px; line-height: 1.35; }
 .pz-mode.active { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); }
 .pz-mode:focus-visible, .pg-btn:focus-visible, .pg-rbtn:focus-visible, .pg-row:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-/* The game itself fills the window: the site's top bar steps aside, a slim game bar stays on top,
-   the board takes the height left and the side column (action, then results) scrolls on its own. */
-body.pz-full .h-nav { display: none; }
+/* The game itself fills the window under the site's top bar: a slim game bar, then the board takes the
+   height left and the side column (action, then results) scrolls on its own. */
 body.pz-full #pgMain { max-width: 1680px; padding: 0 20px 32px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .pz-bar { display: flex; align-items: center; gap: 14px; height: 60px; }
@@ -1226,7 +1225,7 @@ body.pz-full #pgMain { max-width: 1680px; padding: 0 20px 32px; }
 .pz-bar .pz-streak { margin-left: auto; height: 40px; align-items: center; padding: 0 14px; gap: 16px; border-radius: 12px; }
 .pz-bar .pz-streak div { flex-direction: row; align-items: baseline; gap: 6px; }
 .pz-bar .pz-streak b { font-size: 15px; }
-.pz-stage { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; height: calc(100vh - 76px); min-height: 560px; }
+.pz-stage { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; height: calc(100vh - 140px); min-height: 560px; }
 .pz-stage > .pz-board { min-width: 0; min-height: 0; }
 .pz-board .pg-chart, .pz-trading .pz-board .pg-chart { flex: 1 1 auto; height: auto; min-height: 280px; }
 .pz-side { display: flex; flex-direction: column; gap: 16px; min-width: 0; min-height: 0; overflow-y: auto; scrollbar-width: none; }
@@ -1250,6 +1249,13 @@ body.pz-full #pgMain { max-width: 1680px; padding: 0 20px 32px; }
 .pz-tile.done .pz-tile-bar i { background: var(--up); }
 .pz-tile:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .pz-board-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; min-height: 30px; }
+/* Interval and bars, open beside Settings. */
+.pz-quick { display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap; margin-left: auto; font-size: 12.5px; }
+.pz-quick[hidden] { display: none; }
+.pz-quick .seg { padding: 3px; border-radius: 10px; flex-wrap: nowrap; }
+.pz-quick .seg button { padding: 5px 10px; font-size: 12px; border-radius: 7px; white-space: nowrap; }
+.pz-quick .seg button:disabled { opacity: 0.4; cursor: default; }
+.pz-quick #pgTf { margin-right: 6px; }
 .pz-hud { display: flex; align-items: center; gap: 8px 14px; flex-wrap: wrap; font-size: 13px; }
 .pz-hud-label { font-weight: 600; color: var(--text); }
 .pz-pips { display: inline-flex; align-items: center; gap: 5px; }

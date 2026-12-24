@@ -702,6 +702,7 @@ const kv = (rows) => rows.map(([k, v, cls = ""]) => `<span class="muted">${esc(k
 // What changes bar by bar: the buttons that apply, the position, the account, the playback and the log.
 function drawTradeState() {
   const tk = $("#pgPad .pz-ticket");
+  lockInterval();
   if (!isTrade()) return;
   drawLog();
   if (!tk) return;
@@ -1148,6 +1149,7 @@ function drawAll() {
   $("#pgHistNote").textContent = loc("The list starts again each day. Your overall results keep counting.");
   $("#pgLogPanel").hidden = !trade;
   $("#pgSetBtn").hidden = isDaily();
+  $("#pgQuick").hidden = isDaily();
   if (isDaily()) showSettings(false);
   drawModes();
   drawSets();
@@ -1158,9 +1160,17 @@ function drawAll() {
 }
 
 // ---------- settings ----------
+// A Simulation chart is under way once a bar has played or a trade gone in: a new interval would
+// throw it away, so the interval waits for the next chart.
+const tradeStarted = () => isTrade() && phase === "trade" && !!tr && (tr.at > tr.from || !!tr.pos || tr.trades.length > 0);
+function lockInterval() {
+  const lock = tradeStarted();
+  for (const b of document.querySelectorAll("#pgTf button")) b.disabled = lock && !b.classList.contains("active");
+}
 function drawOptions() {
   const seg = (id, items, cur) => ($(id).innerHTML = items.map(([k, l]) => `<button type="button" data-k="${k}" class="${String(k) === String(cur) ? "active" : ""}">${esc(l)}</button>`).join(""));
   seg("#pgTf", [["1D", loc("Daily bars")], ["1W", loc("Weekly bars")]], opts.tf);
+  lockInterval();
   const trade = isTrade();
   seg("#pgHorizon", (trade ? T.LENGTHS : P.HORIZONS).map((n) => [n, loc("{n} bars", { n })]), trade ? opts.length : opts.horizon);
   $("#pgHorizonLabel").textContent = trade ? loc("Bars to trade") : loc("Bars ahead");
@@ -1238,10 +1248,9 @@ function page() {
       <section class="pz-board panel">
         <div class="pz-sets" id="pgSets" hidden></div>
         <div class="pz-board-top"><div class="pz-hud" id="pgHud"></div>
+          <div class="pz-quick" id="pgQuick"><div class="seg small" id="pgTf" aria-label="${esc(loc("Interval"))}"></div><span class="muted" id="pgHorizonLabel"></span><div class="seg small" id="pgHorizon"></div></div>
           <button type="button" class="pg-rbtn pz-setbtn" id="pgSetBtn" aria-expanded="false" aria-controls="pgSettings">${SLIDERS}${esc(loc("Settings"))}</button></div>
         <div class="pz-settings" id="pgSettings" hidden>
-          <div class="pz-set"><span class="muted">${esc(loc("Interval"))}</span><div class="seg small" id="pgTf"></div></div>
-          <div class="pz-set"><span class="muted" id="pgHorizonLabel"></span><div class="seg small" id="pgHorizon"></div></div>
           <div class="pz-set pz-set-wide"><span class="muted">${esc(loc("Markets"))}</span><div class="pg-markets" id="pgMarkets"></div></div>
           <p class="pg-small pz-set-wide">${esc(loc("Each market picked has the same chance. Stocks come from each country's main list, coins from the top 100."))}</p>
           <div class="pg-reset pz-set-wide" id="pgReset"></div>
@@ -1316,7 +1325,7 @@ function page() {
   };
   $("#pgTf").onclick = (e) => {
     const k = e.target.closest("[data-k]")?.dataset.k;
-    if (!k || k === opts.tf || phase === "playing") return;
+    if (!k || k === opts.tf || phase === "playing" || tradeStarted()) return;
     opts.tf = k;
     keepOpts();
     drawOptions();
