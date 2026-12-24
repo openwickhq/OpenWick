@@ -1072,3 +1072,64 @@ table.wb td.wb-none { color: var(--muted); font-size: 12px; }
   .nw-m { display: inline; }
   .nw-t td.l { white-space: normal; }
 }
+/* ---------- Weekly review (/review, review-page.js) ----------
+   The week's arrows beside the heading, then one block per part (portfolio, markets, watchlist,
+   journal, notes, the week ahead), each a flat card. The markets table reuses the World board's. */
+.wr { max-width: 1100px; }
+.wr .pg-head { padding-bottom: 6px; }
+.wr-nav { display: inline-flex; align-items: center; gap: 6px; }
+.wr-range { min-width: 150px; text-align: center; font-size: 15px; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.wr-range small { color: var(--muted); font-weight: 500; font-size: 12.5px; }
+.wr-arrow { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border-radius: 50%; border: 1px solid var(--card-border); background: transparent; color: var(--text); cursor: pointer; }
+.wr-arrow svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.wr-arrow[disabled] { opacity: 0.35; cursor: default; }
+.wr-arrow:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.wr-tools { display: flex; align-items: center; gap: 8px; }
+.wr-tools[hidden] { display: none; }
+.wr-msg { color: var(--muted); font-size: 12.5px; max-width: 320px; }
+.wr-lede { margin: 0 0 4px; color: var(--muted); font-size: 14px; max-width: 760px; }
+.wr-block { margin-top: 30px; }
+.wr-block .block-head h2 { font-size: 21px; }
+.wr .panel { border-radius: 12px; }
+.wr-empty { padding: 28px; color: var(--muted); text-align: center; }
+.wr-more { height: 60px; margin-top: 30px; }
+.wr-note { margin: 12px 0 0; color: var(--muted); font-size: 12.5px; line-height: 1.5; }
+.wr-big { display: flex; align-items: center; gap: 12px; }
+.wr-big b { font-size: 30px; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--text); }
+.wr-big b.up, .wr-amt.up, .wr-kpi b.up, .wr-li b.up { color: var(--up); }
+.wr-big b.down, .wr-amt.down, .wr-kpi b.down, .wr-li b.down { color: var(--down); }
+.wr-sub { margin: 4px 0 10px; color: var(--muted); font-size: 13.5px; }
+.wr-pf .hw-rows { margin: 0 -8px; }
+.wr-row { grid-template-columns: auto minmax(0, 1fr) auto auto; }
+.wr-amt { font-size: 13.5px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; color: var(--muted); }
+.wr .wb-wrap { padding: 4px 0; }
+.wr td.wr-wkc, .wr th.wr-wkc { border-left: 1px solid var(--border); padding-left: 10px; padding-right: 12px; }
+.wr .wb-p.wr-wk { font-weight: 700; }
+.wr-kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
+.wr-kpi span { display: block; color: var(--muted); font-size: 12.5px; margin-bottom: 4px; }
+.wr-kpi b { font-size: 20px; font-variant-numeric: tabular-nums; color: var(--text); }
+.wr-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 28px; margin-top: 16px; padding-top: 6px; border-top: 1px solid var(--border); }
+.wr-h3 { margin: 8px 0 2px; color: var(--muted); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+.wr-li { display: flex; align-items: baseline; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13.5px; }
+.wr-li:last-child { border-bottom: 0; }
+.wr-li .wr-k { flex: none; color: var(--muted); font-size: 12.5px; }
+.wr-li .wr-v { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+.wr-li .wr-v small { color: var(--muted); font-size: 12px; }
+.wr-li b { font-variant-numeric: tabular-nums; }
+.wr-list .wr-li .wr-k:first-child { min-width: 96px; }
+.wr-cal .ev { grid-template-columns: 150px 70px minmax(0, 1fr); }
+@media (max-width: 760px) {
+  .wr-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .wr-cols { grid-template-columns: 1fr; }
+  .wr-tools { width: 100%; }
+  .wr-cal .ev { grid-template-columns: 1fr auto; }
+  .wr-cal .ev > span:last-child { grid-column: 1 / -1; }
+  .wr-big b { font-size: 26px; }
+}
+/* The home page's Saturday-to-Monday line that opens the review, beside the version badge. */
+.hero-pills { display: flex; align-self: center; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 0 0 18px; }
+.hero-pills .hero-ver { margin: 0; }
+.hero-pills:not(:has(> :not([hidden]))) { display: none; }
+.wr .hw-rows { grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr)); }
+.wr table.wb .l { background: var(--bg); }
+@media (max-width: 560px) { .wr-list .wr-li .wr-k:last-child { display: none; } .wr-list .wr-li .wr-k:first-child { min-width: 72px; } }
