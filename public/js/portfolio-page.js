@@ -243,7 +243,7 @@ function draw() {
     { k: "value", h: locx("Value"), cell: (r) => `<td>${rupees(r.value)}</td>` },
     { k: "pnl", h: locx("P&amp;L"), cell: (r) => `<td class="${cls(r.pnl)}">${signed(r.pnl)}<small>${r.pnlPct != null ? fmtPct(r.pnlPct) : ""}</small></td>` },
     { k: "weight", h: locx("Weight"), cell: (r) => `<td>${r.weight != null ? `${r.weight.toFixed(1)}%` : "—"}</td>` },
-    { k: "sector", h: locx("Sector"), l: 1, cell: (r) => `<td class="l muted pf-sector">${esc(sectorName(r.sector))}</td>` },
+    { k: "sector", h: locx("Sector"), l: 1, cell: (r) => `<td class="l muted wrap pf-sector">${esc(sectorName(r.sector))}</td>` },
     { k: "", h: "", cell: (r) => `<td class="pf-acts"><a href="/chart?symbol=${encodeURIComponent(yahoo(r.symbol))}&alert=1" title="${loc("Set an alert on the chart")}" class="pf-icon"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4zM10 20h4"/></svg></a>${sample || tx ? "" : `<button class="pf-icon" data-edit="${esc(r.symbol)}" title="${loc("Edit")}"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg></button>`}</td>` },
   ];
   const val = (r) => r[sort.k];
