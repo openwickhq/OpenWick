@@ -310,8 +310,7 @@ function menuMain(active, header) {
   const hidden = (sel) => { const el = header.querySelector(sel); return !el || !el.offsetParent; };
   const pages = hidden(".h-links") ? [...LINKS, ...(hidden(".h-btn") ? [["chart", "/chart", loc("Charts")]] : [])] : [];
   return (pages.length ? pages.map(link).join("") + '<div class="mm-sep"></div>' : "") +
-    [["portfolio", "/portfolio", loc("Portfolio")], ["networth", "/net-worth", loc("Net worth")], ["notes", "/notes", loc("Notes")]].map(link).join("") +
-    [["portfolio", "/portfolio", loc("Portfolio")], ["notes", "/notes", loc("Notes")], ["review", "/review", loc("Weekly review")]].map(link).join("") +
+    [["portfolio", "/portfolio", loc("Portfolio")], ["networth", "/net-worth", loc("Net worth")], ["notes", "/notes", loc("Notes")], ["review", "/review", loc("Weekly review")]].map(link).join("") +
     '<div class="mm-sep"></div>' +
     `<button role="menuitem" class="mm-row" data-lang>${mmIcon("lang")}<span class="mm-name">${loc("Language")}</span><span class="mm-val">${esc(langName())}</span>${mmIcon("next", "mm-go")}</button>` +
     `<button role="menuitem" class="mm-row" data-href="/chart#settings/appearance">${mmIcon("settings")}<span class="mm-name">${loc("Settings")}</span></button>`;
@@ -391,7 +390,7 @@ export async function mountSite(active) {
   await firstRun();
   const header = $("header.h-nav");
   const mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
-  header.innerHTML = `<button class="h-icon h-menu${["portfolio", "networth", "notes"].includes(active) ? " active" : ""}" id="menuBtn" title="${loc("Menu")}" aria-label="${loc("Menu")}" aria-haspopup="menu" aria-expanded="false">${MENU_ICON}</button>
+  header.innerHTML = `<button class="h-icon h-menu${["portfolio", "networth", "notes", "review"].includes(active) ? " active" : ""}" id="menuBtn" title="${loc("Menu")}" aria-label="${loc("Menu")}" aria-haspopup="menu" aria-expanded="false">${MENU_ICON}</button>
     <a class="h-brand" href="/">${LOGO}<span>OpenWick</span></a>
     <nav class="h-links">${LINKS.map(([k, href, label]) => `<a href="${href}" class="${k === active ? "active" : ""}"${k === active ? ' aria-current="page"' : ""}>${label}</a>`).join("")}</nav>
     <span class="spacer"></span>
