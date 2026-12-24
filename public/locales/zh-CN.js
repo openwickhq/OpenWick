@@ -2622,4 +2622,11 @@ export default {
   "Couldn't copy. Use Save image instead.": "无法复制。请改用“保存图片”。",
   "Your week in review is ready": "你的每周回顾已就绪",
   "Weekly review · OpenWick": "每周回顾 · OpenWick",
+  // Phone notifications for alerts (phone-setup.js, phone-text.js)
+  "Price {price}": "价格 {price}",
+  "Today {change}": "今日 {change}",
+  "Last session {change}": "上一交易日 {change}",
+  "{x}x its usual daily move": "是平时日波动的 {x} 倍",
+  "Test message from OpenWick. Alerts set to go to your phone will arrive like this.": "这是来自 OpenWick 的测试消息。设为发送到手机的提醒会像这样送达。",
+  // end phone notifications
 };

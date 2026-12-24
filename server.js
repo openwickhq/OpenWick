@@ -16,6 +16,7 @@ import * as feeds from "./lib/feeds.js";
 import * as imports from "./lib/imports.js";
 import * as alerts from "./lib/alerts.js";
 import * as screenAlerts from "./lib/screener-alerts.js";
+import * as phone from "./lib/phone.js";
 import * as company from "./lib/company.js";
 import { INDICES, listsUpdated } from "./lib/universe.js";
 import { symbolIndex } from "./lib/symbol-index.js";
@@ -817,6 +818,22 @@ async function handle(req, res) {
       }));
       return send(res, 200, { ok: r.ok, status: r.status });
     }
+    // Phone notifications (lib/phone.js): the page gets the setup with its secrets masked.
+    if (p === "/api/phone") {
+      if (req.method === "GET") return send(res, 200, phone.view());
+      if (req.method === "PUT") return send(res, 200, phone.save(await readBody(req)));
+      if (req.method === "DELETE") return send(res, 200, phone.forget());
+    }
+    if (p === "/api/phone/test" && req.method === "POST") {
+      const body = await readBody(req);
+      try {
+        return send(res, 200, await phone.test(body));
+      } catch (e) {
+        return send(res, 200, { ok: false, error: e.message });
+      }
+    }
+    if (p === "/api/phone/telegram-chat" && req.method === "POST")
+      return send(res, 200, await phone.telegramChat(await readBody(req)));
     if (p === "/api/custom") {
       if (req.method === "GET") return send(res, 200, listCustom());
       if (req.method === "POST") {

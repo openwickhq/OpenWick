@@ -54,7 +54,7 @@ test("every host on the list is still used, so the list stays short", () => {
 
 test("only the approved places may lift the check", () => {
   const users = shippedFiles().filter((f) => f !== "lib/hosts.js" && fs.readFileSync(path.join(ROOT, f), "utf8").includes("allowAnyHost"));
-  assert.deepEqual(users.sort(), ["lib/alerts.js", "scripts/update-logos.js", "server.js"], "allowAnyHost is only for webhooks the user typed in and company homepages read for their logo");
+  assert.deepEqual(users.sort(), ["lib/alerts.js", "lib/phone.js", "scripts/update-logos.js", "server.js"], "allowAnyHost is only for webhooks (and ntfy servers) the user typed in and company homepages read for their logo");
 });
 
 test("what the running app may contact", async () => {

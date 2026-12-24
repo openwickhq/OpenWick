@@ -2622,4 +2622,11 @@ export default {
   "Couldn't copy. Use Save image instead.": "Copie impossible. Utilisez plutôt Enregistrer l'image.",
   "Your week in review is ready": "Votre bilan de la semaine est prêt",
   "Weekly review · OpenWick": "Bilan de la semaine · OpenWick",
+  // Phone notifications for alerts (phone-setup.js, phone-text.js)
+  "Price {price}": "Prix {price}",
+  "Today {change}": "Aujourd'hui {change}",
+  "Last session {change}": "Dernière séance {change}",
+  "{x}x its usual daily move": "{x} fois son mouvement quotidien habituel",
+  "Test message from OpenWick. Alerts set to go to your phone will arrive like this.": "Message de test d'OpenWick. Les alertes envoyées sur votre téléphone arriveront ainsi.",
+  // end phone notifications
 };

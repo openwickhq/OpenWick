@@ -2622,4 +2622,11 @@ export default {
   "Couldn't copy. Use Save image instead.": "コピーできませんでした。「画像を保存」を使ってください。",
   "Your week in review is ready": "週間レビューができました",
   "Weekly review · OpenWick": "週間レビュー · OpenWick",
+  // Phone notifications for alerts (phone-setup.js, phone-text.js)
+  "Price {price}": "価格 {price}",
+  "Today {change}": "今日 {change}",
+  "Last session {change}": "前回のセッション {change}",
+  "{x}x its usual daily move": "普段の1日の値動きの {x} 倍",
+  "Test message from OpenWick. Alerts set to go to your phone will arrive like this.": "OpenWick からのテストメッセージです。スマートフォンに送るよう設定したアラートは、このように届きます。",
+  // end phone notifications
 };

@@ -2622,4 +2622,11 @@ export default {
   "Couldn't copy. Use Save image instead.": "복사하지 못했습니다. 대신 이미지 저장을 사용하세요.",
   "Your week in review is ready": "주간 리뷰가 준비됐습니다",
   "Weekly review · OpenWick": "주간 리뷰 · OpenWick",
+  // Phone notifications for alerts (phone-setup.js, phone-text.js)
+  "Price {price}": "가격 {price}",
+  "Today {change}": "오늘 {change}",
+  "Last session {change}": "지난 거래일 {change}",
+  "{x}x its usual daily move": "평소 하루 움직임의 {x}배",
+  "Test message from OpenWick. Alerts set to go to your phone will arrive like this.": "OpenWick 테스트 메시지입니다. 휴대폰으로 보내도록 설정한 알림은 이렇게 도착합니다.",
+  // end phone notifications
 };
