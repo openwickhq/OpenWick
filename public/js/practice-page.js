@@ -20,6 +20,7 @@ import SYMBOLS from "./symbol-index.js";
 import * as P from "../lib/practice.js";
 import * as T from "../lib/practice-trade.js";
 import * as D from "../lib/practice-daily.js";
+import * as G from "../lib/practice-progress.js";
 
 const LW = window.LightweightCharts;
 const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
@@ -27,7 +28,7 @@ const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v
 // ---------- kept on this computer ----------
 const SAVE = "ow.practice", STATS = "ow.practice.stats", HIST = "ow.practice.today";
 const TSTATS = "ow.practice.trade.stats", THIST = "ow.practice.trade.today";
-const DAILY = "ow.practice.daily", STREAK = "ow.practice.streak";
+const DAILY = "ow.practice.daily", STREAK = "ow.practice.streak", DAYS = "ow.practice.days";
 const readJson = (k) => {
   try {
     return JSON.parse(localStorage.getItem(k) || "null");
@@ -72,6 +73,12 @@ let tstats = T.readTradeStats(readJson(TSTATS));
 let thistory = T.readTradeHistory(readJson(THIST), today());
 let daily = D.readDaily(readJson(DAILY), today());
 let streak = D.readStreak(readJson(STREAK));
+// The day-by-day record behind the 30-day chart.
+let days = G.readDays(readJson(DAYS));
+const recordDay = (mode, win) => {
+  days = G.addDay(days, today(), mode, win);
+  writeJson(DAYS, days);
+};
 
 const isTrade = () => opts.mode === "trade";
 const isDaily = () => opts.mode === "daily";
@@ -356,6 +363,7 @@ function finish() {
   if (isDaily()) {
     daily = D.addDaily(daily, item, today(), h);
     writeJson(DAILY, daily);
+    recordDay("daily", score > 0);
     last = D.dailyDone(daily, h);
     if (last) {
       streak = D.addStreak(streak, today());
@@ -367,6 +375,7 @@ function finish() {
     writeJson(STATS, stats);
     history = P.addHistory(history, item, today());
     writeJson(HIST, history);
+    if (choice !== "skip") recordDay("guess", score > 0);
     best = stats.best > before && stats.best >= 3;
   }
   phase = "done";
@@ -446,6 +455,7 @@ function finishTrade() {
   writeJson(TSTATS, tstats);
   thistory = T.addTradeHistory(thistory, { symbol: round.symbol, name: round.name, market: round.market, tf: round.tf, t, trades: sum.trades, total: sum.total, hold: sum.hold }, today());
   writeJson(THIST, thistory);
+  if (sum.trades) recordDay("trade", Number.isFinite(sum.hold) && sum.total > sum.hold);
   phase = "done";
   drawAll();
   const when = round.tf === "1W" ? loc("Week of {date}", { date: dateText(t) }) : dateText(t);
@@ -730,6 +740,32 @@ function drawStats() {
     cells = [cell(loc("Answered"), nf(0).format(s.rounds)), cell(loc("Hit rate"), share(s.hitRate)), cell(loc("Average"), pct(s.average), tone(s.average)), cell(loc("Streak"), nf(0).format(s.streak)), cell(loc("Best streak"), nf(0).format(s.best)), cell(loc("Skipped"), nf(0).format(s.skips))];
   }
   $("#pgStats").innerHTML = cells.join("");
+  drawTrend();
+}
+// The last 30 days of the mode in use: one bar per day, its height the day's success rate, above or
+// below the 50% line in the up or down colour; pointing at a day names it under the chart.
+const dayText = (day) => new Date(D.dayStart(day) * 1000).toLocaleDateString(lang, { timeZone: "UTC", day: "numeric", month: "short" });
+let trend = [];
+function drawTrend() {
+  const { list, average, played } = G.lastDays(days, today(), opts.mode, 30);
+  trend = list;
+  const label = isTrade() ? loc("Charts that beat holding, by day") : isDaily() ? loc("Right answers by day") : loc("Hit rate by day");
+  const W = 300, H = 60, bw = W / list.length;
+  const bars = list.map((x, i) => {
+    const h = x.count ? Math.max(3, (x.rate / 100) * H) : 2;
+    const cls = !x.count ? "none" : x.rate >= 50 ? "up" : "down";
+    return `<rect class="${cls}" x="${(i * bw + 1).toFixed(1)}" y="${(H - h).toFixed(1)}" width="${(bw - 2).toFixed(1)}" height="${h.toFixed(1)}" rx="1.5" /><rect class="hit" data-i="${i}" x="${(i * bw).toFixed(1)}" y="0" width="${bw.toFixed(1)}" height="${H}" />`;
+  }).join("");
+  $("#pgTrend").innerHTML = `<div class="pz-trend-head"><span class="muted">${esc(label)}</span><b>${played ? share(average) : "—"}</b></div>
+    <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(`${label}: ${played ? share(average) : "—"}`)}"><line class="mid" x1="0" x2="${W}" y1="${H / 2}" y2="${H / 2}" />${bars}</svg>
+    <div class="pz-trend-axis muted" id="pgTrendNote"></div>`;
+  noteTrend(null);
+}
+function noteTrend(i) {
+  const x = trend[i];
+  $("#pgTrendNote").innerHTML = x
+    ? `<span>${esc(dayText(x.day))}</span><span>${x.count ? `${share(x.rate)} · ${esc(loc("{n} of {total}", { n: nf(0).format(x.wins), total: nf(0).format(x.count) }))}` : esc(loc("No charts"))}</span>`
+    : `<span>${esc(loc("30 days ago"))}</span><span>${esc(loc("Today"))}</span>`;
 }
 
 // ---------- today's list ----------
@@ -823,6 +859,8 @@ function drawReset(asking) {
   if (asking) $("#pgReset [data-r=no]").focus();
 }
 function resetGame() {
+  days = G.clearMode(days, isTrade() ? "trade" : "guess");
+  writeJson(DAYS, days);
   if (isTrade()) {
     tstats = T.emptyTradeStats();
     thistory = T.readTradeHistory(null, today());
@@ -868,7 +906,7 @@ function page() {
       <section class="panel pg-hist-panel" id="pgHistPanel"><div class="pg-hist-head"><h3 id="pgHistTitle"></h3><div class="pg-hist-sum" id="pgHistSum"></div></div>
         <div class="pg-hist" id="pgHist"></div>
         <p class="pg-small" id="pgHistNote"></p></section></div>
-      <aside class="panel pz-results" id="pgStatsPanel"><h3>${esc(loc("Your results"))}</h3><div class="pg-stats" id="pgStats"></div>
+      <aside class="panel pz-results" id="pgStatsPanel"><h3>${esc(loc("Your results"))}</h3><div class="pg-stats" id="pgStats"></div><div class="pz-trend" id="pgTrend"></div>
         <p class="pg-small" id="pgStatsNote"></p><p class="pg-small pg-keys" id="pgKeys"></p></aside>
     </div>
     <p class="pg-note">${esc(loc("This is practice for reading charts, not a way to predict prices."))}</p>`;
@@ -893,6 +931,8 @@ function page() {
   };
   $("#pgSets").onclick = (e) => setDaily(Number(e.target.closest("[data-h]")?.dataset.h));
   $("#pgSetBtn").onclick = () => showSettings();
+  $("#pgTrend").onmouseover = (e) => e.target.dataset?.i != null && noteTrend(Number(e.target.dataset.i));
+  $("#pgTrend").onmouseleave = () => noteTrend(null);
   $("#pgTf").onclick = (e) => {
     const k = e.target.closest("[data-k]")?.dataset.k;
     if (!k || k === opts.tf || phase === "playing") return;

@@ -2961,4 +2961,9 @@ export default {
   "Four new challenges today": "오늘의 새 챌린지 4개",
   "Finish a challenge each day to keep your streak. Kept on this computer.": "연속 기록을 이어가려면 매일 챌린지 하나를 마치세요. 이 컴퓨터에 저장됩니다.",
   "Four challenges of ten charts, the same for everyone today: up or down 5, 10, 20 or 30 days ahead, no skipping. New ones come tomorrow.": "차트 10개로 된 챌린지 4개가 오늘은 모두에게 같습니다. 5일, 10일, 20일, 30일 뒤에 오를지 내릴지 답하고, 건너뛸 수 없습니다. 내일 새 챌린지가 나옵니다.",
+  "Charts that beat holding, by day": "보유보다 나은 차트, 일별",
+  "Right answers by day": "일별 정답률",
+  "Hit rate by day": "일별 적중률",
+  "No charts": "차트 없음",
+  "30 days ago": "30일 전",
 };

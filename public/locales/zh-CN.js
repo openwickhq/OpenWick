@@ -2961,4 +2961,9 @@ export default {
   "Four new challenges today": "今天有四个新挑战",
   "Finish a challenge each day to keep your streak. Kept on this computer.": "每天完成一个挑战即可保持连续。保存在这台电脑上。",
   "Four challenges of ten charts, the same for everyone today: up or down 5, 10, 20 or 30 days ahead, no skipping. New ones come tomorrow.": "四个挑战，每个十张图表，今天每个人都一样：判断 5、10、20 或 30 天后是涨还是跌，不能跳过。明天会有新的。",
+  "Charts that beat holding, by day": "每天跑赢持有的图表",
+  "Right answers by day": "每天的正确率",
+  "Hit rate by day": "每天的命中率",
+  "No charts": "没有图表",
+  "30 days ago": "30 天前",
 };

@@ -2961,4 +2961,9 @@ export default {
   "Four new challenges today": "今日の新しいチャレンジ4つ",
   "Finish a challenge each day to keep your streak. Kept on this computer.": "連続記録を保つには毎日1つのチャレンジを終えてください。このコンピューターに保存されます。",
   "Four challenges of ten charts, the same for everyone today: up or down 5, 10, 20 or 30 days ahead, no skipping. New ones come tomorrow.": "10枚のチャートからなる4つのチャレンジは、今日は全員共通です。5日、10日、20日、30日後に上がるか下がるかを答え、スキップはできません。明日は新しいチャレンジです。",
+  "Charts that beat holding, by day": "保有に勝ったチャート（日別）",
+  "Right answers by day": "日別の正解率",
+  "Hit rate by day": "日別の的中率",
+  "No charts": "チャートなし",
+  "30 days ago": "30 日前",
 };

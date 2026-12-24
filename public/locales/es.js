@@ -2961,4 +2961,9 @@ export default {
   "Four new challenges today": "Cuatro retos nuevos hoy",
   "Finish a challenge each day to keep your streak. Kept on this computer.": "Termina un reto cada día para mantener tu racha. Se guarda en este ordenador.",
   "Four challenges of ten charts, the same for everyone today: up or down 5, 10, 20 or 30 days ahead, no skipping. New ones come tomorrow.": "Cuatro retos de diez gráficos, los mismos para todos hoy: sube o baja a 5, 10, 20 o 30 días, sin saltar. Mañana llegan otros.",
+  "Charts that beat holding, by day": "Gráficos mejores que mantener, por día",
+  "Right answers by day": "Aciertos por día",
+  "Hit rate by day": "Tasa de acierto por día",
+  "No charts": "Sin gráficos",
+  "30 days ago": "Hace 30 días",
 };
