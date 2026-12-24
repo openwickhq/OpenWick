@@ -1,10 +1,14 @@
 // Trade mode for the Practice page: a hidden chart is replayed one bar at a time and traded long or
 // short, with an optional stop and target. Prices are the rebased ones from roundView() in
-// practice.js. An order fills at once at the latest close, as in the chart's bar replay. A stop or
-// target works from the next bar; a bar that opens past one fills at its open, and when one bar
-// reaches both, the stop wins (the strategy tester's cautious rule). Each trade uses the whole
-// account, without leverage or costs, so the account return is the trades' returns compounded. The
-// page keeps the state object and passes it to these functions, which change it.
+// practice.js. An order fills at once at the latest close, as in the chart's bar replay. The stop and
+// target are prices: set as percent distances from the fill when the order goes in, they stay where
+// they are while the market moves, and change only when moved on purpose (setLevel, setExits,
+// breakeven), never to the wrong side of the latest close. They work from the next bar; a bar that
+// opens past one fills at its open, and when one bar reaches both, the stop wins (the strategy
+// tester's cautious rule). R is measured against the risk taken when the stop was first set, so
+// moving it later doesn't change what 1R was. Each trade uses the whole account, without leverage or
+// costs, so the account return is the trades' returns compounded. The page keeps the state object and
+// passes it to these functions, which change it.
 
 export const LENGTHS = [40, 80, 120];
 export const STOPS = [1, 2, 3, 5, 8];
@@ -20,50 +24,79 @@ export function tradeStart(bars, from, length) {
 }
 
 export const tradeOver = (s) => s.at >= s.last && !s.pos;
+export const lastClose = (s) => s.bars[s.at].close;
+
+// Where a stop or target `pct` percent from `price` sits for a trade in direction `dir` (1 long, -1 short).
+export const levelAt = (price, dir, kind, pct) => price * (1 + ((kind === "stop" ? -dir : dir) * pct) / 100);
 
 // Trades at the latest close: "long", "short" or "close". `stop` and `target` are percent distances
 // from that price. An order for the side already held does nothing; the other side closes the trade
 // and opens the new one. Returns what happened, as stepBar() does.
 export function placeOrder(s, action, { stop = null, target = null } = {}) {
   if (s.at >= s.last) return [];
-  const price = s.bars[s.at].close;
+  const price = lastClose(s);
   const events = [];
   if (action === "close") return s.pos ? [{ type: "exit", trade: exit(s, price, "close") }] : [];
   if (!SIDES[action] || s.pos?.side === action) return [];
   if (s.pos) events.push({ type: "exit", trade: exit(s, price, "reverse") });
-  open(s, action, price, okPct(stop), okPct(target));
+  const dir = SIDES[action];
+  s.pos = { side: action, dir, entry: price, entryAt: s.at, stop: null, target: null, risk: null };
+  if (okPct(stop)) setLevel(s, "stop", levelAt(price, dir, "stop", stop));
+  if (okPct(target)) setLevel(s, "target", levelAt(price, dir, "target", target));
   events.push({ type: "open", side: action, price });
   return events;
 }
 
 // Ends the chart early: a trade still open closes at the latest close.
 export function finishEarly(s) {
-  const events = s.pos ? [{ type: "exit", trade: exit(s, s.bars[s.at].close, "end") }] : [];
+  const events = s.pos ? [{ type: "exit", trade: exit(s, lastClose(s), "end") }] : [];
   s.last = s.at;
   return events;
 }
 
-// New stop and target distances for the open trade, measured from its fill price; null removes one.
-export function setExits(s, { stop = null, target = null } = {}) {
-  if (!s.pos) return false;
-  const { entry, dir } = s.pos;
-  s.pos.stopPct = okPct(stop);
-  s.pos.targetPct = okPct(target);
-  s.pos.stop = s.pos.stopPct ? entry * (1 - (dir * s.pos.stopPct) / 100) : null;
-  s.pos.target = s.pos.targetPct ? entry * (1 + (dir * s.pos.targetPct) / 100) : null;
-  return true;
+// Why a stop or target at `price` can't go in now, or null when it can: a long's stop goes below the
+// latest close and its target above it, a short's the other way round.
+export function levelProblem(s, kind, price) {
+  if (!s.pos) return "flat";
+  if (!Number.isFinite(price) || price <= 0) return "bad";
+  const below = price < lastClose(s), above = price > lastClose(s);
+  const wantBelow = (kind === "stop") === (s.pos.dir > 0);
+  return (wantBelow ? below : above) ? null : `${kind}-${s.pos.side}`;
 }
 
-function open(s, action, price, stop, target) {
-  const dir = SIDES[action];
-  s.pos = { side: action, dir, entry: price, entryAt: s.at };
-  setExits(s, { stop, target });
+// Moves the open trade's stop or target to `price` (null removes it). Returns null when done, or the
+// reason from levelProblem() and nothing changes.
+export function setLevel(s, kind, price) {
+  if (kind !== "stop" && kind !== "target") return "bad";
+  if (!s.pos) return "flat";
+  if (price == null) return (s.pos[kind] = null), null;
+  const why = levelProblem(s, kind, price);
+  if (why) return why;
+  s.pos[kind] = price;
+  if (kind === "stop" && s.pos.risk == null) s.pos.risk = Math.abs(price / s.pos.entry - 1) * 100;
+  return null;
 }
+
+// New stop and target distances for the open trade, in percent from its fill price; null removes
+// one. Each is checked as setLevel() does; returns the first problem, or null.
+export function setExits(s, { stop = null, target = null } = {}) {
+  if (!s.pos) return "flat";
+  const { entry, dir } = s.pos;
+  const a = setLevel(s, "stop", okPct(stop) ? levelAt(entry, dir, "stop", stop) : null);
+  const b = setLevel(s, "target", okPct(target) ? levelAt(entry, dir, "target", target) : null);
+  return a || b;
+}
+
+// Moves the stop to the entry price, once the trade is far enough ahead for that to be a valid stop.
+export const breakeven = (s) => (s.pos ? setLevel(s, "stop", s.pos.entry) : "flat");
+
+// A level as percent from the entry, in the trade's favour (a stop below a long's entry is negative).
+export const levelPct = (p, price) => (price == null ? null : p.dir * (price / p.entry - 1) * 100);
 
 function exit(s, price, reason) {
   const p = s.pos;
   const pct = p.dir * (price / p.entry - 1) * 100;
-  const trade = { side: p.side, entryAt: p.entryAt, entry: p.entry, exitAt: s.at, exit: price, pct, r: p.stopPct ? pct / p.stopPct : null, reason, stopPct: p.stopPct, targetPct: p.targetPct };
+  const trade = { side: p.side, entryAt: p.entryAt, entry: p.entry, exitAt: s.at, exit: price, pct, r: p.risk ? pct / p.risk : null, reason, stopPct: p.risk, targetPct: levelPct(p, p.target) };
   s.trades.push(trade);
   s.pos = null;
   return trade;
@@ -86,6 +119,13 @@ export function stepBar(s) {
   }
   if (s.at >= s.last && s.pos) events.push({ type: "exit", trade: exit(s, b.close, "end") });
   return events;
+}
+
+// Winning trades in a row at the end of the list, and the longest such run.
+export function winStreak(trades) {
+  let now = 0, best = 0;
+  for (const t of trades) (now = t.pct > 0 ? now + 1 : 0), (best = Math.max(best, now));
+  return { now, best };
 }
 
 // The open trade's percent gain or loss at the latest close, null when flat.

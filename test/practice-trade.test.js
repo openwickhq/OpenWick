@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { tradeStart, tradeOver, placeOrder, finishEarly, setExits, stepBar, openPct, equityCurve, tradeSummary } from "../public/lib/practice-trade.js";
+import { tradeStart, tradeOver, placeOrder, finishEarly, setExits, setLevel, breakeven, levelPct, winStreak, stepBar, openPct, equityCurve, tradeSummary } from "../public/lib/practice-trade.js";
 
 const near = (a, b, eps = 1e-9) => assert.ok(Math.abs(a - b) < eps, `${a} ≠ ${b}`);
 const bar = (open, high, low, close) => ({ open, high, low, close });
@@ -68,10 +68,65 @@ test("exits can be changed on an open trade", () => {
   const s = tradeStart(bars, 0, 2);
   placeOrder(s, "long");
   stepBar(s);
-  assert.ok(setExits(s, { stop: 3 }));
+  assert.equal(setExits(s, { stop: 3 }), null);
   near(s.pos.stop, 97);
   assert.equal(stepBar(s)[0].trade.reason, "stop");
-  assert.equal(setExits(s, { stop: 3 }), false);
+  assert.equal(setExits(s, { stop: 3 }), "flat");
+});
+
+test("the stop and target stay at their prices while the market moves", () => {
+  const bars = [bar(100, 100, 100, 100), bar(100, 103, 99, 102), bar(102, 105, 101, 104), bar(104, 104, 99, 100)];
+  const s = tradeStart(bars, 0, 3);
+  placeOrder(s, "long", { stop: 2, target: 6 });
+  near(s.pos.stop, 98);
+  near(s.pos.target, 106);
+  stepBar(s);
+  stepBar(s);
+  near(s.pos.stop, 98, 1e-9);
+  near(s.pos.target, 106, 1e-9);
+  near(levelPct(s.pos, s.pos.stop), -2);
+  near(levelPct(s.pos, s.pos.target), 6);
+});
+
+test("a stop or target can't be moved to the wrong side of the price", () => {
+  const bars = [bar(100, 100, 100, 100), bar(100, 101, 95.5, 96), bar(96, 97, 95.5, 96)];
+  const s = tradeStart(bars, 0, 2);
+  placeOrder(s, "long", { stop: 5 });
+  stepBar(s);
+  assert.equal(setLevel(s, "stop", 97), "stop-long", "above the latest close of 96");
+  near(s.pos.stop, 95);
+  assert.equal(setLevel(s, "target", 95), "target-long");
+  assert.equal(setLevel(s, "target", 110), null);
+  assert.equal(breakeven(s), "stop-long", "not ahead yet");
+  assert.equal(setLevel(s, "stop", null), null);
+  assert.equal(s.pos.stop, null);
+
+  const t = tradeStart([bar(100, 100, 100, 100), bar(100, 100, 94, 95), bar(95, 95, 95, 95)], 0, 2);
+  placeOrder(t, "short");
+  stepBar(t);
+  assert.equal(setLevel(t, "stop", 94), "stop-short");
+  assert.equal(setLevel(t, "target", 96), "target-short");
+  assert.equal(breakeven(t), null);
+  near(t.pos.stop, 100);
+});
+
+test("R stays measured against the first risk after the stop is moved", () => {
+  const bars = [bar(100, 100, 100, 100), bar(100, 104, 100, 104), bar(104, 104, 99, 100)];
+  const s = tradeStart(bars, 0, 2);
+  placeOrder(s, "long", { stop: 2 });
+  stepBar(s);
+  assert.equal(breakeven(s), null);
+  const t = stepBar(s)[0].trade;
+  assert.equal(t.reason, "stop");
+  near(t.exit, 100);
+  near(t.pct, 0);
+  near(t.r, 0);
+  near(t.stopPct, 2);
+});
+
+test("winning streaks", () => {
+  assert.deepEqual(winStreak([]), { now: 0, best: 0 });
+  assert.deepEqual(winStreak([{ pct: 1 }, { pct: 2 }, { pct: -1 }, { pct: 3 }]), { now: 1, best: 2 });
 });
 
 test("the review compounds trades and compares with holding", () => {

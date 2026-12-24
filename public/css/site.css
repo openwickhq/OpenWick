@@ -1377,7 +1377,27 @@ body.pz-full #pgMain { max-width: 1680px; padding: 0 20px 32px; }
 .pz-ticket { display: flex; flex-direction: column; gap: 12px; }
 .pz-tk-sides { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .pz-tk-side { min-width: 0; height: 56px; padding: 0 8px; font-size: 16px; border-radius: 14px; }
-.pz-field { display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; }
+.pz-field { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px; font-size: 12.5px; }
+.pz-field > .seg { grid-column: 1 / -1; }
+/* Placing a stop or target by clicking the chart. */
+.pz-pick { padding: 2px 9px; border: 1px solid var(--card-border); border-radius: 999px; background: transparent; color: var(--muted); font: inherit; font-size: 11.5px; font-weight: 600; cursor: pointer; }
+.pz-pick.on { border-color: var(--text); color: var(--text); }
+.pz-pick:disabled { opacity: 0.4; cursor: default; }
+.pz-picking .pg-canvas { cursor: crosshair; }
+.pz-rr.warn { color: var(--down); }
+.pz-tk-acts { display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: center; }
+.pz-tk-acts .pg-rbtn { height: 40px; white-space: nowrap; }
+.pz-tk-acts .pg-rbtn:disabled { opacity: 0.4; cursor: default; }
+/* A closed trade, for a moment over the chart. */
+.pz-flash { position: absolute; top: 16px; left: 50%; z-index: 5; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 22px; border-radius: 14px; background: var(--bg); border: 1.5px solid var(--card-border); box-shadow: var(--shadow); pointer-events: none; animation: pz-flash-in 260ms ease-out; }
+.pz-flash b { font-size: 13px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+.pz-flash span { font-size: 26px; font-weight: 750; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.pz-flash.up { border-color: var(--up); } .pz-flash.up span { color: var(--up); }
+.pz-flash.down { border-color: var(--down); } .pz-flash.down span { color: var(--down); }
+.pz-flash small { font-size: 12px; font-weight: 600; color: var(--up); }
+.pz-flash[hidden] { display: none; }
+@keyframes pz-flash-in { from { opacity: 0; transform: translate(-50%, -8px) scale(0.96); } }
+@media (prefers-reduced-motion: reduce) { .pz-flash { animation: none; } }
 .pz-field .seg button { flex: 1; min-width: 0; padding: 5px 0; font-size: 12px; border-radius: 7px; white-space: nowrap; }
 .pz-rr { margin: 0; font-size: 12.5px; line-height: 1.4; }
 .pz-tk-close { width: 100%; min-width: 0; height: 40px; font-size: 14px; }

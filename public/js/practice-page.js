@@ -215,6 +215,10 @@ async function startRound() {
   clearTimeout(auto);
   togglePlay(false);
   tr = null;
+  pick = null;
+  note = null;
+  $("#pgFlash").hidden = true;
+  $("#pgChart").classList.remove("pz-picking");
   choice = null;
   daily = D.readDaily(daily, today());
   if (isDaily() && D.dailyDone(daily, opts.dailyH)) {
@@ -298,9 +302,19 @@ function drawTools() {
   hint.textContent = tool === "trend" ? (trendFrom ? loc("Click the second point.") : loc("Click the first point.")) : tool === "hline" ? loc("Click a price on the chart.") : "";
 }
 function onChartClick(param) {
-  if (!tool || !param.point || !isTrade()) return;
+  if (!param.point || !isTrade()) return;
   const price = candles.coordinateToPrice(param.point.y);
   if (!Number.isFinite(price)) return;
+  // Placing the open trade's stop or target where the chart was clicked.
+  if (pick) {
+    const why = tr?.pos && phase === "trade" ? T.setLevel(tr, pick, price) : "flat";
+    if (why && why !== "flat") return say(problemText(why), true);
+    pick = null;
+    $("#pgChart").classList.remove("pz-picking");
+    drawTradeMarks();
+    return drawTradeState();
+  }
+  if (!tool) return;
   if (tool === "hline") {
     drawn.push({ line: candles.createPriceLine({ price, color: css("--text"), lineWidth: 2, lineStyle: LW.LineStyle.Solid, axisLabelVisible: true, title: "" }) });
     tool = null;
@@ -338,7 +352,13 @@ function makeChart() {
     handleScroll: false,
     handleScale: false,
   });
-  candles = chart.addSeries(LW.CandlestickSeries, { upColor: css("--candle-up"), downColor: css("--candle-down"), borderVisible: false, wickUpColor: css("--wick-up"), wickDownColor: css("--wick-down"), priceLineVisible: false, lastValueVisible: false });
+  // The price scale always takes in the trade's entry, stop and target, so their lines stay on screen.
+  const withLevels = (base) => {
+    const r = base();
+    if (!r?.priceRange || !levels.length) return r;
+    return { ...r, priceRange: { minValue: Math.min(r.priceRange.minValue, ...levels), maxValue: Math.max(r.priceRange.maxValue, ...levels) } };
+  };
+  candles = chart.addSeries(LW.CandlestickSeries, { upColor: css("--candle-up"), downColor: css("--candle-down"), borderVisible: false, wickUpColor: css("--wick-up"), wickDownColor: css("--wick-down"), priceLineVisible: false, lastValueVisible: false, autoscaleInfoProvider: withLevels });
   vols = chart.addSeries(LW.HistogramSeries, { priceScaleId: "vol", priceLineVisible: false, lastValueVisible: false, priceFormat: { type: "volume" } });
   chart.priceScale("vol").applyOptions({ scaleMargins: { top: 0.82, bottom: 0 }, visible: false });
   candles.createPriceLine({ price: 100, color: css("--muted"), lineWidth: 1, lineStyle: LW.LineStyle.Dashed, axisLabelVisible: true, title: "" });
@@ -369,26 +389,32 @@ const fitRange = () => {
   chart.timeScale().setVisibleLogicalRange(tr ? { from: n - P.SHOWN - 0.5, to: n + 6 } : { from: -1, to: view.past.length + horizonNow() + 1.5 });
   requestAnimationFrame(placeBox);
 };
-// Trade mode: the open trade's entry, stop and target as lines, and an arrow at each entry and a dot
-// at each exit.
-let lines = [], marks = null, preview = "long";
+// Trade mode: the open trade's entry, stop and target as lines at their prices, which stay put while
+// the bars move. Flat and paused, dashed lines show where the next order's stop and target would go
+// from the latest close (for a buy, or a sell while the pointer is on Sell); while the replay runs
+// flat there are none, so nothing slides along with the price. An arrow marks each entry and a dot
+// each exit. `levels` are the prices the scale keeps in view.
+let lines = [], levels = [], marks = null, preview = "long";
+const signed = (v) => `${v >= 0 ? "+" : "−"}${nf(1).format(Math.abs(v))}%`;
 function drawTradeMarks() {
   for (const l of lines) candles.removePriceLine(l);
   lines = [];
+  levels = [];
   marks ??= LW.createSeriesMarkers(candles, []);
   if (!tr) return marks.setMarkers([]);
   const p = tr.pos;
-  const add = (price, color, title, width = 1, style = LW.LineStyle.Solid) => lines.push(candles.createPriceLine({ price, color, lineWidth: width, lineStyle: style, axisLabelVisible: true, title }));
+  const add = (price, color, title, width = 1, style = LW.LineStyle.Solid) => {
+    lines.push(candles.createPriceLine({ price, color, lineWidth: width, lineStyle: style, axisLabelVisible: true, title }));
+    levels.push(price);
+  };
   if (p) {
-    add(p.entry, css("--text"), p.side === "long" ? loc("Long") : loc("Short"));
-    if (p.stop) add(p.stop, css("--down"), loc("Stop"), 3);
-    if (p.target) add(p.target, css("--up"), loc("Target"), 3);
-  } else if (phase === "trade" && (opts.stop || opts.target)) {
-    // Before a trade: where the stop and target would sit from the latest close, for a buy (or for a
-    // sell while the pointer is on Sell).
-    const last = tr.bars[tr.at].close, dir = preview === "short" ? -1 : 1;
-    if (opts.stop) add(last * (1 - (dir * opts.stop) / 100), css("--down"), `${loc("Stop")} ${dir > 0 ? "−" : "+"}${nf(0).format(opts.stop)}%`, 3, LW.LineStyle.LargeDashed);
-    if (opts.target) add(last * (1 + (dir * opts.target) / 100), css("--up"), `${loc("Target")} ${dir > 0 ? "+" : "−"}${nf(0).format(opts.target)}%`, 3, LW.LineStyle.LargeDashed);
+    add(p.entry, css("--muted"), sideText(p.side), 1, LW.LineStyle.Dashed);
+    if (p.stop != null) add(p.stop, css("--down"), `${loc("Stop")} ${signed(T.levelPct(p, p.stop))}`, 3);
+    if (p.target != null) add(p.target, css("--up"), `${loc("Target")} ${signed(T.levelPct(p, p.target))}`, 3);
+  } else if (phase === "trade" && !play && (opts.stop || opts.target)) {
+    const last = T.lastClose(tr), dir = preview === "short" ? -1 : 1;
+    if (opts.stop) add(T.levelAt(last, dir, "stop", opts.stop), css("--down"), `${loc("Stop")} ${signed(-opts.stop)}`, 2, LW.LineStyle.LargeDashed);
+    if (opts.target) add(T.levelAt(last, dir, "target", opts.target), css("--up"), `${loc("Target")} ${signed(opts.target)}`, 2, LW.LineStyle.LargeDashed);
   }
   // Bar k of the replay is drawn at time (k + 1) days, as roundView() numbers them.
   const at = (k) => (k + 1) * 86400;
@@ -536,27 +562,49 @@ function drawAsk() {
 // The simulator's account starts at 10,000 (no currency: the prices are rebased), and each trade
 // uses all of it.
 const START = 10000;
+// `resume`: the replay was paused by a stop or target, so the next order sets it going again.
+let pick = null, note = null, noteTimer = 0, flashTimer = 0, resume = false;
 function trade(action) {
   if (phase !== "trade" || !tr) return;
   const first = !tr.pos && !tr.trades.length;
-  if (!T.placeOrder(tr, action, { stop: opts.stop, target: opts.target }).length) return;
+  const events = T.placeOrder(tr, action, { stop: opts.stop, target: opts.target });
+  if (!events.length) return;
+  pick = null;
+  $("#pgChart").classList.remove("pz-picking");
+  const out = events.find((e) => e.type === "exit");
+  if (out) flash(out.trade);
   drawTradeMarks();
   drawTradeState();
-  // The first trade on a chart sets the replay going; Space pauses it.
-  if (first && tr.pos && !play) togglePlay(true);
+  // The first trade on a chart sets the replay going, and so does one right after a stop or target
+  // paused it; Space pauses it.
+  if ((first || resume) && tr.pos && !play) togglePlay(true);
 }
 function stepTrade() {
   if (phase !== "trade" || !tr) return;
-  T.stepBar(tr);
+  const events = T.stepBar(tr);
   setBars(tr.at - tr.from);
-  drawTradeMarks();
   if (tr.at >= tr.last) return finishTrade();
+  // A stop or target that fills pauses the replay, so the next trade is a choice, not a blur.
+  const out = events.find((e) => e.type === "exit");
+  if (out) {
+    pick = null;
+    $("#pgChart").classList.remove("pz-picking");
+    flash(out.trade);
+    if (play) {
+      togglePlay(false);
+      resume = true;
+      return;
+    }
+  }
+  drawTradeMarks();
   drawTradeState();
 }
 function togglePlay(on = !play) {
+  resume = false;
   clearInterval(play);
   play = 0;
   if (on && phase === "trade") play = setInterval(stepTrade, 1000 / (2 * opts.speed));
+  if (tr) drawTradeMarks();
   drawTradeState();
 }
 function endEarly() {
@@ -564,6 +612,32 @@ function endEarly() {
   T.finishEarly(tr);
   drawTradeMarks();
   finishTrade();
+}
+// A closed trade, for a moment over the chart: how it ended, its result and R, and the winning run.
+function flash(t) {
+  const box = $("#pgFlash");
+  const head = t.reason === "target" ? loc("Target hit") : t.reason === "stop" ? loc("Stopped out") : loc("Trade closed");
+  const run = T.winStreak(tr.trades).now;
+  box.className = `pz-flash ${tone(t.pct)}`;
+  box.innerHTML = `<b>${esc(head)}</b><span>${pct(t.pct)}${Number.isFinite(t.r) ? ` · ${fmtR(t.r)}` : ""}</span>${run > 1 ? `<small>${esc(loc("Winning streak"))} ${nf(0).format(run)}</small>` : ""}`;
+  box.hidden = false;
+  clearTimeout(flashTimer);
+  flashTimer = setTimeout(() => (box.hidden = true), 2600);
+}
+// A short line under the stop and target: a warning for a moment, otherwise the trade's risk.
+function say(text, warn = false) {
+  note = { text, warn };
+  clearTimeout(noteTimer);
+  noteTimer = setTimeout(() => ((note = null), drawTradeState()), 4000);
+  drawTradeState();
+}
+function problemText(why) {
+  return {
+    "stop-long": loc("A stop for a long trade goes below the price now."),
+    "stop-short": loc("A stop for a short trade goes above the price now."),
+    "target-long": loc("A target for a long trade goes above the price now."),
+    "target-short": loc("A target for a short trade goes below the price now."),
+  }[why] || "";
 }
 const REASON = { stop: () => loc("Stop"), target: () => loc("Target"), close: () => loc("Closed"), reverse: () => loc("Reversed"), end: () => loc("End of chart") };
 const sideText = (side) => (side === "long" ? loc("Long") : loc("Short"));
@@ -603,10 +677,11 @@ function drawTicket() {
       <button type="button" class="pg-btn pz-fill-down pz-tk-side" data-t="short">${esc(loc("Sell"))}<kbd>↓</kbd></button>
     </div>
     <div class="pz-live" id="pgPnl"></div>
-    <div class="pz-field"><span class="muted">${esc(loc("Stop"))}</span><div class="seg small" id="pgStop">${pctSeg(T.STOPS, opts.stop)}</div></div>
-    <div class="pz-field"><span class="muted">${esc(loc("Target"))}</span><div class="seg small" id="pgTarget">${pctSeg(T.TARGETS, opts.target)}</div></div>
+    <div class="pz-field"><span class="muted">${esc(loc("Stop"))}</span><button type="button" class="pz-pick" data-pick="stop">${esc(loc("On chart"))}</button><div class="seg small" id="pgStop">${pctSeg(T.STOPS, opts.stop)}</div></div>
+    <div class="pz-field"><span class="muted">${esc(loc("Target"))}</span><button type="button" class="pz-pick" data-pick="target">${esc(loc("On chart"))}</button><div class="seg small" id="pgTarget">${pctSeg(T.TARGETS, opts.target)}</div></div>
     <p class="pz-rr muted" id="pgRR"></p>
-    <button type="button" class="pg-btn pz-tk-close" data-t="close">${esc(loc("Close trade"))}<kbd>X</kbd></button>
+    <div class="pz-tk-acts"><button type="button" class="pg-rbtn" data-t="be">${esc(loc("Move stop to entry"))}</button>
+    <button type="button" class="pg-btn pz-tk-close" data-t="close">${esc(loc("Close trade"))}<kbd>X</kbd></button></div>
     <div class="pz-sec"><h4>${esc(loc("Position"))}</h4><div class="pz-kv" id="pgPosKv"></div></div>
     <div class="pz-sec"><h4>${esc(loc("Account"))}</h4><div class="pz-kv" id="pgAcctKv"></div></div></div>`;
   drawTradeState();
@@ -637,8 +712,20 @@ function drawTradeState() {
   btn("close").disabled = !live || !p;
   btn("long").classList.toggle("on", p?.side === "long");
   btn("short").classList.toggle("on", p?.side === "short");
-  const stop = p ? p.stopPct : opts.stop, target = p ? p.targetPct : opts.target;
-  $("#pgRR").textContent = stop && target ? loc("Reward to risk {r}", { r: nf(1).format(target / stop) }) : stop ? loc("Risk {n} per trade", { n: `${nf(0).format(stop)}%` }) : loc("No stop: the trade runs until you close it.");
+  // The stop and target as percent distances: the open trade's from its entry, else the next order's.
+  const stop = p ? (p.stop == null ? null : -T.levelPct(p, p.stop)) : opts.stop, target = p ? T.levelPct(p, p.target) : opts.target;
+  for (const [id, cur] of [["pgStop", stop], ["pgTarget", target]])
+    for (const b of tk.querySelectorAll(`#${id} [data-k]`)) b.classList.toggle("active", b.dataset.k === "" ? cur == null : cur != null && Math.abs(cur - Number(b.dataset.k)) < 1e-6);
+  for (const b of tk.querySelectorAll("[data-pick]")) {
+    b.disabled = !live || !p;
+    b.classList.toggle("on", pick === b.dataset.pick);
+  }
+  btn("be").disabled = !live || !p || !!T.levelProblem(tr, "stop", p.entry) || p.stop === p.entry;
+  const rr = pick === "stop" ? loc("Click the chart where the stop goes.") : pick === "target" ? loc("Click the chart where the target goes.")
+    : stop != null && stop <= 0 ? loc("The stop is at your entry or better.")
+    : stop && target ? loc("Reward to risk {r}", { r: nf(1).format(target / stop) }) : stop ? loc("Risk {n} per trade", { n: `${nf(stop % 1 ? 1 : 0).format(stop)}%` }) : loc("No stop: the trade runs until you close it.");
+  $("#pgRR").textContent = note?.text || rr;
+  $("#pgRR").classList.toggle("warn", !!note?.warn);
   const fmt = (v) => (Number.isFinite(v) ? nf(2).format(v) : "—");
   const open = tr ? T.openPct(tr) : null;
   $("#pgPnl").innerHTML = p
@@ -646,13 +733,13 @@ function drawTradeState() {
     : `<span class="muted">${esc(loc("Open P&L"))}</span><b class="flat">${esc(loc("Flat"))}</b>`;
   $("#pgPosKv").innerHTML = kv(p
     ? [[loc("Side"), esc(sideText(p.side)), p.side === "long" ? "up" : "down"], [loc("Entry"), fmt(p.entry)], [loc("Last"), fmt(tr.bars[tr.at].close)], [loc("Stop"), fmt(p.stop)], [loc("Target"), fmt(p.target)],
-      [loc("Open P&L"), `${pct(open)}${p.stopPct ? ` · ${fmtR(open / p.stopPct)}` : ""}`, tone(open)]]
+      [loc("Open P&L"), `${pct(open)}${p.risk ? ` · ${fmtR(open / p.risk)}` : ""}`, tone(open)]]
     : [[loc("Side"), esc(loc("Flat"))]]);
   const closed = tr ? T.equityCurve(tr.trades).at(-1) : 0;
   const balance = START * (1 + closed / 100), equity = balance * (1 + (open ?? 0) / 100);
   const wins = tr ? tr.trades.filter((x) => x.pct > 0).length : 0, n = tr ? tr.trades.length : 0;
   $("#pgAcctKv").innerHTML = kv([[loc("Balance"), nf(2).format(balance)], [loc("Equity"), nf(2).format(equity), tone(equity - START)], [loc("Return"), pct((equity / START - 1) * 100), tone(equity - START)],
-    [loc("Trades"), nf(0).format(n)], [loc("Win rate"), n ? share((wins / n) * 100) : "—"]]);
+    [loc("Trades"), nf(0).format(n)], [loc("Win rate"), n ? share((wins / n) * 100) : "—"], [loc("Winning streak"), nf(0).format(tr ? T.winStreak(tr.trades).now : 0)]]);
   const pb = $("#pgPlay");
   if (!pb.hidden && pb.firstChild && tr) {
     pb.querySelector("[data-t=play]").innerHTML = `${play ? PAUSE : PLAY}${esc(play ? loc("Pause") : loc("Play"))}<kbd>${esc(loc("Space"))}</kbd>`;
@@ -679,7 +766,19 @@ function onTradeClick(e) {
   if (k === "step") return togglePlay(false), stepTrade();
   if (k === "play") return togglePlay();
   if (k === "finish") return endEarly();
+  if (k === "be") {
+    const why = tr ? T.breakeven(tr) : "flat";
+    if (why) return why !== "flat" && say(problemText(why), true);
+    drawTradeMarks();
+    return drawTradeState();
+  }
   if (k) return trade(k);
+  const pk = e.target.closest("[data-pick]")?.dataset.pick;
+  if (pk) {
+    pick = pick === pk || !tr?.pos ? null : pk;
+    $("#pgChart").classList.toggle("pz-picking", !!pick);
+    return drawTradeState();
+  }
   const seg = e.target.closest(".seg"), v = e.target.closest("[data-k]")?.dataset.k;
   if (!seg || v == null) return;
   if (seg.id === "pgSpeed") {
@@ -687,12 +786,18 @@ function onTradeClick(e) {
     keepOpts();
     if (play) togglePlay(true);
   } else if (seg.id === "pgStop" || seg.id === "pgTarget") {
-    opts[seg.id === "pgStop" ? "stop" : "target"] = v === "" ? null : Number(v);
+    const kind = seg.id === "pgStop" ? "stop" : "target", n = v === "" ? null : Number(v);
+    // An open trade's level moves to that distance from its entry, if that's still a valid place;
+    // either way it becomes the setting for the next order.
+    if (tr?.pos && phase === "trade") {
+      const why = T.setLevel(tr, kind, n == null ? null : T.levelAt(tr.pos.entry, tr.pos.dir, kind, n));
+      if (why) return say(problemText(why), true);
+    }
+    opts[kind] = n;
     keepOpts();
-    // The open trade takes the new exits, measured from its entry.
-    if (tr?.pos && phase === "trade") T.setExits(tr, { stop: opts.stop, target: opts.target });
     drawTradeMarks();
     drawTradeState();
+    return;
   } else return;
   for (const b of seg.querySelectorAll("[data-k]")) b.classList.toggle("active", b.dataset.k === v);
 }
@@ -1142,7 +1247,7 @@ function page() {
           <div class="pg-reset pz-set-wide" id="pgReset"></div>
         </div>
         <div class="pz-tools" id="pgTools" hidden><div class="pz-tool-group" id="pgInd" aria-label="${esc(loc("Indicators"))}"></div><span class="pz-tool-sep"></span><div class="pz-tool-group" id="pgDraw"></div><span class="muted pz-tool-hint" id="pgDrawHint"></span></div>
-        <div class="pg-chart" id="pgChart"><div class="pg-future" id="pgFuture" hidden><span></span></div><div class="pg-msg" id="pgMsg" hidden></div></div>
+        <div class="pg-chart" id="pgChart"><div class="pz-flash" id="pgFlash" hidden></div><div class="pg-future" id="pgFuture" hidden><span></span></div><div class="pg-msg" id="pgMsg" hidden></div></div>
         <div class="pz-play" id="pgPlay" hidden></div>
       </section>
       <div class="pz-side"><aside class="pz-pad panel" id="pgPad" aria-live="polite"></aside>
@@ -1273,6 +1378,11 @@ document.addEventListener("keydown", (e) => {
     return startGame(k);
   }
   if (e.key === "Escape") {
+    if (pick) {
+      pick = null;
+      $("#pgChart").classList.remove("pz-picking");
+      return drawTradeState();
+    }
     if (!$("#pgSettings").hidden) return showSettings(false);
     return showMenu(true);
   }
