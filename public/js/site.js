@@ -14,6 +14,7 @@ import { adoptOld, onThemeChange as onTheme, toggleTheme } from "./theme.js";
 import { EXCHANGES, sessionNow, shortName, bigMoney } from "../lib/markets.js";
 import { trackVisit } from "./last-visit.js";
 import { mountPalette, openPalette, paletteKeys } from "./palette.js";
+import { startGlossary } from "./glossary.js";
 
 // The captions the server sends (lib/market-info.js), translated here.
 locx("Latest Indian market headlines"); locx("Latest crypto headlines"); locx("Latest {place} market headlines");
@@ -415,6 +416,7 @@ export async function mountSite(active) {
   };
   $("#themeBtn").onclick = () => toggleTheme();
   fitHeader(header);
+  startGlossary();
   // Star buttons anywhere on the page (captured first, so a star inside a link or row only opens the menu).
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-watch]");

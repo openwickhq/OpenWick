@@ -37,6 +37,7 @@ import { homePicture, setHomePicture, clearHomePicture } from "./home-picture.js
 import { trackVisit } from "./last-visit.js";
 import { openShareCard } from "./share-card.js";
 import { backupSettings, reloadWithoutSaving } from "./backup-settings.js";
+import { startGlossary, glossaryOn, setGlossary } from "./glossary.js";
 
 trackVisit(); // for "Since you were last here" on the home page
 
@@ -1620,6 +1621,8 @@ class App {
     const bk = backupSettings(this);
     // The interface language is kept on this computer (i18n.js), not with the charts; Ok applies it.
     let pickedLang = savedLang();
+    // Tips on finance terms (glossary.js) are kept on this computer too; Ok applies the choice.
+    let pickedGloss = glossaryOn();
     const langSelect = () => `<select class="st-select" data-lang>${[["auto", loc("Same as the system")], ...LANGS].map(([code, name]) => `<option value="${code}" ${code === pickedLang ? "selected" : ""}>${esc(name)}</option>`).join("")}</select>`;
     // The proxy is kept by the server (data/proxy.json), not with the charts: Ok sends it there and it
     // applies to the next request. Test connection tries what's typed in, before it's saved.
@@ -1693,7 +1696,10 @@ class App {
       (SYMBOL_COLOURS.some((k) => v[k])
         ? `<div class="th-warn"><span>${esc(loc("Settings → Symbol has its own candle colours, and they come first."))}</span><button class="btn" data-th-symbol>${esc(loc("Use the theme's candle colours"))}</button></div>`
         : "") +
-      thFoot() + homePic();
+      thFoot() + homePic() +
+      head(loc("Finance terms")) +
+      row(`<label class="st-check"><input type="checkbox" data-gloss-on ${pickedGloss ? "checked" : ""}><span class="box"></span><span>${esc(loc("Tips on finance terms"))}</span></label>`, "") +
+      note(esc(loc("A dotted line under terms such as P/E, RSI or drawdown in the screener, stock pages, calculators, journal and portfolio. Point at one, or tap it, for a short explanation. Every OpenWick page follows this choice.")));
     const homePic = () => {
       const mine = homePicture();
       return head(loc("Home page picture")) +
@@ -1795,6 +1801,7 @@ class App {
     });
     card.addEventListener("change", (e) => {
       if (e.target.matches("[data-lang]")) pickedLang = e.target.value;
+      if (e.target.matches("[data-gloss-on]")) pickedGloss = e.target.checked;
       if (e.target.matches("[data-px-mode]")) {
         px.mode = e.target.value;
         px.error = "";
@@ -1913,6 +1920,7 @@ class App {
       const reload = v.utc !== before.utc || v.bars !== before.bars || v.corpActions !== before.corpActions;
       this._onModalClose = null;
       if (JSON.stringify(th) !== JSON.stringify(thBefore)) saveChoice(th);
+      if (pickedGloss !== glossaryOn()) setGlossary(pickedGloss);
       Object.assign(this.settings, v);
       this.closeModal();
       this.persist();
@@ -2354,6 +2362,7 @@ class App {
 
 const app = new App();
 window.app = app;
+startGlossary();
 // A change made just before the page closes or is hidden is saved at once, not 0.4 s later.
 window.addEventListener("pagehide", () => app.flushSave(true));
 document.addEventListener("visibilitychange", () => document.visibilityState === "hidden" && app.flushSave(true));
