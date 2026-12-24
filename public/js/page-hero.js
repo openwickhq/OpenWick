@@ -8,6 +8,7 @@ import { esc } from "./api.js";
 import { lang } from "./i18n.js";
 
 const W = 360, H = 120;
+const VIEW = { globe: [178, 0, 144, 120], funnel: [164, 0, 172, 120], paper: [170, 2, 192, 116], notebook: [180, 0, 182, 120], keypad: [184, 0, 178, 120] };
 const ms = (v) => `style="--d:${Math.round(v)}ms"`;
 
 // The header goes in front of `before`; the page's own title there is then hidden (.has-ph).
@@ -22,7 +23,9 @@ export function mountHero(before, title, text, kind) {
 export function drawArt(fig, kind) {
   const scene = { globe, funnel, paper, notebook, keypad }[kind];
   if (!scene) return (fig.hidden = true);
-  fig.innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="ph-${kind}">${scene()}</svg>`;
+  // Each scene is drawn on the right of a 360 by 120 sheet; the view crops to it so it fills its space.
+  const [x, y, w, h] = VIEW[kind];
+  fig.innerHTML = `<svg viewBox="${x} ${y} ${w} ${h}" style="aspect-ratio:${w} / ${h}" class="ph-${kind}">${scene()}</svg>`;
   fig.classList.add("on");
 }
 

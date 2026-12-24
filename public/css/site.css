@@ -1450,15 +1450,15 @@ body.pz-full #pgMain { max-width: 1680px; padding: 0 20px 32px; }
 
 /* ---------- the small header of the main pages (page-hero.js): the page name and a line about it
    on the left, a small picture drawn in once on the right; as on the Practice start screen. ---------- */
-.ph { display: flex; align-items: center; justify-content: space-between; gap: 28px; padding: 26px 0 4px; }
+.ph { display: flex; align-items: center; justify-content: space-between; gap: 32px; min-height: 196px; margin: 22px 0 6px; padding: 20px 36px; border: 1.5px solid var(--card-border); border-radius: 14px; }
 .ph-text { min-width: 0; }
-.ph-text h1 { margin: 0; font-size: 34px; letter-spacing: -0.03em; color: var(--text); }
-.ph-text p { margin: 6px 0 0; max-width: 540px; color: var(--muted); font-size: 15px; line-height: 1.5; }
+.ph-text h1 { margin: 0; font-size: 42px; line-height: 1.05; letter-spacing: -0.035em; color: var(--text); }
+.ph-text p { margin: 10px 0 0; max-width: 480px; color: var(--muted); font-size: 16px; line-height: 1.5; }
 .has-ph .pg-head > h1, .has-ph .jn-brand > h1 { display: none; }
 .ph + .pg-head, .ph + .jn-bar { padding-top: 12px; }
-.ph-art { position: relative; flex: none; width: 360px; height: 120px; margin: 0; }
+.ph-art { position: relative; flex: none; display: flex; justify-content: flex-end; height: 180px; margin: 0; }
 .ph-art:not(.on) { visibility: hidden; }
-.ph-art svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.ph-art svg { display: block; width: auto; height: 100%; overflow: visible; }
 .ph-art svg svg { overflow: hidden; }
 .ph-art rect, .ph-art circle, .ph-art text { stroke: none; }
 .ph-ln, .ph-rim, .ph-arc, .ph-margin, .ph-pen, .ph-mark { fill: none; stroke-linecap: round; stroke-linejoin: round; }
@@ -1505,7 +1505,8 @@ body.pz-full #pgMain { max-width: 1680px; padding: 0 20px 32px; }
 @keyframes ph-tape { to { transform: translateX(-276px); } }
 @keyframes ph-press { 0% { fill: transparent; } 30% { fill: var(--card-border); } 100% { fill: transparent; } }
 @keyframes ph-press-eq { 0% { fill: transparent; } 100% { fill: var(--up); fill-opacity: 0.25; } }
-@media (max-width: 760px) { .ph-art { display: none; } .ph-text h1 { font-size: 28px; } }
+@media (max-width: 980px) { .ph-art { height: 140px; } .ph { min-height: 160px; padding: 18px 24px; } }
+@media (max-width: 760px) { .ph-art { display: none; } .ph { min-height: 0; } .ph-text h1 { font-size: 30px; } }
 @media (prefers-reduced-motion: reduce) {
   .ph-art * { animation: none !important; }
   .ph-arc, .ph-pen, .ph-mark { stroke-dashoffset: 0; }
@@ -1513,4 +1514,5 @@ body.pz-full #pgMain { max-width: 1680px; padding: 0 20px 32px; }
   .ph-write { transform: none; }
   .ph-pass { opacity: 1; transform: translate(var(--x1), 100px); }
 }
-.jn > .ph { padding-top: 4px; }
+.jn > .ph { margin-top: 4px; }
+.cx-hero.ph { margin-bottom: 22px; }
