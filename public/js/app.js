@@ -206,9 +206,11 @@ class App {
     // /chart?symbol=…&tf=…&replay=<unix time>, from a trade on the Journal page: replay from a little
     // before that moment once the chart has loaded (onPaneLoaded).
     if (Number(qp.get("replay")) > 0) this.pendingReplay = { t: Number(qp.get("replay")), tf: qp.get("tf") || null };
+    let dateSym = null;
     if (qp.get("symbol")) {
       try {
         const r = await api.get(`/api/resolve?symbol=${encodeURIComponent(qp.get("symbol"))}`);
+        dateSym = r.id;
         this.setSymbol(r.id);
       } catch (e) {
         this.toast(esc(e.message), "err");
@@ -217,6 +219,9 @@ class App {
     if (qp.get("tf")) {
       try { parseTf(qp.get("tf")); this.setTf(qp.get("tf")); } catch { /* ignore a bad interval */ }
     }
+    // …&date=<unix time>, from the Practice page: shows the bars around that date once the chart has
+    // loaded (set after the symbol and interval, so it waits for their load).
+    if (dateSym && Number(qp.get("date")) > 0) this.pendingDate = { t: Number(qp.get("date")), tf: qp.get("tf") || null, symbol: dateSym };
     const tab = qp.get("tab");
     // Old links: the screener and heatmap moved to their own pages.
     if (tab === "screener" || tab === "heatmap") location.href = `/${tab}`;
@@ -742,6 +747,7 @@ class App {
       this.syncToolbar();
       this.panels?.onActiveChange?.();
       if (this.pendingReplay && (!this.pendingReplay.tf || this.pendingReplay.tf === pane.cfg.tf)) this.replayFromJournal(pane);
+      if (this.pendingDate?.symbol === pane.cfg.symbol && (!this.pendingDate.tf || this.pendingDate.tf === pane.cfg.tf)) this.showDate(pane);
     }
   }
   async replayFromJournal(pane) {
@@ -753,6 +759,17 @@ class App {
     if (i < 0 || pane.bars[0].time > t) return this.toast(loc("This chart's history doesn't go back to that trade. Pick a longer timeframe, or more bars in Settings → General."), "err");
     pane.startReplay(Math.max(1, i - 30));
     this.toast(loc("Replaying from 30 bars before your entry. Press play, or step forward bar by bar."));
+  }
+
+  async showDate(pane) {
+    const { t } = this.pendingDate;
+    this.pendingDate = null;
+    await null; // the background history load starts just after onPaneLoaded
+    if (pane.bars.length && pane.bars[0].time > t && pane.moreLoading) await pane.moreLoading.catch(() => {});
+    const bars = pane.shown?.length ? pane.shown : pane.bars;
+    const i = bars.findLastIndex((b) => b.time <= t);
+    if (i < 0) return;
+    pane.chart.timeScale().setVisibleLogicalRange({ from: i - 120, to: i + 40 });
   }
 
   // ---------- toolbar ----------
