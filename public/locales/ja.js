@@ -2660,4 +2660,21 @@ export default {
   "{x}x its usual daily move": "普段の1日の値動きの {x} 倍",
   "Test message from OpenWick. Alerts set to go to your phone will arrive like this.": "OpenWick からのテストメッセージです。スマートフォンに送るよう設定したアラートは、このように届きます。",
   // end phone notifications
+  // Share card (share-card.js)
+  "Share card": "シェアカード",
+  "Unchanged": "変わらず",
+  "Up {pct} in {cur}": "{cur} 建てで {pct} 上昇",
+  "Down {pct} in {cur}": "{cur} 建てで {pct} 下落",
+  "Up {pct}": "{pct} 上昇",
+  "Down {pct}": "{pct} 下落",
+  "{index} {pct} at the same time": "同時刻の {index} {pct}",
+  "This period": "この期間",
+  "Making the card…": "カードを作成中…",
+  "Wide": "横長",
+  "Square": "正方形",
+  "OpenWick mark in the corner": "隅に OpenWick のマーク",
+  "Download": "ダウンロード",
+  "Facts line for the bar of {date}": "{date} の足のファクト行",
+  "Couldn't make the card: {error}": "カードを作成できませんでした: {error}",
+  "Card copied. Paste it into a post or a message.": "カードをコピーしました。投稿やメッセージに貼り付けられます。",
 };

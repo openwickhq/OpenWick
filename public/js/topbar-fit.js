@@ -4,7 +4,7 @@
 import { loc } from "./i18n.js";
 
 const STEPS = [
-  { more: ["#fullBtn", "#snapBtn", "#csvBtn", "#themeBtn"] },
+  { more: ["#fullBtn", "#snapBtn", "#shareBtn", "#csvBtn", "#themeBtn"] },
   { more: ["#compareBtn"] },
   { more: ["#undoBtn", "#redoBtn"] },
   { fold: ["#tbQuote .tq-chg"] },
@@ -19,7 +19,7 @@ const STEPS = [
 const CHART_STEPS = [["#typeLabel", "#gridLabel"], ["#alertBtn > span", "#replayBtn > span"], ["#layoutName"], ["#indicatorsBtn > span", "#syncLabel > span"]];
 // What each button is called in the More menu.
 const LABEL = {
-  fullBtn: loc("Fullscreen"), snapBtn: loc("Download chart image"), csvBtn: loc("Export chart data (CSV)"), themeBtn: loc("Light / dark theme"),
+  fullBtn: loc("Fullscreen"), snapBtn: loc("Download chart image"), shareBtn: loc("Share card"), csvBtn: loc("Export chart data (CSV)"), themeBtn: loc("Light / dark theme"),
   syncLabel: loc("Same symbol on every chart"), tplBtn: loc("Chart templates"), compareBtn: loc("Compare or add symbol"),
   undoBtn: loc("Undo"), redoBtn: loc("Redo"), settingsBtn: loc("Settings"), replayBtn: loc("Bar replay"), alertBtn: loc("Create alert"),
 };

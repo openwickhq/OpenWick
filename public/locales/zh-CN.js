@@ -2660,4 +2660,21 @@ export default {
   "{x}x its usual daily move": "是平时日波动的 {x} 倍",
   "Test message from OpenWick. Alerts set to go to your phone will arrive like this.": "这是来自 OpenWick 的测试消息。设为发送到手机的提醒会像这样送达。",
   // end phone notifications
+  // Share card (share-card.js)
+  "Share card": "分享卡片",
+  "Unchanged": "不变",
+  "Up {pct} in {cur}": "以 {cur} 计上涨 {pct}",
+  "Down {pct} in {cur}": "以 {cur} 计下跌 {pct}",
+  "Up {pct}": "上涨 {pct}",
+  "Down {pct}": "下跌 {pct}",
+  "{index} {pct} at the same time": "同期 {index} {pct}",
+  "This period": "本期间",
+  "Making the card…": "正在生成卡片…",
+  "Wide": "宽幅",
+  "Square": "方形",
+  "OpenWick mark in the corner": "角落显示 OpenWick 标志",
+  "Download": "下载",
+  "Facts line for the bar of {date}": "{date} 这根 K 线的事实",
+  "Couldn't make the card: {error}": "无法生成卡片：{error}",
+  "Card copied. Paste it into a post or a message.": "卡片已复制。可粘贴到帖子或消息中。",
 };

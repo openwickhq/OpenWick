@@ -34,6 +34,7 @@ import "./selects.js";
 import { initTopbarFit } from "./topbar-fit.js";
 import { homePicture, setHomePicture, clearHomePicture } from "./home-picture.js";
 import { trackVisit } from "./last-visit.js";
+import { openShareCard } from "./share-card.js";
 
 trackVisit(); // for "Since you were last here" on the home page
 
@@ -867,6 +868,7 @@ class App {
       const name = `${ticker(p.cfg.symbol)}-${p.cfg.tf}.png`;
       p.screenshot().toBlob((b) => { if (b) download(name, b); });
     };
+    $("#shareBtn").onclick = () => openShareCard(this.active);
     $("#csvBtn").onclick = () => this.exportCsv();
     $("#themeBtn").onclick = () => toggleTheme();
     $("#settingsBtn").onclick = () => this.openSettings();
@@ -901,6 +903,7 @@ class App {
     const disabled = !pane.chartDataReady;
     $("#csvBtn").disabled = disabled;
     $("#snapBtn").disabled = disabled;
+    $("#shareBtn").disabled = disabled;
     this.updateTitle();
   }
 

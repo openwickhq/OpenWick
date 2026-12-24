@@ -2660,4 +2660,21 @@ export default {
   "{x}x its usual daily move": "{x} volte il suo movimento giornaliero abituale",
   "Test message from OpenWick. Alerts set to go to your phone will arrive like this.": "Messaggio di prova da OpenWick. Gli avvisi da inviare al telefono arriveranno così.",
   // end phone notifications
+  // Share card (share-card.js)
+  "Share card": "Scheda da condividere",
+  "Unchanged": "Invariato",
+  "Up {pct} in {cur}": "In rialzo del {pct} in {cur}",
+  "Down {pct} in {cur}": "In ribasso del {pct} in {cur}",
+  "Up {pct}": "In rialzo del {pct}",
+  "Down {pct}": "In ribasso del {pct}",
+  "{index} {pct} at the same time": "{index} {pct} nello stesso momento",
+  "This period": "Questo periodo",
+  "Making the card…": "Creazione della scheda…",
+  "Wide": "Larga",
+  "Square": "Quadrata",
+  "OpenWick mark in the corner": "Marchio OpenWick nell'angolo",
+  "Download": "Scarica",
+  "Facts line for the bar of {date}": "Riga di fatti per la barra del {date}",
+  "Couldn't make the card: {error}": "Impossibile creare la scheda: {error}",
+  "Card copied. Paste it into a post or a message.": "Scheda copiata. Incollala in un post o in un messaggio.",
 };

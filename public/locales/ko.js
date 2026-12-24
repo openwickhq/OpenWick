@@ -2660,4 +2660,21 @@ export default {
   "{x}x its usual daily move": "평소 하루 움직임의 {x}배",
   "Test message from OpenWick. Alerts set to go to your phone will arrive like this.": "OpenWick 테스트 메시지입니다. 휴대폰으로 보내도록 설정한 알림은 이렇게 도착합니다.",
   // end phone notifications
+  // Share card (share-card.js)
+  "Share card": "공유 카드",
+  "Unchanged": "변동 없음",
+  "Up {pct} in {cur}": "{cur} 기준 {pct} 상승",
+  "Down {pct} in {cur}": "{cur} 기준 {pct} 하락",
+  "Up {pct}": "{pct} 상승",
+  "Down {pct}": "{pct} 하락",
+  "{index} {pct} at the same time": "같은 시간 {index} {pct}",
+  "This period": "이 기간",
+  "Making the card…": "카드를 만드는 중…",
+  "Wide": "가로형",
+  "Square": "정사각형",
+  "OpenWick mark in the corner": "모서리에 OpenWick 표시",
+  "Download": "다운로드",
+  "Facts line for the bar of {date}": "{date} 봉의 사실 한 줄",
+  "Couldn't make the card: {error}": "카드를 만들 수 없습니다: {error}",
+  "Card copied. Paste it into a post or a message.": "카드를 복사했습니다. 게시물이나 메시지에 붙여 넣으세요.",
 };
