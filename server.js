@@ -200,7 +200,7 @@ const phoneName = (s) => {
   const x = Object.values(company.describe([s]))[0];
   return x && (x.listed || x.nifty500) ? x.name : null;
 };
-const phone = phoneWifi.createPhone({
+const phoneLan = phoneWifi.createPhone({
   load: () => store.read("phone-wifi", {}),
   save: (c) => store.write("phone-wifi", c),
   publicDir: PUBLIC,
@@ -208,7 +208,7 @@ const phone = phoneWifi.createPhone({
   log: bgLog,
   views: phoneViews({
     state: () => store.read("state", {}),
-    portfolio: () => store.read("portfolio", { holdings: [] }),
+    portfolio: () => ledger.portfolioView(store.read("portfolio", { holdings: [], source: null })),
     alertLog: () => alerts.history(),
     setup: () => store.read("setup", null),
     quotes: (symbols) => data.getQuotes(symbols),
@@ -218,7 +218,7 @@ const phone = phoneWifi.createPhone({
     name: phoneName,
   }),
 });
-export const phoneAccess = phone; // for test/phone-wifi.test.js
+export const phoneAccess = phoneLan; // for test/phone-wifi.test.js
 
 // The server only answers to this machine's browser. Writes need a custom header, which a random
 // website can't add to a cross-site request, so other pages can't drive your terminal.
@@ -512,7 +512,7 @@ async function handle(req, res) {
     // computer itself, whatever HOST is, since the answer holds the pairing code.
     if (p === "/api/phone-wifi" || p.startsWith("/api/phone-wifi/")) {
       if (!phoneWifi.isLoopback(req.socket.remoteAddress)) throw httpError(403, "Only from this computer");
-      const [status, out] = await phone.localApi(req.method, p, req.method === "POST" ? await readBody(req, 1e4) : {});
+      const [status, out] = await phoneLan.localApi(req.method, p, req.method === "POST" ? await readBody(req, 1e4) : {});
       return send(res, status, out);
     }
     if (p === "/api/resolve") {
@@ -1026,7 +1026,7 @@ if (isMain) {
     forgetLogos: (c) => logos.forgetCountry(c),
   });
   markets.startUpkeep((m) => console.log(`  ${m}`));
-  if (phone.enabled) phone.listen().catch((e) => bgLog(`Phone access: ${e.message}`));
+  if (phoneLan.enabled) phoneLan.listen().catch((e) => bgLog(`Phone access: ${e.message}`));
   console.log(
     `\n  OpenWick ${VERSION} is running\n\n  Open:  ${url}\n  Stop:  Ctrl+C\n  Data:  ${store.DATA_DIR}\n`,
   );
