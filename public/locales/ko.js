@@ -3027,4 +3027,6 @@ export default {
   "Export to a file": "파일로 내보내기",
   "Include data feed keys and alert secrets": "데이터 피드 키와 알림 비밀 정보 포함",
   "Import from a file…": "파일에서 가져오기…",
+  "Practice progress, theme, language and page choices": "연습 진행 상황, 테마, 언어, 페이지 선택",
+  "An exported file also holds your practice progress, theme, language and page choices, which this browser keeps and the folder backups leave out.": "내보낸 파일에는 연습 진행 상황, 테마, 언어, 페이지 선택도 들어 있습니다. 이는 이 브라우저가 보관하며 폴더 백업에는 포함되지 않습니다.",
 };

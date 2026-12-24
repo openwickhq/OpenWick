@@ -80,6 +80,7 @@ export function fileLabel(name) {
   if (m) return loc("Imported data: {name}", { name: m[1] });
   const known = {
     "state.json": () => loc("Charts, watchlists, drawings and layouts"),
+    "browser.json": () => loc("Practice progress, theme, language and page choices"),
     "setup.json": () => loc("Your markets"),
     "alerts.json": () => loc("Alerts"),
     "alert-log.json": () => loc("Alert history"),
@@ -111,6 +112,33 @@ const toBase64 = (buf) => {
   for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
   return btoa(s);
 };
+
+// What the browser keeps for OpenWick (practice progress, theme, language, home page choices): its
+// "ow." keys. An exported file carries them; restoring one that has them puts them back in place of
+// what's here.
+const browserKeys = () => {
+  const out = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (k && k.startsWith("ow.")) out.push(k);
+  }
+  return out;
+};
+function browserKept() {
+  try {
+    return Object.fromEntries(browserKeys().map((k) => [k, localStorage.getItem(k)]));
+  } catch {
+    return {};
+  }
+}
+function putBrowserKept(kept) {
+  try {
+    for (const k of browserKeys()) localStorage.removeItem(k);
+    for (const [k, v] of Object.entries(kept)) if (k.startsWith("ow.") && typeof v === "string") localStorage.setItem(k, v);
+  } catch (e) {
+    console.warn("Backup: the browser's part wasn't restored:", e);
+  }
+}
 
 // One Settings window's Backup page. `app` is the chart page (toast, flushSave).
 export function backupSettings(app) {
@@ -163,6 +191,7 @@ export function backupSettings(app) {
       row(`<span>${esc(loc("Save all your data in one file, to keep or to move to another computer."))}</span>`, `<button class="btn" data-bk-export ${s.busy ? "disabled" : ""}>${esc(s.busy === "export" ? loc("Exporting…") : loc("Export to a file"))}</button>`) +
       row(`<label class="st-check"><input type="checkbox" data-bk-keys ${s.keys ? "checked" : ""}><span class="box"></span><span>${esc(loc("Include data feed keys and alert secrets"))}</span></label>`, "") +
       (s.exportError ? `<div class="bk-err">${esc(s.exportError)}</div>` : "") +
+      note(esc(loc("An exported file also holds your practice progress, theme, language and page choices, which this browser keeps and the folder backups leave out."))) +
       row(`<span>${esc(loc("Puts a backup's files in place of yours. Your data as it is now is backed up first, so you can go back."))}</span>`, `<button class="btn" data-bk-import ${s.busy ? "disabled" : ""}>${esc(loc("Import from a file…"))}</button><input type="file" accept=".owbackup" data-bk-input hidden>`) +
       head(loc("Backup folder")) +
       `<div class="bk-folder"><input class="st-input bk-path" data-bk-folder value="${esc(c.folder || "")}" placeholder="${esc(loc("The folder's full path"))}" spellcheck="false" autocomplete="off">${pickBtn}</div>` +
@@ -311,7 +340,7 @@ export function backupSettings(app) {
         try {
           // A change still waiting on this page goes into the file.
           await app?.flushSave?.();
-          const res = await fetch(`/api/backup/export?keys=${s.keys ? 1 : 0}`, { cache: "no-store" });
+          const res = await fetch("/api/backup/export", { method: "POST", headers: { "Content-Type": "application/json", "x-ow": "1" }, body: JSON.stringify({ keys: s.keys, browser: browserKept() }) });
           if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || res.statusText);
           const name = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") || "")?.[1] || "openwick.owbackup";
           download(name, await res.blob());
@@ -338,7 +367,8 @@ export function backupSettings(app) {
         try {
           // A change still waiting on this page goes into the backup made before the restore.
           await app?.flushSave?.();
-          await call("POST", "/api/backup/restore", s.preview.what);
+          const r = await call("POST", "/api/backup/restore", s.preview.what);
+          if (r?.browser) putBrowserKept(r.browser);
           app?.toast?.(esc(loc("Restored. Loading again…")));
           return reloadWithoutSaving(app);
         } catch (err) {

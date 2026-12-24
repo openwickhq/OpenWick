@@ -3027,4 +3027,6 @@ export default {
   "Export to a file": "Exportar para um arquivo",
   "Include data feed keys and alert secrets": "Incluir chaves de fontes de dados e segredos de alertas",
   "Import from a file…": "Importar de um arquivo…",
+  "Practice progress, theme, language and page choices": "Progresso da prática, tema, idioma e escolhas das páginas",
+  "An exported file also holds your practice progress, theme, language and page choices, which this browser keeps and the folder backups leave out.": "Um arquivo exportado também guarda seu progresso da prática, o tema, o idioma e as escolhas das páginas, que este navegador guarda e os backups da pasta não incluem.",
 };

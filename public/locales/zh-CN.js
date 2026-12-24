@@ -3027,4 +3027,6 @@ export default {
   "Export to a file": "导出到文件",
   "Include data feed keys and alert secrets": "包含数据源密钥和提醒机密信息",
   "Import from a file…": "从文件导入…",
+  "Practice progress, theme, language and page choices": "练习进度、主题、语言和页面选择",
+  "An exported file also holds your practice progress, theme, language and page choices, which this browser keeps and the folder backups leave out.": "导出的文件还包含你的练习进度、主题、语言和页面选择。这些由此浏览器保存，文件夹备份不包含它们。",
 };

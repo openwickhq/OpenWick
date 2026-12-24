@@ -6,7 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import zlib from "node:zlib";
 import crypto from "node:crypto";
-import { allowedName, makeBundle, readBundle, applyBundle, userFiles, prune, writeBackup, checkFolder, listBackups, createBackups, stamp } from "../lib/backup.js";
+import { allowedName, cleanBrowser, makeBundle, readBundle, applyBundle, userFiles, prune, writeBackup, checkFolder, listBackups, createBackups, stamp } from "../lib/backup.js";
 
 const tmp = (p) => fs.mkdtempSync(path.join(os.tmpdir(), `ow-backup-${p}-`));
 const put = (dir, name, text) => {
@@ -235,4 +235,24 @@ test("a file exported without keys leaves out secrets, and importing it keeps yo
   const alerts = JSON.parse(fs.readFileSync(path.join(d, "alerts.json"), "utf8"));
   assert.equal(alerts.find((a) => a.id === "a1").webhook, "https://discord.com/api/webhooks/secret");
   assert.equal(alerts.find((a) => a.id === "a2").webhook, undefined);
+});
+
+test("an exported file carries what the browser keeps, and a restore hands it back without writing it", () => {
+  const d = tmp("browser");
+  put(d, "state.json", '{"charts":[1]}');
+  const svc = createBackups({ dataDir: d, appRoot: tmp("app"), version: "0.6.1" });
+  const browser = { "ow.practice.rating": '{"r":1500}', "ow.theme": "dark", "other.key": "x", "ow.bad": 5 };
+  const p = readBundle(svc.exportFile({ browser }).bytes);
+  const entry = p.files.find((f) => f.name === "browser.json");
+  assert.deepEqual(JSON.parse(entry.text), { "ow.practice.rating": '{"r":1500}', "ow.theme": "dark" });
+  assert.deepEqual(cleanBrowser({ x: "1" }), null);
+
+  put(d, "state.json", '{"charts":[2]}');
+  const r = svc.restore({ data: svc.exportFile({ browser }).bytes.toString("base64") });
+  assert.deepEqual(r.browser, { "ow.practice.rating": '{"r":1500}', "ow.theme": "dark" });
+  assert.ok(!fs.existsSync(path.join(d, "browser.json")), "never a file in the data folder");
+  assert.ok(!userFiles(d).some((f) => f.name === "browser.json"));
+
+  // A folder backup has no browser part, and restoring it hands nothing back.
+  assert.equal(svc.restore({ data: makeBundle(d).bytes.toString("base64") }).browser, null);
 });

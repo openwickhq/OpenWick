@@ -3027,4 +3027,6 @@ export default {
   "Export to a file": "ファイルにエクスポート",
   "Include data feed keys and alert secrets": "データフィードのキーとアラートのシークレットを含める",
   "Import from a file…": "ファイルからインポート…",
+  "Practice progress, theme, language and page choices": "練習の進み具合、テーマ、言語、ページの選択",
+  "An exported file also holds your practice progress, theme, language and page choices, which this browser keeps and the folder backups leave out.": "エクスポートしたファイルには、練習の進み具合、テーマ、言語、ページの選択も含まれます。これらはこのブラウザーが保存しており、フォルダーへのバックアップには含まれません。",
 };
