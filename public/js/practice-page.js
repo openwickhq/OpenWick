@@ -1,13 +1,17 @@
-// The Practice page (/practice): a chart-reading game, played one chart after another. Each chart shows 120 daily (or weekly) bars of
-// a random symbol from one of the six markets' main lists or the top coins, with the name, the dates
-// and the real prices hidden (rebased so the last close is 100). The player says Up, Down or Skip
-// for the next 5, 10 or 20 bars; the bars then play in, the score is the percent move in the
-// direction picked, and the symbol, market and date are shown with a link to that chart at that
-// date; a moment later the next chart comes up. Today's answers are listed under the chart, newest
-// first, and the list starts again each day. Picking and scoring are public/lib/practice.js. Choices,
-// totals and today's list stay in localStorage. Trade mode replays the next 40, 80 or 120 bars one at a
-// time instead, to be traded long or short with a stop and a target (public/lib/practice-trade.js),
-// and ends with a review of the trades against holding.
+// The Practice page (/practice): a chart game in three modes, laid out as one board. The mode cards
+// sit on top; under them the board (recent results as pips, Settings, the chart, and in Trading its
+// playback bar) with the action panel beside it, which holds Up and Down or the order ticket and then
+// the result in the same place; under the board today's list (and in Trading the trades on the
+// chart) beside the totals.
+// - Trading: the next 40, 80 or 120 bars of a hidden chart replay one at a time, to be traded long or
+//   short with a stop and a target (public/lib/practice-trade.js); a review compares the return
+//   with holding.
+// - Guess: say Up, Down or Skip for the next 5, 10 or 20 bars, one chart after another.
+// - Daily challenge: the same ten charts for everyone each day (public/lib/practice-daily.js), Up or
+//   Down over 10 daily bars, with a result to copy or save as an image and a streak of days played.
+// Each chart shows 120 daily or weekly bars of a random symbol from the six markets' main lists or
+// the top coins, with the name, the dates and the real prices hidden (rebased so the last close is
+// 100). Picking and scoring are public/lib/practice.js. Everything stays in localStorage.
 import { api, esc, ticker } from "./api.js";
 import { $, mountSite, onThemeChange } from "./site.js";
 import { lang, loc } from "./i18n.js";
@@ -15,12 +19,15 @@ import { countryByCode, shortName } from "../lib/markets.js";
 import SYMBOLS from "./symbol-index.js";
 import * as P from "../lib/practice.js";
 import * as T from "../lib/practice-trade.js";
+import * as D from "../lib/practice-daily.js";
 
 const LW = window.LightweightCharts;
 const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 
 // ---------- kept on this computer ----------
 const SAVE = "ow.practice", STATS = "ow.practice.stats", HIST = "ow.practice.today";
+const TSTATS = "ow.practice.trade.stats", THIST = "ow.practice.trade.today";
+const DAILY = "ow.practice.daily", STREAK = "ow.practice.streak";
 const readJson = (k) => {
   try {
     return JSON.parse(localStorage.getItem(k) || "null");
@@ -35,12 +42,13 @@ const writeJson = (k, v) => {
     /* private mode or full */
   }
 };
+const MODES = ["trade", "guess", "daily"];
 const saved = readJson(SAVE) || {};
 // Replay speeds, in bars a second at 1x times the factor.
 const SPEEDS = [1, 2, 5];
 const opts = {
   // Trading comes first.
-  mode: saved.mode === "guess" ? "guess" : "trade",
+  mode: MODES.includes(saved.mode) ? saved.mode : "trade",
   length: T.LENGTHS.includes(saved.length) ? saved.length : 80,
   stop: T.STOPS.includes(saved.stop) ? saved.stop : null,
   target: T.TARGETS.includes(saved.target) ? saved.target : null,
@@ -51,26 +59,43 @@ const opts = {
 };
 if (!opts.markets.length) opts.markets = [...P.MARKETS];
 const keepOpts = () => writeJson(SAVE, opts);
-let stats = P.readStats(readJson(STATS));
-// The local date, as YYYY-MM-DD: today's list belongs to it.
+// The local date, as YYYY-MM-DD: today's lists and the daily challenge belong to it.
 const today = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
+let stats = P.readStats(readJson(STATS));
 let history = P.readHistory(readJson(HIST), today());
-// Trading keeps its own totals and its own list of today's charts.
-const TSTATS = "ow.practice.trade.stats", THIST = "ow.practice.trade.today";
 let tstats = T.readTradeStats(readJson(TSTATS));
 let thistory = T.readTradeHistory(readJson(THIST), today());
+let daily = D.readDaily(readJson(DAILY), today());
+let streak = D.readStreak(readJson(STREAK));
+
+const isTrade = () => opts.mode === "trade";
+const isDaily = () => opts.mode === "daily";
+// The daily challenge uses the same settings for everyone.
+const tfNow = () => (isDaily() ? "1D" : opts.tf);
+const horizonNow = () => (isDaily() ? D.DAILY_HORIZON : opts.horizon);
 
 // ---------- numbers ----------
 const nf = (d) => new Intl.NumberFormat(lang, { minimumFractionDigits: d, maximumFractionDigits: d });
 const pct = (v) => (Number.isFinite(v) ? `${v > 0 ? "+" : ""}${nf(2).format(v).replace(/^-/, "−")}%` : "—");
+const share = (v) => (v == null ? "—" : `${nf(0).format(v)}%`);
 const tone = (v) => (!Number.isFinite(v) || v === 0 ? "" : v > 0 ? "up" : "down");
+const fmtR = (r) => (Number.isFinite(r) ? `${r > 0 ? "+" : ""}${nf(1).format(r).replace(/^-/, "−")}R` : "—");
 const marketName = (m) => loc(shortName(countryByCode[m]));
 const dateText = (t) => new Date(t * 1000).toLocaleDateString(lang, { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" });
+const shortDate = (t) => new Date(t * 1000).toLocaleDateString(lang, { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" });
+const todayText = () => dateText(D.dayStart(today()));
+const chartHref = (symbol, tf, t) => `/chart?symbol=${encodeURIComponent(symbol)}&tf=${tf}&date=${t}`;
+const ARROW_UP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" /></svg>';
+const ARROW_DOWN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6" /></svg>';
+const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" /></svg>';
+const PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" /></svg>';
+const GO = '<svg class="go-ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M12.5 6.5 18 12l-5.5 5.5" /></svg>';
+const cell = (label, value, cls = "") => `<div><span class="muted">${esc(label)}</span><b class="${cls}">${value}</b></div>`;
 
-// ---------- rounds ----------
+// ---------- charts to play ----------
 const POOL = P.buildPool(SYMBOLS);
 const rand = (() => {
   const a = new Uint32Array(1);
@@ -81,64 +106,101 @@ const recent = [];
 // Daily bars: about ten years; weekly: about fifteen.
 const LIMIT = { "1D": 2500, "1W": 800 };
 
-// Finds a symbol with enough history and a bar to stop at. Tries a few symbols before giving up.
+// A symbol's bars and the bar to stop at (`pick` chooses it), or null when the history is too short.
+async function loadRound(s, tf, pick) {
+  const r = await api.candles(s.symbol, tf, LIMIT[tf]);
+  // The newest bar may not have closed yet.
+  const bars = P.cleanBars(r.candles).slice(0, -1);
+  const i = pick(bars);
+  return i < 0 ? null : { ...s, symbol: r.symbol || s.symbol, tf, bars, i };
+}
+// A random chart. Tries a few symbols before giving up. Trading needs room for its longest replay,
+// so a change of length needs no new chart.
 async function makeRound(tf, mode) {
   let lastErr = null;
+  const after = mode === "trade" ? Math.max(...T.LENGTHS) : P.AFTER;
   for (let tries = 0; tries < 6; tries++) {
     const s = P.pickSymbol(rand, POOL, opts.markets, recent);
     if (!s) break;
     try {
-      const r = await api.candles(s.symbol, tf, LIMIT[tf]);
-      // The newest bar may not have closed yet.
-      const bars = P.cleanBars(r.candles).slice(0, -1);
-      // Trade mode needs room for its longest replay, so a change of length needs no new chart.
-      const i = P.pickDecision(rand, bars.length, { after: mode === "trade" ? Math.max(...T.LENGTHS) : P.AFTER });
-      if (i < 0) continue;
+      const r = await loadRound(s, tf, (bars) => P.pickDecision(rand, bars.length, { after }));
+      if (!r) continue;
       recent.push(s.symbol);
       if (recent.length > 30) recent.shift();
-      return { ...s, symbol: r.symbol || s.symbol, tf, bars, i };
+      return r;
     } catch (e) {
       lastErr = e;
     }
   }
   throw lastErr || new Error("no symbol");
 }
+// Chart k of today's challenge: the first of its candidates that loads with enough history.
+let plan = null;
+async function makeDailyRound(k) {
+  if (plan?.day !== today()) plan = { day: today(), list: D.dailyPlan(today(), POOL) };
+  let lastErr = null;
+  for (const c of plan.list[k] || []) {
+    try {
+      const r = await loadRound(c, "1D", (bars) => D.dailyIndex(bars, c.target));
+      if (r) return r;
+    } catch (e) {
+      lastErr = e;
+    }
+  }
+  throw lastErr || new Error("no chart");
+}
 
-let round = null, next = null, phase = "loading", choice = null, timer = 0, auto = 0;
-// Trade mode: the replay's state and its play timer.
+// phase: loading, guess, playing, trade, done, error, or daily-done (today's challenge finished).
+let round = null, next = null, phase = "loading", choice = null, timer = 0, auto = 0, starts = 0;
+// Trading: the replay's state and its play timer.
 let tr = null, play = 0;
 // How long a result stays before the next chart comes up (Enter or the button skips the wait).
 const NEXT_AFTER = 2600;
-// The next round loads while this one is played, so Enter shows it straight away.
-const roundKey = () => `${opts.mode} ${opts.markets.join()}`;
-const prefetch = () => {
-  const tf = opts.tf, key = roundKey();
-  const p = makeRound(tf, opts.mode);
+// The next chart loads while this one is played, so Enter shows it straight away. In the daily
+// challenge that's the next chart of the plan.
+const dailyAt = () => daily.items.length;
+const roundKey = (ahead = 0) => (isDaily() ? `daily ${today()} ${dailyAt() + ahead}` : `${opts.mode} ${tfNow()} ${opts.markets.join()}`);
+const makeFor = (ahead = 0) => (isDaily() ? makeDailyRound(dailyAt() + ahead) : makeRound(tfNow(), opts.mode));
+function prefetch() {
+  const ahead = isDaily() ? 1 : 0;
+  if (isDaily() && dailyAt() + ahead >= D.DAILY_CHARTS) return (next = null);
+  const p = makeFor(ahead);
   p.catch(() => {});
-  next = { tf, key, p };
-};
+  next = { key: roundKey(ahead), p };
+}
 async function startRound() {
+  const id = ++starts;
   clearInterval(timer);
   clearTimeout(auto);
   togglePlay(false);
   tr = null;
-  phase = "loading";
   choice = null;
-  drawActions();
+  daily = D.readDaily(daily, today());
+  if (isDaily() && D.dailyDone(daily)) {
+    phase = "daily-done";
+    showDone();
+    return drawAll();
+  }
+  phase = "loading";
+  $("#pgGrid").classList.remove("pz-rest");
+  drawAll();
   showMsg(loc("Picking a chart…"));
-  const ready = next && next.tf === opts.tf && next.key === roundKey() ? next.p : makeRound(opts.tf, opts.mode);
+  const key = roundKey();
+  const ready = next?.key === key ? next.p : makeFor();
   next = null;
   try {
     round = await ready;
   } catch {
+    if (id !== starts) return;
     phase = "error";
     showMsg(loc("No chart could be loaded just now. Check the connection and try again."), true);
-    drawActions();
-    return;
+    return drawPad();
   }
-  phase = opts.mode === "trade" ? "trade" : "guess";
+  // A newer start (a change of mode or settings) has taken over.
+  if (id !== starts) return;
+  phase = isTrade() ? "trade" : "guess";
   drawRound();
-  drawActions();
+  drawAll();
   prefetch();
 }
 
@@ -189,7 +251,7 @@ function setBars(n = 0) {
 // Trade mode keeps the latest bars in view, with a little room on the right.
 const fitRange = () => {
   const n = view.past.length + (tr ? tr.at - tr.from : 0);
-  chart.timeScale().setVisibleLogicalRange(tr ? { from: n - P.SHOWN - 0.5, to: n + 6 } : { from: -1, to: view.past.length + opts.horizon + 1.5 });
+  chart.timeScale().setVisibleLogicalRange(tr ? { from: n - P.SHOWN - 0.5, to: n + 6 } : { from: -1, to: view.past.length + horizonNow() + 1.5 });
   requestAnimationFrame(placeBox);
 };
 // Trade mode: the open trade's entry, stop and target as lines, and an arrow at each entry and a dot
@@ -228,13 +290,13 @@ function placeBox() {
     const a = ts.logicalToCoordinate(i - 1), b = ts.logicalToCoordinate(i);
     return a == null || b == null ? null : (a + b) / 2;
   };
-  const x0 = mid(view.past.length), x1 = mid(view.past.length + opts.horizon);
+  const x0 = mid(view.past.length), x1 = mid(view.past.length + horizonNow());
   if (x0 == null || x1 == null) return (fut.hidden = true);
   fut.hidden = false;
   fut.style.left = `${x0}px`;
   fut.style.width = `${Math.max(0, x1 - x0)}px`;
   const label = fut.querySelector("span");
-  label.textContent = loc("Next {n} bars", { n: opts.horizon });
+  label.textContent = loc("Next {n} bars", { n: horizonNow() });
   // On a narrow chart the space is too small for its label.
   label.hidden = false;
   label.hidden = label.offsetWidth + 12 > x1 - x0;
@@ -245,31 +307,28 @@ function showMsg(text, retry = false) {
   m.hidden = false;
   m.innerHTML = `<p>${esc(text)}</p>${retry ? `<button type="button" class="pg-btn" id="pgRetry">${esc(loc("Try again"))}</button>` : ""}`;
   if (retry) $("#pgRetry").onclick = () => startRound();
-  $("#pgResult").hidden = true;
 }
+
 
 function drawRound() {
   $("#pgMsg").hidden = true;
-  $("#pgResult").hidden = true;
-  $("#pgResult").innerHTML = "";
-  const trade = opts.mode === "trade";
-  view = P.roundView(round.bars, round.i, { horizon: trade ? opts.length : opts.horizon });
-  tr = trade ? T.tradeStart([...view.past, ...view.future], view.past.length - 1, opts.length) : null;
+  view = P.roundView(round.bars, round.i, { horizon: isTrade() ? opts.length : horizonNow() });
+  tr = isTrade() ? T.tradeStart([...view.past, ...view.future], view.past.length - 1, opts.length) : null;
   if (!chart) makeChart();
   setBars(0);
   drawTradeMarks();
 }
 
-// ---------- playing a round ----------
+// ---------- guessing (Guess and the daily challenge) ----------
 function answer(c) {
-  if (phase !== "guess") return;
+  if (phase !== "guess" || (c === "skip" && isDaily())) return;
   choice = c;
   phase = "playing";
-  drawActions();
+  drawPad();
   // The horizon picked now is the one scored.
-  view = P.roundView(round.bars, round.i, { horizon: opts.horizon });
+  view = P.roundView(round.bars, round.i, { horizon: horizonNow() });
   let n = 0;
-  const step = Math.max(40, Math.round(900 / opts.horizon));
+  const step = Math.max(40, Math.round(900 / horizonNow()));
   timer = setInterval(() => {
     n += 1;
     setBars(n);
@@ -281,36 +340,66 @@ function answer(c) {
 }
 
 function finish() {
-  const move = P.moveOf(round.bars, round.i, opts.horizon);
+  const h = horizonNow();
+  const move = P.moveOf(round.bars, round.i, h);
   const score = P.scoreOf(choice, move);
-  stats = P.addResult(stats, choice, score);
-  writeJson(STATS, stats);
   const t = round.bars[round.i].time;
-  history = P.addHistory(history, { symbol: round.symbol, name: round.name, market: round.market, tf: round.tf, t, horizon: opts.horizon, choice, move, score }, today());
-  writeJson(HIST, history);
+  const item = { symbol: round.symbol, name: round.name, market: round.market, tf: round.tf, t, horizon: h, choice, move, score };
+  let best = false, last = false;
+  if (isDaily()) {
+    daily = D.addDaily(daily, item, today());
+    writeJson(DAILY, daily);
+    last = D.dailyDone(daily);
+    if (last) {
+      streak = D.addStreak(streak, today());
+      writeJson(STREAK, streak);
+    }
+  } else {
+    const before = stats.best;
+    stats = P.addResult(stats, choice, score);
+    writeJson(STATS, stats);
+    history = P.addHistory(history, item, today());
+    writeJson(HIST, history);
+    best = stats.best > before && stats.best >= 3;
+  }
   phase = "done";
-  drawStats();
-  drawHistory();
-  drawActions();
+  drawAll();
   const when = round.tf === "1W" ? loc("Week of {date}", { date: dateText(t) }) : dateText(t);
-  const href = chartHref(round.symbol, round.tf, t);
-  const head = choice === "skip"
-    ? `<div class="pg-score"><b>${esc(loc("Skipped"))}</b><span>${esc(loc("Not counted in your results."))}</span></div>`
-    : `<div class="pg-score"><b class="${tone(score)}">${pct(score)}</b><span>${esc(choice === "up" ? loc("You picked Up.") : loc("You picked Down."))} ${esc(loc("Your score is the move in that direction."))}</span></div>`;
-  const r = $("#pgResult");
-  r.hidden = false;
-  r.innerHTML = `<div class="pg-res">${head}
-      <p class="pg-moved">${esc(loc("The price moved {move} over the next {n} bars.", { move: pct(move), n: opts.horizon }))}</p>
-      <div class="pg-reveal"><b>${esc(round.name)}</b> <span class="muted">${esc(ticker(round.symbol))}</span><div class="muted">${esc(marketName(round.market))} · ${esc(when)}</div></div></div>
-    <div class="pg-go"><button type="button" class="pg-btn pg-next" data-a="next" style="--wait:${NEXT_AFTER}ms">${esc(loc("Next chart"))}<kbd>Enter</kbd></button>
-      <a class="go" href="${esc(href)}"><span>${esc(loc("Open this chart at that date"))}</span><svg class="go-ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M12.5 6.5 18 12l-5.5 5.5" /></svg></a></div>`;
-  r.querySelector(".pg-next").onclick = () => act("next");
+  const verdict = choice === "skip" ? ["", loc("Skipped")] : score > 0 ? ["up", loc("Right")] : ["down", loc("Wrong")];
+  const pad = $("#pgPad");
+  pad.innerHTML = `<div class="pz-res pz-in">
+      <div class="pz-verdict ${verdict[0]}">${esc(verdict[1])}</div>
+      ${choice === "skip" ? `<p class="pz-sub">${esc(loc("Not counted in your results."))}</p>` : `<div class="pz-score ${tone(score)}">${pct(score)}</div>
+      <p class="pz-sub">${esc(choice === "up" ? loc("You picked Up.") : loc("You picked Down."))} ${esc(loc("Your score is the move in that direction."))}</p>`}
+      <p class="pz-moved">${esc(loc("The price moved {move} over the next {n} bars.", { move: pct(move), n: h }))}</p>
+      ${best ? `<p class="pz-best">${esc(loc("New best streak: {n}", { n: nf(0).format(stats.best) }))}</p>` : ""}
+      <div class="pz-reveal"><b>${esc(round.name)}</b> <span class="muted">${esc(ticker(round.symbol))}</span><div class="muted">${esc(marketName(round.market))} · ${esc(when)}</div></div>
+      <button type="button" class="pg-btn pg-next" data-a="next" style="--wait:${NEXT_AFTER}ms">${esc(last ? loc("See today's result") : loc("Next chart"))}<kbd>Enter</kbd></button>
+      <a class="go" href="${esc(chartHref(round.symbol, round.tf, t))}"><span>${esc(loc("Open this chart at that date"))}</span>${GO}</a></div>`;
   // Play goes on by itself.
-  auto = setTimeout(() => phase === "done" && startRound(), NEXT_AFTER);
+  auto = setTimeout(() => phase === "done" && act("next"), NEXT_AFTER);
 }
-const chartHref = (symbol, tf, t) => `/chart?symbol=${encodeURIComponent(symbol)}&tf=${tf}&date=${t}`;
+const act = (k) => (k === "next" ? phase === "done" && startRound() : answer(k));
 
-// ---------- trade mode ----------
+// The panel beside the chart before an answer: the question, Up and Down (and Skip outside the daily
+// challenge), and how the run is going.
+function drawAsk() {
+  const off = phase !== "guess" ? " disabled" : "";
+  const on = (c) => (choice === c ? " on" : "");
+  const r = D.dailyResult(daily.items);
+  const foot = isDaily()
+    ? [[loc("Chart"), `${nf(0).format(Math.min(D.DAILY_CHARTS, dailyAt() + 1))}/${nf(0).format(D.DAILY_CHARTS)}`], [loc("Right"), nf(0).format(r.right)], [loc("Daily streak"), nf(0).format(D.currentStreak(streak, today()))]]
+    : [[loc("Streak"), nf(0).format(stats.streak)], [loc("Best streak"), nf(0).format(stats.best)], [loc("Hit rate"), share(P.summary(stats).hitRate)]];
+  $("#pgPad").innerHTML = `<div class="pz-ask">
+      <div class="pz-q"><b>${esc(loc("Where does the price go next?"))}</b><span class="muted">${esc(loc("Over the next {n} bars", { n: horizonNow() }))}</span></div>
+      <button type="button" class="pg-btn pz-big pg-up${on("up")}" data-a="up"${off}>${ARROW_UP}${esc(loc("Up"))}<kbd>↑</kbd></button>
+      <button type="button" class="pg-btn pz-big pg-down${on("down")}" data-a="down"${off}>${ARROW_DOWN}${esc(loc("Down"))}<kbd>↓</kbd></button>
+      ${isDaily() ? "" : `<button type="button" class="pg-rbtn pz-skip${on("skip")}" data-a="skip"${off}>${esc(loc("Skip"))}<kbd>S</kbd></button>`}
+    </div>
+    <div class="pz-foot">${foot.map(([k, v]) => `<div><span class="muted">${esc(k)}</span><b>${v}</b></div>`).join("")}</div>`;
+}
+
+// ---------- trading ----------
 // The simulator's account starts at 10,000 (no currency: the prices are rebased), and each trade
 // uses all of it.
 const START = 10000;
@@ -341,68 +430,65 @@ function endEarly() {
   finishTrade();
 }
 const REASON = { stop: () => loc("Stop"), target: () => loc("Target"), close: () => loc("Closed"), reverse: () => loc("Reversed"), end: () => loc("End of chart") };
-const fmtR = (r) => (Number.isFinite(r) ? `${r > 0 ? "+" : ""}${nf(1).format(r).replace(/^-/, "−")}R` : "—");
 const sideText = (side) => (side === "long" ? loc("Long") : loc("Short"));
-const cell = (label, value, cls = "") => `<div><span class="muted">${esc(label)}</span><b class="${cls}">${value}</b></div>`;
 function finishTrade() {
   togglePlay(false);
-  phase = "done";
-  drawActions();
   const sum = T.tradeSummary(tr);
   const t = round.bars[round.i].time;
   tstats = T.addTradeResult(tstats, tr);
   writeJson(TSTATS, tstats);
   thistory = T.addTradeHistory(thistory, { symbol: round.symbol, name: round.name, market: round.market, tf: round.tf, t, trades: sum.trades, total: sum.total, hold: sum.hold }, today());
   writeJson(THIST, thistory);
-  drawStats();
-  drawHistory();
+  phase = "done";
+  drawAll();
   const when = round.tf === "1W" ? loc("Week of {date}", { date: dateText(t) }) : dateText(t);
-  const head = sum.trades
-    ? `<div class="pg-score"><b class="${tone(sum.total)}">${pct(sum.total)}</b><span>${esc(loc("Your return on this chart. Holding from the start: {move}.", { move: pct(sum.hold) }))}</span></div>`
-    : `<div class="pg-score"><b>${esc(loc("No trades"))}</b><span>${esc(loc("Holding from the start: {move}.", { move: pct(sum.hold) }))}</span></div>`;
-  const r = $("#pgResult");
-  r.hidden = false;
-  r.innerHTML = `<div class="pg-res">${head}
-      ${sum.trades ? `<div class="pg-tstats">${cell(loc("Trades"), nf(0).format(sum.trades))}${cell(loc("Win rate"), `${nf(0).format(sum.winRate)}%`)}${cell(loc("Average R"), fmtR(sum.averageR), tone(sum.averageR))}${cell(loc("Profit factor"), sum.profitFactor == null ? "—" : nf(2).format(sum.profitFactor))}${cell(loc("Max drawdown"), sum.maxDrawdown ? pct(-sum.maxDrawdown) : "—", sum.maxDrawdown ? "down" : "")}${cell(loc("Best trade"), pct(sum.best), tone(sum.best))}</div>` : ""}
-      <div class="pg-reveal"><b>${esc(round.name)}</b> <span class="muted">${esc(ticker(round.symbol))}</span><div class="muted">${esc(marketName(round.market))} · ${esc(loc("Trading started {date}", { date: when }))}</div></div></div>
-    <div class="pg-go"><button type="button" class="pg-btn pg-next pg-next-still" data-a="next">${esc(loc("Next chart"))}<kbd>Enter</kbd></button>
-      <a class="go" href="${esc(chartHref(round.symbol, round.tf, t))}"><span>${esc(loc("Open this chart at that date"))}</span><svg class="go-ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M12.5 6.5 18 12l-5.5 5.5" /></svg></a></div>`;
-  r.querySelector(".pg-next").onclick = () => act("next");
+  const beat = sum.trades && Number.isFinite(sum.hold) && sum.total > sum.hold;
+  $("#pgPad").innerHTML = `<div class="pz-res pz-in">
+      <div class="pz-verdict ${sum.trades ? (beat ? "up" : "down") : ""}">${esc(sum.trades ? (beat ? loc("Beat holding") : loc("Behind holding")) : loc("No trades"))}</div>
+      ${sum.trades ? `<div class="pz-score ${tone(sum.total)}">${pct(sum.total)}</div>` : ""}
+      <p class="pz-sub">${esc(sum.trades ? loc("Your return on this chart. Holding from the start: {move}.", { move: pct(sum.hold) }) : loc("Holding from the start: {move}.", { move: pct(sum.hold) }))}</p>
+      ${sum.trades ? `<div class="pz-grid">${cell(loc("Trades"), nf(0).format(sum.trades))}${cell(loc("Win rate"), share(sum.winRate))}${cell(loc("Average R"), fmtR(sum.averageR), tone(sum.averageR))}${cell(loc("Profit factor"), sum.profitFactor == null ? "—" : nf(2).format(sum.profitFactor))}${cell(loc("Max drawdown"), sum.maxDrawdown ? pct(-sum.maxDrawdown) : "—", sum.maxDrawdown ? "down" : "")}${cell(loc("Best trade"), pct(sum.best), tone(sum.best))}</div>` : ""}
+      <div class="pz-reveal"><b>${esc(round.name)}</b> <span class="muted">${esc(ticker(round.symbol))}</span><div class="muted">${esc(marketName(round.market))} · ${esc(loc("Trading started {date}", { date: when }))}</div></div>
+      <button type="button" class="pg-btn pg-next pg-next-still" data-a="next">${esc(loc("Next chart"))}<kbd>Enter</kbd></button>
+      <a class="go" href="${esc(chartHref(round.symbol, round.tf, t))}"><span>${esc(loc("Open this chart at that date"))}</span>${GO}</a></div>`;
 }
 
-// The order ticket beside the chart: Long and Short, the stop and target for the next trade (or the
-// open one), Close trade, then the open position and the account.
+// The order ticket: Long and Short, the stop and target for the next trade (or the open one), Close
+// trade, then the open position and the account.
 const pctSeg = (list, cur) => [["", loc("Off")], ...list.map((n) => [n, `${nf(0).format(n)}%`])].map(([k, l]) => `<button type="button" data-k="${k}" class="${String(k) === String(cur ?? "") ? "active" : ""}">${esc(l)}</button>`).join("");
 function drawTicket() {
-  $("#pgTicket").innerHTML = `<h3>${esc(loc("Order"))}</h3>
-    <div class="pg-tk-sides">
-      <button type="button" class="pg-btn pg-up pg-tk-side" data-t="long">${ARROW_UP}${esc(loc("Long"))}<kbd>↑</kbd></button>
-      <button type="button" class="pg-btn pg-down pg-tk-side" data-t="short">${ARROW_DOWN}${esc(loc("Short"))}<kbd>↓</kbd></button>
+  $("#pgPad").innerHTML = `<div class="pz-ticket">
+    <div class="pz-tk-sides">
+      <button type="button" class="pg-btn pg-up pz-tk-side" data-t="long">${ARROW_UP}${esc(loc("Long"))}<kbd>↑</kbd></button>
+      <button type="button" class="pg-btn pg-down pz-tk-side" data-t="short">${ARROW_DOWN}${esc(loc("Short"))}<kbd>↓</kbd></button>
     </div>
-    <div class="pg-tk-field"><span class="muted">${esc(loc("Stop"))}</span><div class="seg small" id="pgStop">${pctSeg(T.STOPS, opts.stop)}</div></div>
-    <div class="pg-tk-field"><span class="muted">${esc(loc("Target"))}</span><div class="seg small" id="pgTarget">${pctSeg(T.TARGETS, opts.target)}</div></div>
-    <p class="pg-rr muted" id="pgRR"></p>
-    <button type="button" class="pg-btn pg-tk-close" data-t="close">${esc(loc("Close trade"))}<kbd>X</kbd></button>
-    <div class="pg-tk-sec"><h4>${esc(loc("Position"))}</h4><div class="pg-kv" id="pgPosKv"></div></div>
-    <div class="pg-tk-sec"><h4>${esc(loc("Account"))}</h4><div class="pg-kv" id="pgAcctKv"></div></div>`;
+    <div class="pz-field"><span class="muted">${esc(loc("Stop"))}</span><div class="seg small" id="pgStop">${pctSeg(T.STOPS, opts.stop)}</div></div>
+    <div class="pz-field"><span class="muted">${esc(loc("Target"))}</span><div class="seg small" id="pgTarget">${pctSeg(T.TARGETS, opts.target)}</div></div>
+    <p class="pz-rr muted" id="pgRR"></p>
+    <button type="button" class="pg-btn pz-tk-close" data-t="close">${esc(loc("Close trade"))}<kbd>X</kbd></button>
+    <div class="pz-sec"><h4>${esc(loc("Position"))}</h4><div class="pz-kv" id="pgPosKv"></div></div>
+    <div class="pz-sec"><h4>${esc(loc("Account"))}</h4><div class="pz-kv" id="pgAcctKv"></div></div></div>`;
   drawTradeState();
 }
 // Under the chart: Play, Next bar, the speed, how far the replay has gone and Finish.
-function drawPlayback(a) {
-  a.innerHTML = `<div class="pg-pb">
-      <button type="button" class="pg-btn pg-playbtn" data-t="play"></button>
-      <button type="button" class="pg-btn pg-step" data-t="step">${esc(loc("Next bar"))}<kbd>→</kbd></button>
+function drawPlayback() {
+  const a = $("#pgPlay");
+  a.hidden = !isTrade() || phase !== "trade";
+  if (a.hidden) return (a.innerHTML = "");
+  a.innerHTML = `<button type="button" class="pg-btn pz-playbtn" data-t="play"></button>
+      <button type="button" class="pg-btn pz-step" data-t="step">${esc(loc("Next bar"))}<kbd>→</kbd></button>
       <div class="seg small" id="pgSpeed">${SPEEDS.map((n) => `<button type="button" data-k="${n}" class="${n === opts.speed ? "active" : ""}">${nf(0).format(n)}×</button>`).join("")}</div>
-      <div class="pg-prog"><div class="pg-prog-bar"><i id="pgProg"></i></div><span class="muted" id="pgBarNo"></span></div>
-      <button type="button" class="pg-rbtn" data-t="finish">${esc(loc("Finish"))}</button>
-    </div>`;
+      <div class="pz-prog"><div class="pz-prog-bar"><i id="pgProg"></i></div><span class="muted" id="pgBarNo"></span></div>
+      <button type="button" class="pg-rbtn" data-t="finish">${esc(loc("Finish"))}</button>`;
   drawTradeState();
 }
 const kv = (rows) => rows.map(([k, v, cls = ""]) => `<span class="muted">${esc(k)}</span><b class="${cls}">${v}</b>`).join("");
 // What changes bar by bar: the buttons that apply, the position, the account, the playback and the log.
 function drawTradeState() {
-  const tk = $("#pgTicket");
-  if (opts.mode !== "trade" || !tk?.firstChild) return;
+  const tk = $("#pgPad .pz-ticket");
+  if (!isTrade()) return;
+  drawLog();
+  if (!tk) return;
   const p = tr?.pos, live = phase === "trade" && !!tr;
   const btn = (k) => tk.querySelector(`[data-t=${k}]`);
   btn("long").disabled = !live || p?.side === "long";
@@ -422,98 +508,28 @@ function drawTradeState() {
   const balance = START * (1 + closed / 100), equity = balance * (1 + (open ?? 0) / 100);
   const wins = tr ? tr.trades.filter((x) => x.pct > 0).length : 0, n = tr ? tr.trades.length : 0;
   $("#pgAcctKv").innerHTML = kv([[loc("Balance"), nf(2).format(balance)], [loc("Equity"), nf(2).format(equity), tone(equity - START)], [loc("Return"), pct((equity / START - 1) * 100), tone(equity - START)],
-    [loc("Trades"), nf(0).format(n)], [loc("Win rate"), n ? `${nf(0).format((wins / n) * 100)}%` : "—"]]);
-  const pb = $("#pgActions .pg-pb");
-  if (pb && tr) {
+    [loc("Trades"), nf(0).format(n)], [loc("Win rate"), n ? share((wins / n) * 100) : "—"]]);
+  const pb = $("#pgPlay");
+  if (!pb.hidden && pb.firstChild && tr) {
     pb.querySelector("[data-t=play]").innerHTML = `${play ? PAUSE : PLAY}${esc(play ? loc("Pause") : loc("Play"))}<kbd>${esc(loc("Space"))}</kbd>`;
     $("#pgProg").style.width = `${((tr.at - tr.from) / (tr.last - tr.from || 1)) * 100}%`;
     $("#pgBarNo").textContent = loc("Bar {n} of {total}", { n: nf(0).format(tr.at - tr.from), total: nf(0).format(tr.last - tr.from) });
   }
-  drawLog();
 }
-const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" /></svg>';
-const PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" /></svg>';
 // The trades on this chart, newest first, as they happen.
 function drawLog() {
   const box = $("#pgLog");
-  if (!box) return;
   const list = tr ? [...tr.trades].reverse() : [];
-  const sum = tr && list.length ? T.tradeSummary(tr) : null;
+  const sum = list.length ? T.tradeSummary(tr) : null;
   $("#pgLogSum").innerHTML = sum
     ? `<span><span class="muted">${esc(loc("Trades"))}</span> <b>${nf(0).format(sum.trades)}</b></span>
-       <span><span class="muted">${esc(loc("Win rate"))}</span> <b>${nf(0).format(sum.winRate)}%</b></span>
+       <span><span class="muted">${esc(loc("Win rate"))}</span> <b>${share(sum.winRate)}</b></span>
        <span><span class="muted">${esc(loc("Return"))}</span> <b class="${tone(sum.total)}">${pct(sum.total)}</b></span>`
     : "";
   if (!list.length) return (box.innerHTML = `<p class="pg-small pg-empty">${esc(loc("Your trades on this chart show here."))}</p>`);
-  box.innerHTML = `<div class="pg-tline pg-trow-head muted"><span>#</span><span>${esc(loc("Side"))}</span><span>${esc(loc("Bars"))}</span><span>${esc(loc("Entry price"))}</span><span>${esc(loc("Exit price"))}</span><span>${esc(loc("Reason"))}</span><span>R</span><span>${esc(loc("Result"))}</span></div>` +
-    list.map((x, i) => `<div class="pg-tline"><span class="muted">${nf(0).format(list.length - i)}</span><span class="pg-c-pick pg-${x.side === "long" ? "up" : "down"}">${x.side === "long" ? ARROW_UP : ARROW_DOWN}${esc(sideText(x.side))}</span><span>${nf(0).format(x.entryAt - tr.from)}–${nf(0).format(x.exitAt - tr.from)}</span><span>${nf(2).format(x.entry)}</span><span>${nf(2).format(x.exit)}</span><span class="muted">${esc(REASON[x.reason]())}</span><span class="${tone(x.r)}">${fmtR(x.r)}</span><span class="${tone(x.pct)}">${pct(x.pct)}</span></div>`).join("");
+  box.innerHTML = `<div class="pz-tline pz-thead muted"><span>#</span><span>${esc(loc("Side"))}</span><span>${esc(loc("Bars"))}</span><span>${esc(loc("Entry price"))}</span><span>${esc(loc("Exit price"))}</span><span>${esc(loc("Reason"))}</span><span>R</span><span>${esc(loc("Result"))}</span></div>` +
+    list.map((x, i) => `<div class="pz-tline"><span class="muted">${nf(0).format(list.length - i)}</span><span class="pg-c-pick pg-${x.side === "long" ? "up" : "down"}">${x.side === "long" ? ARROW_UP : ARROW_DOWN}${esc(sideText(x.side))}</span><span>${nf(0).format(x.entryAt - tr.from)}–${nf(0).format(x.exitAt - tr.from)}</span><span>${nf(2).format(x.entry)}</span><span>${nf(2).format(x.exit)}</span><span class="muted">${esc(REASON[x.reason]())}</span><span class="${tone(x.r)}">${fmtR(x.r)}</span><span class="${tone(x.pct)}">${pct(x.pct)}</span></div>`).join("");
 }
-
-// ---------- today's list ----------
-const shortDate = (t) => new Date(t * 1000).toLocaleDateString(lang, { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" });
-const PICK = { up: () => loc("Up"), down: () => loc("Down"), skip: () => loc("Skip") };
-function drawTradeHistory() {
-  thistory = T.readTradeHistory(thistory, today());
-  const items = thistory.items, box = $("#pgHist");
-  const traded = items.filter((x) => x.trades);
-  const beat = traded.filter((x) => Number.isFinite(x.hold) && x.total > x.hold).length;
-  const avg = traded.length ? traded.reduce((n, x) => n + x.total, 0) / traded.length : null;
-  $("#pgHistSum").innerHTML = traded.length
-    ? `<span><span class="muted">${esc(loc("Charts traded"))}</span> <b>${nf(0).format(traded.length)}</b></span>
-       <span><span class="muted">${esc(loc("Beat holding"))}</span> <b>${nf(0).format(beat)}/${nf(0).format(traded.length)}</b></span>
-       <span><span class="muted">${esc(loc("Average"))}</span> <b class="${tone(avg)}">${pct(avg)}</b></span>`
-    : "";
-  if (!items.length) return (box.innerHTML = `<p class="pg-small pg-empty">${esc(loc("Charts you trade today show here."))}</p>`);
-  box.innerHTML = `<div class="pg-row pg-row-head muted"><span>#</span><span>${esc(loc("Chart"))}</span><span>${esc(loc("Trades"))}</span><span class="pg-c-move">${esc(loc("Holding"))}</span><span>${esc(loc("Return"))}</span></div>` +
-    items.map((x, i) => `<a class="pg-row" href="${esc(chartHref(x.symbol, x.tf, x.t))}" title="${esc(loc("Open this chart at that date"))}">
-      <span class="muted">${nf(0).format(items.length - i)}</span>
-      <span class="pg-c-name"><b>${esc(x.name)}</b> <span class="muted">${esc(ticker(x.symbol))}</span><small class="muted">${esc(x.market ? `${marketName(x.market)} · ` : "")}${esc(shortDate(x.t))}</small></span>
-      <span>${nf(0).format(x.trades)}</span>
-      <span class="pg-c-move ${tone(x.hold)}">${pct(x.hold)}</span>
-      <span class="pg-c-score ${tone(x.total)}">${x.trades ? pct(x.total) : "—"}</span></a>`).join("");
-}
-function drawHistory() {
-  if (opts.mode === "trade") return drawTradeHistory();
-  history = P.readHistory(history, today());
-  const items = history.items, box = $("#pgHist");
-  const s = P.historySummary(items);
-  $("#pgHistSum").innerHTML = items.length
-    ? `<span><span class="muted">${esc(loc("Answered"))}</span> <b>${nf(0).format(s.answered)}</b></span>
-       <span><span class="muted">${esc(loc("Hit rate"))}</span> <b>${s.hitRate == null ? "—" : `${nf(0).format(s.hitRate)}%`}</b></span>
-       <span><span class="muted">${esc(loc("Average"))}</span> <b class="${tone(s.average)}">${pct(s.average)}</b></span>`
-    : "";
-  if (!items.length) return (box.innerHTML = `<p class="pg-small pg-empty">${esc(loc("Charts you answer today show here."))}</p>`);
-  const icon = { up: ARROW_UP, down: ARROW_DOWN, skip: "" };
-  box.innerHTML = `<div class="pg-row pg-row-head muted"><span>#</span><span>${esc(loc("Chart"))}</span><span>${esc(loc("Pick"))}</span><span class="pg-c-move">${esc(loc("Move"))}</span><span>${esc(loc("Score"))}</span></div>` +
-    items.map((x, i) => `<a class="pg-row" href="${esc(chartHref(x.symbol, x.tf, x.t))}" title="${esc(loc("Open this chart at that date"))}">
-      <span class="muted">${nf(0).format(items.length - i)}</span>
-      <span class="pg-c-name"><b>${esc(x.name)}</b> <span class="muted">${esc(ticker(x.symbol))}</span><small class="muted">${esc(x.market ? `${marketName(x.market)} · ` : "")}${esc(shortDate(x.t))}</small></span>
-      <span class="pg-c-pick pg-${x.choice}">${icon[x.choice]}${esc(PICK[x.choice]())}</span>
-      <span class="pg-c-move ${tone(x.move)}">${pct(x.move)}</span>
-      <span class="pg-c-score ${tone(x.score)}">${x.choice === "skip" ? "—" : pct(x.score)}</span></a>`).join("");
-}
-
-// ---------- the page ----------
-const ARROW_UP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" /></svg>';
-const ARROW_DOWN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6" /></svg>';
-function drawActions() {
-  const a = $("#pgActions");
-  // After an answer, its result holds the Next chart button.
-  a.hidden = phase === "done" || phase === "error";
-  if (opts.mode === "trade") {
-    // The ticket stays, its buttons off while loading and after the chart.
-    if ($("#pgTicket").firstChild) drawTradeState();
-    else drawTicket();
-    return a.hidden ? (a.innerHTML = "") : drawPlayback(a);
-  }
-  if (a.hidden) return (a.innerHTML = "");
-  const off = phase !== "guess" ? " disabled" : "";
-  a.innerHTML = `<button type="button" class="pg-btn pg-up${choice === "up" ? " on" : ""}" data-a="up"${off}>${ARROW_UP}${esc(loc("Up"))}<kbd>↑</kbd></button>
-    <button type="button" class="pg-btn pg-down${choice === "down" ? " on" : ""}" data-a="down"${off}>${ARROW_DOWN}${esc(loc("Down"))}<kbd>↓</kbd></button>
-    <button type="button" class="pg-btn pg-skip${choice === "skip" ? " on" : ""}" data-a="skip"${off}>${esc(loc("Skip"))}<kbd>S</kbd></button>`;
-}
-const act = (k) => (k === "next" ? phase === "done" && startRound() : answer(k));
-
 function onTradeClick(e) {
   const k = e.target.closest("[data-t]")?.dataset.t;
   if (k === "step") return togglePlay(false), stepTrade();
@@ -526,7 +542,7 @@ function onTradeClick(e) {
     opts.speed = Number(v);
     keepOpts();
     if (play) togglePlay(true);
-  } else {
+  } else if (seg.id === "pgStop" || seg.id === "pgTarget") {
     opts[seg.id === "pgStop" ? "stop" : "target"] = v === "" ? null : Number(v);
     keepOpts();
     // The open trade takes the new exits, measured from its entry.
@@ -535,86 +551,308 @@ function onTradeClick(e) {
       drawTradeMarks();
     }
     drawTradeState();
-  }
+  } else return;
   for (const b of seg.querySelectorAll("[data-k]")) b.classList.toggle("active", b.dataset.k === v);
 }
 
-function drawStats() {
-  const share = (v) => (v == null ? "—" : `${nf(0).format(v)}%`);
-  if (opts.mode === "trade") {
-    const t = T.tradeStatsSummary(tstats);
-    $("#pgStatsNote").textContent = loc("Charts without trades are left out. Kept on this computer.");
-    return ($("#pgStats").innerHTML = cell(loc("Charts traded"), nf(0).format(t.charts)) +
-      cell(loc("Trades"), nf(0).format(t.trades)) +
-      cell(loc("Win rate"), share(t.winRate)) +
-      cell(loc("Beat holding"), share(t.beatRate)) +
-      cell(loc("Average per chart"), pct(t.average), tone(t.average)) +
-      cell(loc("Average R"), fmtR(t.averageR), tone(t.averageR)));
+// ---------- the daily challenge's result ----------
+function dailyText() {
+  const r = D.dailyResult(daily.items);
+  return `${loc("OpenWick daily practice, {date}", { date: todayText() })}\n${nf(0).format(r.right)}/${nf(0).format(D.DAILY_CHARTS)} · ${pct(r.total)}\n${r.squares}`;
+}
+function drawDailyFinal() {
+  const r = D.dailyResult(daily.items);
+  const s = D.readStreak(streak);
+  $("#pgPad").innerHTML = `<div class="pz-res pz-in pz-final">
+      <span class="muted pz-kicker">${esc(loc("Daily challenge"))} · ${esc(todayText())}</span>
+      <div class="pz-total"><b>${nf(0).format(r.right)}</b><span>/${nf(0).format(D.DAILY_CHARTS)}</span></div>
+      <div class="pz-squares" aria-label="${esc(r.squares)}">${daily.items.map((x) => `<i class="${x.score > 0 ? "up" : "down"}"></i>`).join("")}</div>
+      <p class="pz-sub">${esc(loc("Total score {v}", { v: pct(r.total) }))}</p>
+      <div class="pz-grid">${cell(loc("Daily streak"), nf(0).format(D.currentStreak(s, today())))}${cell(loc("Best streak"), nf(0).format(s.best))}${cell(loc("Days played"), nf(0).format(s.played))}</div>
+      <div class="pz-share"><button type="button" class="pg-btn" data-s="copy">${esc(loc("Copy result"))}</button><button type="button" class="pg-btn" data-s="image">${esc(loc("Save image"))}</button></div>
+      <p class="pg-small">${esc(loc("New charts tomorrow. Everyone gets the same ten."))}</p></div>`;
+}
+async function copyDaily(btn) {
+  const text = dailyText();
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    const ta = Object.assign(document.createElement("textarea"), { value: text });
+    document.body.append(ta);
+    ta.select();
+    document.execCommand("copy");
+    ta.remove();
   }
-  const s = P.summary(stats);
-  $("#pgStatsNote").textContent = loc("Hit rate and average leave out skipped charts. Kept on this computer.");
-  $("#pgStats").innerHTML = cell(loc("Answered"), nf(0).format(s.rounds)) +
-    cell(loc("Hit rate"), s.hitRate == null ? "—" : `${nf(0).format(s.hitRate)}%`) +
-    cell(loc("Average"), pct(s.average), tone(s.average)) +
-    cell(loc("Streak"), nf(0).format(s.streak)) +
-    cell(loc("Best streak"), nf(0).format(s.best)) +
-    cell(loc("Skipped"), nf(0).format(s.skips));
+  btn.textContent = loc("Copied");
+  setTimeout(() => (btn.textContent = loc("Copy result")), 1600);
+}
+// A 1200 by 630 picture of the result, in the page's colours.
+function saveDailyImage() {
+  const r = D.dailyResult(daily.items);
+  const W = 1200, H = 630, c = Object.assign(document.createElement("canvas"), { width: W, height: H });
+  const g = c.getContext("2d");
+  const font = getComputedStyle(document.body).fontFamily;
+  g.fillStyle = css("--bg") || "#fff";
+  g.fillRect(0, 0, W, H);
+  g.fillStyle = css("--muted") || "#666";
+  g.font = `600 30px ${font}`;
+  g.fillText(`OpenWick · ${loc("Daily challenge")}`, 80, 110);
+  g.font = `500 28px ${font}`;
+  g.fillText(todayText(), 80, 156);
+  g.fillStyle = css("--text") || "#111";
+  g.font = `700 170px ${font}`;
+  const big = nf(0).format(r.right);
+  g.fillText(big, 80, 345);
+  const bw = g.measureText(big).width;
+  g.fillStyle = css("--muted") || "#666";
+  g.font = `600 64px ${font}`;
+  g.fillText(`/${nf(0).format(D.DAILY_CHARTS)}`, 92 + bw, 345);
+  g.fillStyle = r.total >= 0 ? css("--up") : css("--down");
+  g.font = `600 44px ${font}`;
+  g.fillText(pct(r.total), 80, 418);
+  daily.items.forEach((x, i) => {
+    g.fillStyle = x.score > 0 ? css("--up") : css("--down");
+    g.beginPath();
+    g.roundRect(80 + i * 76, 470, 60, 60, 10);
+    g.fill();
+  });
+  const a = Object.assign(document.createElement("a"), { href: c.toDataURL("image/png"), download: `openwick-daily-${today()}.png` });
+  a.click();
 }
 
+// On the board once today's challenge is done: when new charts come, and the other two modes.
+function showDone() {
+  const now = new Date(), left = Math.max(1, Math.ceil((new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1) - now) / 60000));
+  const m = $("#pgMsg");
+  m.hidden = false;
+  m.innerHTML = `<p class="pz-done-t">${esc(loc("Today's challenge is done."))}</p>
+    <p>${esc(loc("New charts in {time}.", { time: loc("{h} h {m} min", { h: nf(0).format(Math.floor(left / 60)), m: nf(0).format(left % 60) }) }))}</p>
+    <span class="pz-done-k">${esc(loc("Keep practising"))}</span>
+    <div class="pz-done-go"><button type="button" class="pg-btn" data-go="trade">${esc(loc("Trading"))}</button><button type="button" class="pg-btn" data-go="guess">${esc(loc("Guess"))}</button></div>`;
+  $("#pgGrid").classList.add("pz-rest");
+}
+function setMode(k) {
+  if (!MODES.includes(k) || k === opts.mode || phase === "playing") return;
+  opts.mode = k;
+  keepOpts();
+  drawOptions();
+  startRound();
+}
+
+// ---------- the panels ----------
+function drawPad() {
+  drawPlayback();
+  // A result or review stays until the next chart.
+  if (phase === "done") return;
+  if (phase === "daily-done") drawDailyFinal();
+  else if (isTrade()) drawTicket();
+  else drawAsk();
+}
+// Above the chart: recent results as pips (today's last ten, or the challenge's ten) and a count.
+function drawHud() {
+  let pips = [], label = "", count = "";
+  if (isDaily()) {
+    label = loc("Daily challenge");
+    pips = Array.from({ length: D.DAILY_CHARTS }, (_, i) => (daily.items[i] ? (daily.items[i].score > 0 ? "up" : "down") : i === daily.items.length && phase !== "daily-done" ? "now" : ""));
+    count = loc("{n} of {total}", { n: nf(0).format(daily.items.length), total: nf(0).format(D.DAILY_CHARTS) });
+  } else if (isTrade()) {
+    label = loc("Today");
+    const items = thistory.items.slice(0, 10).reverse();
+    pips = items.map((x) => (!x.trades ? "skip" : x.total > x.hold ? "up" : "down"));
+    count = loc("Charts traded today: {n}", { n: nf(0).format(thistory.items.filter((x) => x.trades).length) });
+  } else {
+    label = loc("Today");
+    const items = history.items.slice(0, 10).reverse();
+    pips = items.map((x) => (x.choice === "skip" ? "skip" : x.score > 0 ? "up" : "down"));
+    count = loc("Streak {n}", { n: nf(0).format(stats.streak) });
+  }
+  $("#pgHud").innerHTML = `<span class="pz-hud-label">${esc(label)}</span><span class="pz-pips">${pips.map((p) => `<i class="${p}"></i>`).join("") || `<span class="muted">${esc(loc("No charts yet"))}</span>`}</span><span class="muted pz-hud-count">${esc(count)}</span>`;
+}
+// The mode cards, each with how it's going.
+function drawModes() {
+  const g = P.summary(stats), t = T.tradeStatsSummary(tstats), r = D.dailyResult(daily.items);
+  const status = {
+    trade: t.charts ? loc("Average {v} per chart", { v: pct(t.average) }) : loc("Replay and trade a hidden chart"),
+    guess: g.rounds ? loc("Hit rate {v}", { v: share(g.hitRate) }) : loc("Up or down, one chart after another"),
+    daily: D.dailyDone(daily) ? loc("Done · {n} of {total} right", { n: nf(0).format(r.right), total: nf(0).format(D.DAILY_CHARTS) }) : daily.items.length ? loc("{n} of {total} played", { n: nf(0).format(daily.items.length), total: nf(0).format(D.DAILY_CHARTS) }) : loc("Ten new charts today"),
+  };
+  const name = { trade: loc("Trading"), guess: loc("Guess"), daily: loc("Daily challenge") };
+  $("#pgMode").innerHTML = MODES.map((m) => `<button type="button" class="pz-mode${m === opts.mode ? " active" : ""}" data-k="${m}" aria-pressed="${m === opts.mode}"><b>${esc(name[m])}</b><span>${esc(status[m])}</span></button>`).join("");
+  const s = D.readStreak(streak), now = D.currentStreak(s, today());
+  $("#pgStreakBox").innerHTML = `<div><span class="muted">${esc(loc("Daily streak"))}</span><b>${nf(0).format(now)}</b></div><div><span class="muted">${esc(loc("Best"))}</span><b>${nf(0).format(s.best)}</b></div>`;
+}
+function drawStats() {
+  let cells;
+  if (isTrade()) {
+    const t = T.tradeStatsSummary(tstats);
+    $("#pgStatsNote").textContent = loc("Charts without trades are left out. Kept on this computer.");
+    cells = [cell(loc("Charts traded"), nf(0).format(t.charts)), cell(loc("Trades"), nf(0).format(t.trades)), cell(loc("Win rate"), share(t.winRate)), cell(loc("Beat holding"), share(t.beatRate)), cell(loc("Average per chart"), pct(t.average), tone(t.average)), cell(loc("Average R"), fmtR(t.averageR), tone(t.averageR))];
+  } else if (isDaily()) {
+    const s = D.readStreak(streak), r = D.dailyResult(daily.items);
+    $("#pgStatsNote").textContent = loc("Finish all ten to keep your streak. Kept on this computer.");
+    cells = [cell(loc("Today"), daily.items.length ? `${nf(0).format(r.right)}/${nf(0).format(daily.items.length)}` : "—"), cell(loc("Total score"), daily.items.length ? pct(r.total) : "—", tone(r.total)), cell(loc("Daily streak"), nf(0).format(D.currentStreak(s, today()))), cell(loc("Best streak"), nf(0).format(s.best)), cell(loc("Days played"), nf(0).format(s.played))];
+  } else {
+    const s = P.summary(stats);
+    $("#pgStatsNote").textContent = loc("Hit rate and average leave out skipped charts. Kept on this computer.");
+    cells = [cell(loc("Answered"), nf(0).format(s.rounds)), cell(loc("Hit rate"), share(s.hitRate)), cell(loc("Average"), pct(s.average), tone(s.average)), cell(loc("Streak"), nf(0).format(s.streak)), cell(loc("Best streak"), nf(0).format(s.best)), cell(loc("Skipped"), nf(0).format(s.skips))];
+  }
+  $("#pgStats").innerHTML = cells.join("");
+}
+
+// ---------- today's list ----------
+const PICK = { up: () => loc("Up"), down: () => loc("Down"), skip: () => loc("Skip") };
+const nameCell = (x) => `<span class="pg-c-name"><b>${esc(x.name)}</b> <span class="muted">${esc(ticker(x.symbol))}</span><small class="muted">${esc(x.market ? `${marketName(x.market)} · ` : "")}${esc(shortDate(x.t))}</small></span>`;
+const sumItem = (label, value, cls = "") => `<span><span class="muted">${esc(label)}</span> <b class="${cls}">${value}</b></span>`;
+// Guess answers or the challenge's, newest first.
+function drawAnswers(items, empty) {
+  const box = $("#pgHist");
+  const s = P.historySummary(items);
+  $("#pgHistSum").innerHTML = items.length ? sumItem(loc("Answered"), nf(0).format(s.answered)) + sumItem(loc("Hit rate"), share(s.hitRate)) + sumItem(loc("Average"), pct(s.average), tone(s.average)) : "";
+  if (!items.length) return (box.innerHTML = `<p class="pg-small pg-empty">${esc(empty)}</p>`);
+  const icon = { up: ARROW_UP, down: ARROW_DOWN, skip: "" };
+  box.innerHTML = `<div class="pg-row pg-row-head muted"><span>#</span><span>${esc(loc("Chart"))}</span><span>${esc(loc("Pick"))}</span><span class="pg-c-move">${esc(loc("Move"))}</span><span>${esc(loc("Score"))}</span></div>` +
+    items.map((x, i) => `<a class="pg-row" href="${esc(chartHref(x.symbol, x.tf, x.t))}" title="${esc(loc("Open this chart at that date"))}">
+      <span class="muted">${nf(0).format(items.length - i)}</span>${nameCell(x)}
+      <span class="pg-c-pick pg-${x.choice}">${icon[x.choice]}${esc(PICK[x.choice]())}</span>
+      <span class="pg-c-move ${tone(x.move)}">${pct(x.move)}</span>
+      <span class="pg-c-score ${tone(x.score)}">${x.choice === "skip" ? "—" : pct(x.score)}</span></a>`).join("");
+}
+function drawTradeHistory() {
+  thistory = T.readTradeHistory(thistory, today());
+  const items = thistory.items, box = $("#pgHist");
+  const traded = items.filter((x) => x.trades);
+  const beat = traded.filter((x) => Number.isFinite(x.hold) && x.total > x.hold).length;
+  const avg = traded.length ? traded.reduce((n, x) => n + x.total, 0) / traded.length : null;
+  $("#pgHistSum").innerHTML = traded.length ? sumItem(loc("Charts traded"), nf(0).format(traded.length)) + sumItem(loc("Beat holding"), `${nf(0).format(beat)}/${nf(0).format(traded.length)}`) + sumItem(loc("Average"), pct(avg), tone(avg)) : "";
+  if (!items.length) return (box.innerHTML = `<p class="pg-small pg-empty">${esc(loc("Charts you trade today show here."))}</p>`);
+  box.innerHTML = `<div class="pg-row pg-row-head muted"><span>#</span><span>${esc(loc("Chart"))}</span><span>${esc(loc("Trades"))}</span><span class="pg-c-move">${esc(loc("Holding"))}</span><span>${esc(loc("Return"))}</span></div>` +
+    items.map((x, i) => `<a class="pg-row" href="${esc(chartHref(x.symbol, x.tf, x.t))}" title="${esc(loc("Open this chart at that date"))}">
+      <span class="muted">${nf(0).format(items.length - i)}</span>${nameCell(x)}
+      <span>${nf(0).format(x.trades)}</span>
+      <span class="pg-c-move ${tone(x.hold)}">${pct(x.hold)}</span>
+      <span class="pg-c-score ${tone(x.total)}">${x.trades ? pct(x.total) : "—"}</span></a>`).join("");
+}
+function drawHistory() {
+  if (isTrade()) return drawTradeHistory();
+  if (isDaily()) {
+    $("#pgHistTitle").textContent = loc("Today's challenge");
+    $("#pgHistNote").textContent = loc("The same ten charts for everyone today.");
+    return drawAnswers([...D.readDaily(daily, today()).items].reverse(), loc("Your answers to today's challenge show here."));
+  }
+  history = P.readHistory(history, today());
+  drawAnswers(history.items, loc("Charts you answer today show here."));
+}
+
+// Everything that follows the mode, the phase and the results.
+function drawAll() {
+  const trade = isTrade();
+  $("#pgGrid").classList.toggle("pz-trading", trade);
+  $("#pgIntro").textContent = trade
+    ? loc("Trade a hidden chart bar by bar. Go long or short, set a stop and a target, and compare your return with holding. The name and the dates show at the end.")
+    : isDaily()
+      ? loc("Ten charts, the same for everyone today. Up or down over the next 10 bars, no skipping. Come back tomorrow for ten more.")
+      : loc("Read the chart, then say whether the price is higher or lower a few bars later. The name, the dates and the real prices stay hidden until you answer.");
+  $("#pgKeys").textContent = trade
+    ? loc("Keys: ↑ long, ↓ short, X close, → next bar, Space play or pause, Enter for the next chart.")
+    : isDaily() ? loc("Keys: ↑ up, ↓ down, Enter for the next chart.") : loc("Keys: ↑ up, ↓ down, S skip, Enter for the next chart.");
+  $("#pgHistTitle").textContent = loc("Today's charts");
+  $("#pgHistNote").textContent = loc("The list starts again each day. Your overall results keep counting.");
+  $("#pgLogPanel").hidden = !trade;
+  $("#pgSetBtn").hidden = isDaily();
+  if (isDaily()) showSettings(false);
+  drawModes();
+  drawHud();
+  drawStats();
+  drawHistory();
+  drawPad();
+}
+
+// ---------- settings ----------
 function drawOptions() {
   const seg = (id, items, cur) => ($(id).innerHTML = items.map(([k, l]) => `<button type="button" data-k="${k}" class="${String(k) === String(cur) ? "active" : ""}">${esc(l)}</button>`).join(""));
   seg("#pgTf", [["1D", loc("Daily bars")], ["1W", loc("Weekly bars")]], opts.tf);
-  seg("#pgMode", [["trade", loc("Trading")], ["guess", loc("Guess")]], opts.mode);
-  const trade = opts.mode === "trade";
+  const trade = isTrade();
   seg("#pgHorizon", (trade ? T.LENGTHS : P.HORIZONS).map((n) => [n, loc("{n} bars", { n })]), trade ? opts.length : opts.horizon);
+  $("#pgHorizonLabel").textContent = trade ? loc("Bars to trade") : loc("Bars ahead");
   $("#pgMarkets").innerHTML = P.MARKETS.filter((m) => POOL[m].length).map((m) => `<button type="button" class="chip${opts.markets.includes(m) ? " active" : ""}" data-m="${m}" aria-pressed="${opts.markets.includes(m)}">${esc(marketName(m))}</button>`).join("");
 }
+function showSettings(open = $("#pgSettings").hidden) {
+  $("#pgSettings").hidden = !open;
+  $("#pgSetBtn").setAttribute("aria-expanded", String(open));
+  $("#pgSetBtn").classList.toggle("on", open);
+}
+// Reset game: asks once, then clears the results and today's list of the mode in use.
+function drawReset(asking) {
+  $("#pgReset").innerHTML = asking
+    ? `<span class="muted">${esc(loc("Clear your results and today's list?"))}</span><button type="button" class="pg-rbtn pg-rbtn-yes" data-r="yes">${esc(loc("Reset"))}</button><button type="button" class="pg-rbtn" data-r="no">${esc(loc("Cancel"))}</button>`
+    : `<button type="button" class="pg-rbtn" data-r="ask">${esc(loc("Reset game"))}</button>`;
+  if (asking) $("#pgReset [data-r=no]").focus();
+}
+function resetGame() {
+  if (isTrade()) {
+    tstats = T.emptyTradeStats();
+    thistory = T.readTradeHistory(null, today());
+    writeJson(TSTATS, tstats);
+    writeJson(THIST, thistory);
+  } else {
+    stats = P.emptyStats();
+    history = P.readHistory(null, today());
+    writeJson(STATS, stats);
+    writeJson(HIST, history);
+  }
+  drawAll();
+  // A chart already on its way is new anyway.
+  if (LW && phase !== "loading") startRound();
+}
 
+const SLIDERS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" /><circle cx="16" cy="7" r="2" /><circle cx="10" cy="17" r="2" /></svg>';
 function page() {
   $("#pgMain").innerHTML = `
-    <div class="pg-hero"><h1>${esc(loc("Practice"))}</h1>
-      <p id="pgIntro"></p></div>
-    <div class="pg" id="pgGrid">
-      <div class="pg-col"><section class="pg-play panel">
-        <div class="pg-bar"><div class="seg small" id="pgMode"></div><div class="seg small" id="pgTf"></div><div class="seg small" id="pgHorizon"></div><span class="spacer"></span><div class="pg-reset" id="pgReset"></div></div>
+    <header class="pz-head">
+      <div><h1>${esc(loc("Practice"))}</h1><p id="pgIntro"></p></div>
+      <div class="pz-streak" id="pgStreakBox"></div>
+    </header>
+    <nav class="pz-modes" id="pgMode" aria-label="${esc(loc("Mode"))}"></nav>
+    <div class="pz-stage" id="pgGrid">
+      <section class="pz-board panel">
+        <div class="pz-board-top"><div class="pz-hud" id="pgHud"></div>
+          <button type="button" class="pg-rbtn pz-setbtn" id="pgSetBtn" aria-expanded="false" aria-controls="pgSettings">${SLIDERS}${esc(loc("Settings"))}</button></div>
+        <div class="pz-settings" id="pgSettings" hidden>
+          <div class="pz-set"><span class="muted">${esc(loc("Interval"))}</span><div class="seg small" id="pgTf"></div></div>
+          <div class="pz-set"><span class="muted" id="pgHorizonLabel"></span><div class="seg small" id="pgHorizon"></div></div>
+          <div class="pz-set pz-set-wide"><span class="muted">${esc(loc("Markets"))}</span><div class="pg-markets" id="pgMarkets"></div></div>
+          <p class="pg-small pz-set-wide">${esc(loc("Each market picked has the same chance. Stocks come from each country's main list, coins from the top 100."))}</p>
+          <div class="pg-reset pz-set-wide" id="pgReset"></div>
+        </div>
         <div class="pg-chart" id="pgChart"><div class="pg-future" id="pgFuture" hidden><span></span></div><div class="pg-msg" id="pgMsg" hidden></div></div>
-        <div class="pg-actions" id="pgActions"></div>
-        <div class="pg-result" id="pgResult" hidden></div>
+        <div class="pz-play" id="pgPlay" hidden></div>
       </section>
-      <section class="panel pg-log-panel" id="pgLogPanel"><div class="pg-hist-head"><h3>${esc(loc("Trades on this chart"))}</h3><div class="pg-hist-sum" id="pgLogSum"></div></div>
+      <aside class="pz-pad panel" id="pgPad" aria-live="polite"></aside>
+      <div class="pz-lists"><section class="panel pg-log-panel" id="pgLogPanel"><div class="pg-hist-head"><h3>${esc(loc("Trades on this chart"))}</h3><div class="pg-hist-sum" id="pgLogSum"></div></div>
         <div class="pg-hist" id="pgLog"></div></section>
-      <section class="panel pg-hist-panel" id="pgHistPanel"><div class="pg-hist-head"><h3>${esc(loc("Today's charts"))}</h3><div class="pg-hist-sum" id="pgHistSum"></div></div>
+      <section class="panel pg-hist-panel" id="pgHistPanel"><div class="pg-hist-head"><h3 id="pgHistTitle"></h3><div class="pg-hist-sum" id="pgHistSum"></div></div>
         <div class="pg-hist" id="pgHist"></div>
-        <p class="pg-small">${esc(loc("The list starts again each day. Your overall results keep counting."))}</p></section></div>
-      <aside class="pg-side">
-        <div class="panel pg-ticket" id="pgTicket"></div>
-        <div class="panel" id="pgStatsPanel"><h3>${esc(loc("Your results"))}</h3><div class="pg-stats" id="pgStats"></div>
-          <p class="pg-small" id="pgStatsNote"></p></div>
-        <div class="panel"><h3>${esc(loc("Markets"))}</h3><div class="pg-markets" id="pgMarkets"></div>
-          <p class="pg-small">${esc(loc("Each market picked has the same chance. Stocks come from each country's main list, coins from the top 100."))}</p></div>
-        <p class="pg-small pg-keys" id="pgKeys"></p>
-      </aside>
+        <p class="pg-small" id="pgHistNote"></p></section></div>
+      <aside class="panel pz-results" id="pgStatsPanel"><h3>${esc(loc("Your results"))}</h3><div class="pg-stats" id="pgStats"></div>
+        <p class="pg-small" id="pgStatsNote"></p><p class="pg-small pg-keys" id="pgKeys"></p></aside>
     </div>
     <p class="pg-note">${esc(loc("This is practice for reading charts, not a way to predict prices."))}</p>`;
   drawOptions();
-  drawMode();
-  drawActions();
+  drawReset(false);
+  drawAll();
 
-  $("#pgTicket").onclick = onTradeClick;
-  $("#pgActions").onclick = (e) => {
-    if (opts.mode === "trade") return onTradeClick(e);
-    const k = e.target.closest("[data-a]")?.dataset.a;
-    if (k) act(k);
+  $("#pgPad").onclick = (e) => {
+    const s = e.target.closest("[data-s]")?.dataset.s;
+    if (s === "copy") return copyDaily(e.target.closest("[data-s]"));
+    if (s === "image") return saveDailyImage();
+    const a = e.target.closest("[data-a]")?.dataset.a;
+    if (a) return act(a);
+    if (isTrade()) onTradeClick(e);
   };
-  $("#pgMode").onclick = (e) => {
-    const k = e.target.closest("[data-k]")?.dataset.k;
-    if (!k || k === opts.mode || phase === "playing") return;
-    opts.mode = k;
-    keepOpts();
-    drawOptions();
-    drawMode();
-    startRound();
-  };
+  $("#pgPlay").onclick = onTradeClick;
+  $("#pgMode").onclick = (e) => setMode(e.target.closest("[data-k]")?.dataset.k);
+  $("#pgMsg").onclick = (e) => setMode(e.target.closest("[data-go]")?.dataset.go);
+  $("#pgSetBtn").onclick = () => showSettings();
   $("#pgTf").onclick = (e) => {
     const k = e.target.closest("[data-k]")?.dataset.k;
     if (!k || k === opts.tf || phase === "playing") return;
@@ -626,7 +864,7 @@ function page() {
   };
   $("#pgHorizon").onclick = (e) => {
     const k = Number(e.target.closest("[data-k]")?.dataset.k);
-    if (opts.mode === "trade") {
+    if (isTrade()) {
       if (!k || k === opts.length) return;
       opts.length = k;
       keepOpts();
@@ -634,7 +872,7 @@ function page() {
       // Before the first trade or bar the chart takes the new length; after, the next chart does.
       if (phase === "trade" && tr && tr.at === tr.from && !tr.pos && !tr.trades.length) {
         drawRound();
-        drawActions();
+        drawAll();
       }
       return;
     }
@@ -642,7 +880,10 @@ function page() {
     opts.horizon = k;
     keepOpts();
     drawOptions();
-    if (view && phase === "guess") fitRange();
+    if (view && phase === "guess") {
+      fitRange();
+      drawPad();
+    }
   };
   $("#pgMarkets").onclick = (e) => {
     const m = e.target.closest("[data-m]")?.dataset.m;
@@ -654,9 +895,8 @@ function page() {
     keepOpts();
     drawOptions();
     // The next chart follows the new choice.
-    if (phase === "done" || phase === "guess") prefetch();
+    if (phase === "done" || phase === "guess" || phase === "trade") prefetch();
   };
-  drawReset(false);
   $("#pgReset").onclick = (e) => {
     const k = e.target.closest("[data-r]")?.dataset.r;
     if (k === "ask") return drawReset(true);
@@ -667,52 +907,9 @@ function page() {
   };
 }
 
-// The words, panels and results that differ between trading and guessing.
-function drawMode() {
-  const trade = opts.mode === "trade";
-  $("#pgIntro").textContent = trade
-    ? loc("Trade a hidden chart bar by bar. Go long or short, set a stop and a target, and compare your return with holding. The name and the dates show at the end.")
-    : loc("Read the chart, then say whether the price is higher or lower a few bars later. The name, the dates and the real prices stay hidden until you answer.");
-  $("#pgKeys").textContent = trade
-    ? loc("Keys: ↑ long, ↓ short, X close, → next bar, Space play or pause, Enter for the next chart.")
-    : loc("Keys: ↑ up, ↓ down, S skip, Enter for the next chart.");
-  $("#pgGrid").classList.toggle("pg-trading", trade);
-  drawStats();
-  drawHistory();
-  $("#pgLogPanel").hidden = !trade;
-  $("#pgTicket").hidden = !trade;
-  if (!trade) $("#pgTicket").innerHTML = "";
-}
-
-// Reset game: asks once, then clears the results and today's list and starts a new chart.
-function drawReset(asking) {
-  $("#pgReset").innerHTML = asking
-    ? `<span class="muted">${esc(loc("Clear your results and today's list?"))}</span><button type="button" class="pg-rbtn pg-rbtn-yes" data-r="yes">${esc(loc("Reset"))}</button><button type="button" class="pg-rbtn" data-r="no">${esc(loc("Cancel"))}</button>`
-    : `<button type="button" class="pg-rbtn" data-r="ask">${esc(loc("Reset game"))}</button>`;
-  if (asking) $("#pgReset [data-r=no]").focus();
-}
-// Each mode resets its own results.
-function resetGame() {
-  if (opts.mode === "trade") {
-    tstats = T.emptyTradeStats();
-    thistory = T.readTradeHistory(null, today());
-    writeJson(TSTATS, tstats);
-    writeJson(THIST, thistory);
-  } else {
-    stats = P.emptyStats();
-    history = P.readHistory(null, today());
-    writeJson(STATS, stats);
-    writeJson(HIST, history);
-  }
-  drawStats();
-  drawHistory();
-  // A chart already on its way is new anyway.
-  if (LW && phase !== "loading") startRound();
-}
-
 document.addEventListener("keydown", (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) || document.querySelector("dialog[open], .dd-menu")) return;
-  if (opts.mode === "trade" && phase === "trade") {
+  if (isTrade() && phase === "trade") {
     const t = { ArrowUp: "long", ArrowDown: "short", x: "close", X: "close", ArrowRight: "step", " ": "play" }[e.key];
     if (!t) return;
     // Space on a focused button presses it.
@@ -723,7 +920,7 @@ document.addEventListener("keydown", (e) => {
     return trade(t);
   }
   const k = e.key === "ArrowUp" ? "up" : e.key === "ArrowDown" ? "down" : e.key === "s" || e.key === "S" ? "skip" : e.key === "Enter" ? "next" : null;
-  if (!k || (opts.mode === "trade" && k !== "next")) return;
+  if (!k || (isTrade() && k !== "next")) return;
   // Enter on a focused button or link does its own thing.
   if (k === "next" && document.activeElement?.closest?.("a, button:not([data-a])")) return;
   e.preventDefault();
@@ -735,7 +932,7 @@ page();
 if (!LW) {
   phase = "error";
   showMsg(loc("The chart library didn't load. An ad blocker is the usual cause."));
-  drawActions();
+  drawPad();
 } else {
   onThemeChange(() => {
     if (!view) return;
