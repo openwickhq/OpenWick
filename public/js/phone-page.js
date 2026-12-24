@@ -249,6 +249,12 @@ async function pair(code) {
     : loc("That code didn't work. Codes last 10 minutes and work once: make a new one in Settings → Phone on Wi-Fi on your computer."));
 }
 
+// A code link opened while the pairing form is already on screen.
+addEventListener("hashchange", () => {
+  const c = location.hash.slice(1).replace(/\D/g, "");
+  if (st.pairing && /^\d{8}$/.test(c)) pair(c);
+});
+
 // ---------- start ----------
 // A phone that is paired already ignores a code in the address; one that isn't uses it at once.
 (async () => {

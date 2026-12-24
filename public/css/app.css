@@ -2417,7 +2417,7 @@ body:has(> .main) :is(.tb, .drawbar button, .side-tabs button, .view-tabs button
 /* ===== Settings → Phone on Wi-Fi (phone-settings.js): the QR code, address, code and phones ===== */
 .ph-pair { display: flex; gap: 18px; align-items: flex-start; margin: 6px 0 4px; flex-wrap: wrap; }
 .ph-qr { width: 176px; flex: none; border: 1.5px solid var(--card-border); border-radius: 12px; overflow: hidden; background: #fff; }
-.ph-qr svg { display: block; width: 100%; height: auto; }
+.ph-qr svg { display: block; width: 100%; height: auto; stroke: none; } /* the page-wide svg rule strokes paths */
 .ph-steps { flex: 1; min-width: 200px; }
 .ph-url { font: 13px/1.4 ui-monospace, Menlo, monospace; color: var(--text); margin: 6px 0; user-select: all; word-break: break-all; }
 .ph-code { font: 600 26px/1.2 ui-monospace, Menlo, monospace; letter-spacing: 0.08em; color: var(--text); margin: 4px 0; user-select: all; }
