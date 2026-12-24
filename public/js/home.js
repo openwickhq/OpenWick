@@ -46,6 +46,11 @@ api.get("/api/version").then((v) => {
   el.hidden = false;
 }).catch(() => {});
 
+// ---------- weekly review ----------
+// From Saturday to Monday, a line beside the version that opens /review, until it's been opened.
+const reviewSeen = Number(localStorage.getItem("ow.reviewSeen")) || 0;
+if ([6, 0, 1].includes(new Date().getDay()) && Date.now() - reviewSeen > 3 * 86400e3) $("#heroWeek").hidden = false;
+
 // ---------- market summary tiles with sparklines ----------
 const TILES = H.tiles;
 const spark = {};
