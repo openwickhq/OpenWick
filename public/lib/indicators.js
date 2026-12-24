@@ -465,14 +465,22 @@ function swma(src) {
 
 // Use only the opening bars actually visible on the chart. A later bar confirms the last
 // opening bar is closed, even in replay. A missing or invalid opening bar voids that day.
-function openingRange(bars, { minutes, _exchange, _tf }) {
+// `minutes` is any whole number from 1 to 240 that the chart's bars divide exactly. `days`:
+// "Latest day" draws only the session of the last bar (today's, or the last one traded), so before
+// today's range is complete nothing is drawn; "Every day" draws each session's range.
+export const OPENING_MAX_MINUTES = 240;
+function openingRange(bars, { minutes, days, _exchange, _tf }) {
   const high = bars.map(() => N), low = bars.map(() => N), breaks = bars.map(() => false);
   const out = { high, low, breaks };
   if (!EXCHANGES[_exchange]) return { ...out, error: "Choose a symbol with exchange hours" };
-  const duration = Number(minutes) * 60;
-  const step = { "1m": 60, "2m": 120, "3m": 180, "5m": 300, "10m": 600, "15m": 900, "30m": 1800 }[_tf];
-  if (![900, 1800].includes(duration) || !step || duration % step)
+  const m = Number(minutes);
+  if (!Number.isInteger(m) || m < 1 || m > OPENING_MAX_MINUTES)
+    return { ...out, error: "Opening minutes must be a whole number from 1 to 240" };
+  const duration = m * 60;
+  const step = { "1m": 60, "2m": 120, "3m": 180, "5m": 300, "10m": 600, "15m": 900, "30m": 1800, "45m": 2700, "1h": 3600 }[_tf];
+  if (!step || duration % step)
     return { ...out, error: "Use minute bars that divide the opening range exactly" };
+  const opens = bars.map(() => N); // the session each drawn value belongs to
 
   let open, next, hi, lo;
   bars.forEach(({ time, high: h, low: l }, i) => {
@@ -496,8 +504,19 @@ function openingRange(bars, { minutes, _exchange, _tf }) {
       high[i] = hi;
       low[i] = lo;
       breaks[i] = time !== bars[i - 1].time + step;
+      opens[i] = open;
     }
   });
+  if (days !== "Every day") {
+    let last = N;
+    for (let i = bars.length - 1; i >= 0 && Number.isNaN(last); i--) {
+      const session = Number.isInteger(bars[i].time) ? regularSessionAt(_exchange, bars[i].time) : null;
+      if (session) last = session.open;
+    }
+    opens.forEach((o, i) => {
+      if (o !== last) high[i] = low[i] = N;
+    });
+  }
   return out;
 }
 
@@ -2343,10 +2362,15 @@ export const INDICATORS = [
   {
     id: "openingrange",
     name: "Opening Range",
+    // Extra words the indicator picker's search also matches.
+    search: "opening range breakout orb first minutes intraday high low 30 min 30min",
     group: "Trend",
     overlay: true,
     chartOnly: true,
-    inputs: [{ key: "minutes", label: "Opening minutes", type: "select", options: ["15", "30"], default: "15" }],
+    inputs: [
+      { key: "minutes", label: "Opening minutes", type: "int", default: 30, min: 1, max: 240 },
+      { key: "days", label: "Show on", type: "select", options: ["Latest day", "Every day"], default: "Latest day" },
+    ],
     outputs: [
       line("high", "Opening high", "#18a57b", { optional: true, lineWidth: 2 }),
       line("low", "Opening low", "#ef4f5e", { optional: true, lineWidth: 2 }),

@@ -317,11 +317,11 @@ test('KAMA seeds after n moves and adapts to efficient and choppy windows', () =
 const openingBars = (start, offsets) => offsets.map((m, i) => ({
   time: Date.parse(start) / 1000 + m * 60, high: 101 + i, low: 99 - i,
 }));
-const opening = (sample, params) => I.compute('openingrange', sample, { _exchange: 'NSE', _tf: '5m', ...params });
+// The older tests pin the first defaults: 15 minutes, every day.
+const opening = (sample, params) => I.compute('openingrange', sample, { minutes: '15', days: 'Every day', _exchange: 'NSE', _tf: '5m', ...params });
 
 test('Opening Range: 15 or 30 minutes from NSE 09:15, never backfilled in replay', () => {
   assert.equal(I.BY_ID.openingrange.overlay, true);
-  assert.deepEqual(I.BY_ID.openingrange.inputs[0].options, ['15', '30']);
   const sample = openingBars('2026-12-16T09:15+05:30', [0, 5, 10, 15, 20, 25, 30, 35]);
   sample[1].high = 110;
   sample[0].low = 80;
@@ -366,6 +366,30 @@ test('Opening Range: exchange calendar, special open, DST, pre/post-market and e
   assert.deepEqual(opening(tokyo, { _tf: '15m', _exchange: 'TSE' }).low, [NaN, 99, 99, NaN, 99, 99]);
 });
 
+test('Opening Range: any length the bars divide, 30 minutes and the latest day by default', () => {
+  const inputs = Object.fromEntries(I.BY_ID.openingrange.inputs.map(i => [i.key, i]));
+  assert.equal(inputs.minutes.type, 'int');
+  assert.equal(inputs.minutes.default, 30);
+  assert.deepEqual(inputs.days.options, ['Latest day', 'Every day']);
+  const day = (d) => openingBars(`2026-12-${d}T09:15+05:30`, [0, 5, 10, 15, 20, 25, 30, 35, 40, 45]);
+  const two = [...day(16), ...day(17)];
+  two[10].high = 150; // the 17th's first bar
+  const latest = I.compute('openingrange', two, { _exchange: 'NSE', _tf: '5m' });
+  assert.ok(latest.high.slice(0, 10).every(Number.isNaN), 'only the latest day by default');
+  assert.deepEqual(latest.high.slice(10), [NaN, NaN, NaN, NaN, NaN, NaN, 150, 150, 150, 150]);
+  const every = I.compute('openingrange', two, { _exchange: 'NSE', _tf: '5m', days: 'Every day' });
+  assert.equal(every.high[6], 106);
+  assert.equal(every.high[16], 150);
+  // Until today's range is complete, the latest day draws nothing (not yesterday's lines).
+  const early = I.compute('openingrange', two.slice(0, 13), { _exchange: 'NSE', _tf: '5m' });
+  assert.ok(early.high.every(Number.isNaN));
+  // 45 minutes on 15-minute bars, 60 minutes on hourly bars.
+  const q = openingBars('2026-12-16T09:15+05:30', [0, 15, 30, 45, 60]);
+  assert.deepEqual(I.compute('openingrange', q, { _exchange: 'NSE', _tf: '15m', minutes: 45 }).high, [NaN, NaN, NaN, 103, 103]);
+  const h = openingBars('2026-12-16T09:15+05:30', [0, 60, 120]);
+  assert.deepEqual(I.compute('openingrange', h, { _exchange: 'NSE', _tf: '1h', minutes: '60' }).low, [NaN, 99, 99]);
+});
+
 test('Opening Range: only aligned exchange minute charts, no guessed 24-hour sessions', () => {
   const start = '2026-12-16T09:15+05:30';
   for (const minutes of [15, 30]) {
@@ -376,7 +400,7 @@ test('Opening Range: only aligned exchange minute charts, no guessed 24-hour ses
       assert.ok(out.high.slice(0, -1).every(Number.isNaN));
     }
   }
-  for (const params of [{ _exchange: null }, { _tf: '1D' }, { _tf: '1h' }, { _tf: '30m' }, { _tf: '2m' }, { _tf: '45s' }, { minutes: '60' }]) {
+  for (const params of [{ _exchange: null }, { _tf: '1D' }, { _tf: '1h' }, { _tf: '30m' }, { _tf: '2m' }, { _tf: '45s' }, { minutes: '7' }, { minutes: '0' }, { minutes: '241' }, { minutes: '12.5' }]) {
     const out = opening(openingBars(start, [0, 5, 10, 15]), params);
     assert.ok(out.error);
     assert.ok(out.high.every(Number.isNaN));
