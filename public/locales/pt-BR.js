@@ -2995,4 +2995,8 @@ export default {
   "Today's moves in {list}, from the largest gain to the largest fall": "Movimentos de hoje em {list}, da maior alta à maior queda",
   "Headlines over the last {n} hours": "Manchetes das últimas {n} horas",
   "One square for each row of the list, shaded by today's move": "Um quadrado para cada linha da lista, sombreado pelo movimento de hoje",
+  "Clear drawings": "Apagar desenhos",
+  "Click the second point.": "Clique no segundo ponto.",
+  "Click the first point.": "Clique no primeiro ponto.",
+  "Click a price on the chart.": "Clique em um preço no gráfico.",
 };

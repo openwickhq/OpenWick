@@ -278,8 +278,48 @@ function setIndicators(shown) {
   inds.ma50?.setData(data(sma(close, 50)));
   inds.rsi?.setData(data(rsiOf(close, 14)));
 }
+// Light drawing on the Simulation chart: a horizontal line where clicked, or a trend line between two
+// clicked bars. Gone with the next chart.
+let tool = null, drawn = [], trendFrom = null;
+function clearDrawings() {
+  for (const d of drawn) d.line ? candles?.removePriceLine(d.line) : chart?.removeSeries(d.series);
+  drawn = [];
+  trendFrom = null;
+  tool = null;
+  drawTools();
+}
+function drawTools() {
+  const box = $("#pgDraw");
+  if (!box) return;
+  const b = (k, label) => `<button type="button" class="pz-tool${tool === k ? " active" : ""}" data-d="${k}" aria-pressed="${tool === k}">${esc(label)}</button>`;
+  box.innerHTML = b("hline", loc("Horizontal line")) + b("trend", loc("Trend line")) + (drawn.length ? b("clear", loc("Clear drawings")) : "");
+  $("#pgChart").classList.toggle("pz-drawing", !!tool);
+  const hint = $("#pgDrawHint");
+  hint.textContent = tool === "trend" ? (trendFrom ? loc("Click the second point.") : loc("Click the first point.")) : tool === "hline" ? loc("Click a price on the chart.") : "";
+}
+function onChartClick(param) {
+  if (!tool || !param.point || !isTrade()) return;
+  const price = candles.coordinateToPrice(param.point.y);
+  if (!Number.isFinite(price)) return;
+  if (tool === "hline") {
+    drawn.push({ line: candles.createPriceLine({ price, color: css("--text"), lineWidth: 2, lineStyle: LW.LineStyle.Solid, axisLabelVisible: true, title: "" }) });
+    tool = null;
+  } else if (tool === "trend" && param.time != null) {
+    if (!trendFrom) trendFrom = { time: param.time, value: price };
+    else if (param.time !== trendFrom.time) {
+      const series = chart.addSeries(LW.LineSeries, { color: css("--text"), lineWidth: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, autoscaleInfoProvider: () => null });
+      series.setData([trendFrom, { time: param.time, value: price }].sort((a, b) => a.time - b.time));
+      drawn.push({ series });
+      trendFrom = null;
+      tool = null;
+    }
+  }
+  drawTools();
+}
 function makeChart() {
   inds = {};
+  drawn = [];
+  trendFrom = null;
   const el = $("#pgChart");
   chart?.remove?.();
   el.querySelector(".pg-canvas")?.remove();
@@ -304,6 +344,7 @@ function makeChart() {
   candles.createPriceLine({ price: 100, color: css("--muted"), lineWidth: 1, lineStyle: LW.LineStyle.Dashed, axisLabelVisible: true, title: "" });
   chart.timeScale().subscribeVisibleLogicalRangeChange(placeBox);
   chart.timeScale().subscribeSizeChange(placeBox);
+  chart.subscribeClick(onChartClick);
 }
 // "#18a57b" or "rgb(24, 165, 123)" -> "rgba(24, 165, 123, a)": the chart draws on a canvas, which needs plain colours.
 const tint = (c, a) => {
@@ -330,18 +371,24 @@ const fitRange = () => {
 };
 // Trade mode: the open trade's entry, stop and target as lines, and an arrow at each entry and a dot
 // at each exit.
-let lines = [], marks = null;
+let lines = [], marks = null, preview = "long";
 function drawTradeMarks() {
   for (const l of lines) candles.removePriceLine(l);
   lines = [];
   marks ??= LW.createSeriesMarkers(candles, []);
   if (!tr) return marks.setMarkers([]);
   const p = tr.pos;
-  const add = (price, color, title, dashed) => lines.push(candles.createPriceLine({ price, color, lineWidth: 1, lineStyle: dashed ? LW.LineStyle.Dashed : LW.LineStyle.Solid, axisLabelVisible: true, title }));
+  const add = (price, color, title, width = 1, style = LW.LineStyle.Solid) => lines.push(candles.createPriceLine({ price, color, lineWidth: width, lineStyle: style, axisLabelVisible: true, title }));
   if (p) {
-    add(p.entry, css("--text"), p.side === "long" ? loc("Long") : loc("Short"), false);
-    if (p.stop) add(p.stop, css("--down"), loc("Stop"), true);
-    if (p.target) add(p.target, css("--up"), loc("Target"), true);
+    add(p.entry, css("--text"), p.side === "long" ? loc("Long") : loc("Short"));
+    if (p.stop) add(p.stop, css("--down"), loc("Stop"), 3);
+    if (p.target) add(p.target, css("--up"), loc("Target"), 3);
+  } else if (phase === "trade" && (opts.stop || opts.target)) {
+    // Before a trade: where the stop and target would sit from the latest close, for a buy (or for a
+    // sell while the pointer is on Sell).
+    const last = tr.bars[tr.at].close, dir = preview === "short" ? -1 : 1;
+    if (opts.stop) add(last * (1 - (dir * opts.stop) / 100), css("--down"), `${loc("Stop")} ${dir > 0 ? "−" : "+"}${nf(0).format(opts.stop)}%`, 3, LW.LineStyle.LargeDashed);
+    if (opts.target) add(last * (1 + (dir * opts.target) / 100), css("--up"), `${loc("Target")} ${dir > 0 ? "+" : "−"}${nf(0).format(opts.target)}%`, 3, LW.LineStyle.LargeDashed);
   }
   // Bar k of the replay is drawn at time (k + 1) days, as roundView() numbers them.
   const at = (k) => (k + 1) * 86400;
@@ -389,6 +436,7 @@ function drawRound() {
   view = P.roundView(round.bars, round.i, { horizon: isTrade() ? opts.length : horizonNow() });
   tr = isTrade() ? T.tradeStart([...view.past, ...view.future], view.past.length - 1, opts.length) : null;
   if (!chart) makeChart();
+  clearDrawings();
   setBars(0);
   drawTradeMarks();
 }
@@ -490,9 +538,12 @@ function drawAsk() {
 const START = 10000;
 function trade(action) {
   if (phase !== "trade" || !tr) return;
+  const first = !tr.pos && !tr.trades.length;
   if (!T.placeOrder(tr, action, { stop: opts.stop, target: opts.target }).length) return;
   drawTradeMarks();
   drawTradeState();
+  // The first trade on a chart sets the replay going; Space pauses it.
+  if (first && tr.pos && !play) togglePlay(true);
 }
 function stepTrade() {
   if (phase !== "trade" || !tr) return;
@@ -527,6 +578,7 @@ function finishTrade() {
   if (sum.trades) recordDay("trade", Number.isFinite(sum.hold) && sum.total > sum.hold);
   const rated = sum.trades ? rateChart(Number.isFinite(sum.hold) && sum.total > sum.hold) : null;
   phase = "done";
+  drawTradeMarks();
   drawAll();
   const when = round.tf === "1W" ? loc("Week of {date}", { date: dateText(t) }) : dateText(t);
   const beat = sum.trades && Number.isFinite(sum.hold) && sum.total > sum.hold;
@@ -638,10 +690,8 @@ function onTradeClick(e) {
     opts[seg.id === "pgStop" ? "stop" : "target"] = v === "" ? null : Number(v);
     keepOpts();
     // The open trade takes the new exits, measured from its entry.
-    if (tr?.pos && phase === "trade") {
-      T.setExits(tr, { stop: opts.stop, target: opts.target });
-      drawTradeMarks();
-    }
+    if (tr?.pos && phase === "trade") T.setExits(tr, { stop: opts.stop, target: opts.target });
+    drawTradeMarks();
     drawTradeState();
   } else return;
   for (const b of seg.querySelectorAll("[data-k]")) b.classList.toggle("active", b.dataset.k === v);
@@ -1009,8 +1059,9 @@ function drawOptions() {
   const trade = isTrade();
   seg("#pgHorizon", (trade ? T.LENGTHS : P.HORIZONS).map((n) => [n, loc("{n} bars", { n })]), trade ? opts.length : opts.horizon);
   $("#pgHorizonLabel").textContent = trade ? loc("Bars to trade") : loc("Bars ahead");
-  $("#pgIndSet").hidden = !trade;
-  $("#pgInd").innerHTML = [["ma20", "MA 20"], ["ma50", "MA 50"], ["rsi", "RSI 14"]].map(([k, l]) => `<button type="button" class="chip${opts.ind.includes(k) ? " active" : ""}" data-i="${k}" aria-pressed="${opts.ind.includes(k)}">${l}</button>`).join("");
+  $("#pgTools").hidden = !trade;
+  $("#pgInd").innerHTML = [["ma20", "MA 20"], ["ma50", "MA 50"], ["rsi", "RSI 14"]].map(([k, l]) => `<button type="button" class="pz-tool${opts.ind.includes(k) ? " active" : ""}" data-i="${k}" aria-pressed="${opts.ind.includes(k)}">${l}</button>`).join("");
+  drawTools();
   $("#pgMarkets").innerHTML = P.MARKETS.filter((m) => POOL[m].length).map((m) => `<button type="button" class="chip${opts.markets.includes(m) ? " active" : ""}" data-m="${m}" aria-pressed="${opts.markets.includes(m)}">${esc(marketName(m))}</button>`).join("");
 }
 function showSettings(open = $("#pgSettings").hidden) {
@@ -1074,6 +1125,7 @@ function page() {
     <div class="pz-bar">
       <button type="button" class="pg-rbtn pz-back" id="pgBack">${BACK}${esc(loc("Menu"))}<kbd>Esc</kbd></button>
       <nav class="pz-modes" id="pgMode" aria-label="${esc(loc("Mode"))}"></nav>
+      <span class="muted pz-bar-note">${esc(loc("This is practice for reading charts, not a way to predict prices."))}</span>
       <div class="pz-streak" id="pgStreakBox"></div>
     </div>
     <h1 class="sr-only">${esc(loc("Practice"))}</h1><p id="pgIntro" hidden></p>
@@ -1085,11 +1137,11 @@ function page() {
         <div class="pz-settings" id="pgSettings" hidden>
           <div class="pz-set"><span class="muted">${esc(loc("Interval"))}</span><div class="seg small" id="pgTf"></div></div>
           <div class="pz-set"><span class="muted" id="pgHorizonLabel"></span><div class="seg small" id="pgHorizon"></div></div>
-          <div class="pz-set pz-set-wide" id="pgIndSet"><span class="muted">${esc(loc("Indicators"))}</span><div class="pg-markets" id="pgInd"></div></div>
           <div class="pz-set pz-set-wide"><span class="muted">${esc(loc("Markets"))}</span><div class="pg-markets" id="pgMarkets"></div></div>
           <p class="pg-small pz-set-wide">${esc(loc("Each market picked has the same chance. Stocks come from each country's main list, coins from the top 100."))}</p>
           <div class="pg-reset pz-set-wide" id="pgReset"></div>
         </div>
+        <div class="pz-tools" id="pgTools" hidden><div class="pz-tool-group" id="pgInd" aria-label="${esc(loc("Indicators"))}"></div><span class="pz-tool-sep"></span><div class="pz-tool-group" id="pgDraw"></div><span class="muted pz-tool-hint" id="pgDrawHint"></span></div>
         <div class="pg-chart" id="pgChart"><div class="pg-future" id="pgFuture" hidden><span></span></div><div class="pg-msg" id="pgMsg" hidden></div></div>
         <div class="pz-play" id="pgPlay" hidden></div>
       </section>
@@ -1130,6 +1182,22 @@ function page() {
   $("#pgSetBtn").onclick = () => showSettings();
   $("#pgTrend").onmouseover = (e) => e.target.dataset?.i != null && noteTrend(Number(e.target.dataset.i));
   $("#pgTrend").onmouseleave = () => noteTrend(null);
+  $("#pgDraw").onclick = (e) => {
+    const k = e.target.closest("[data-d]")?.dataset.d;
+    if (!k) return;
+    if (k === "clear") return clearDrawings();
+    tool = tool === k ? null : k;
+    trendFrom = null;
+    drawTools();
+  };
+  // Pointing at Sell shows the stop and target the other way round.
+  $("#pgPad").addEventListener("mouseover", (e) => {
+    const k = e.target.closest?.("[data-t=short]") ? "short" : "long";
+    if (k !== preview && isTrade() && !tr?.pos) (preview = k), drawTradeMarks();
+  });
+  $("#pgPad").addEventListener("mouseleave", () => {
+    if (preview !== "long" && isTrade() && !tr?.pos) (preview = "long"), drawTradeMarks();
+  });
   $("#pgInd").onclick = (e) => {
     const k = e.target.closest("[data-i]")?.dataset.i;
     if (!k) return;

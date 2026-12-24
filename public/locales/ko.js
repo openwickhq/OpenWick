@@ -2995,4 +2995,8 @@ export default {
   "Today's moves in {list}, from the largest gain to the largest fall": "오늘 {list}의 등락, 가장 큰 상승부터 가장 큰 하락까지",
   "Headlines over the last {n} hours": "지난 {n}시간의 헤드라인",
   "One square for each row of the list, shaded by today's move": "목록의 각 행을 한 칸으로, 오늘의 등락에 따라 색칠",
+  "Clear drawings": "그림 지우기",
+  "Click the second point.": "두 번째 점을 클릭하세요.",
+  "Click the first point.": "첫 번째 점을 클릭하세요.",
+  "Click a price on the chart.": "차트에서 가격을 클릭하세요.",
 };

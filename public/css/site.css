@@ -1245,6 +1245,18 @@ body.pz-full #pgMain { max-width: 1680px; padding: 0 20px 32px; }
 .pz-pips i.skip { border-color: var(--muted); }
 .pz-pips i.now { border-color: var(--text); }
 .pz-hud-count { font-variant-numeric: tabular-nums; }
+.pz-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.pz-tools[hidden] { display: none; }
+.pz-tool-group { display: flex; gap: 6px; flex-wrap: wrap; }
+.pz-tool { height: 28px; padding: 0 10px; border: 1.5px solid var(--card-border); border-radius: 8px; background: transparent; color: var(--muted); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.pz-tool.active { border-color: var(--text); color: var(--text); }
+.pz-tool:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pz-tool-sep { width: 1px; height: 18px; background: var(--card-border); }
+.pz-tool-hint { font-size: 12.5px; }
+.pz-drawing .pg-canvas { cursor: crosshair; }
+.pz-bar-note { margin-left: auto; font-size: 12px; text-align: right; }
+.pz-bar-note + .pz-streak { margin-left: 0; }
+@media (max-width: 1180px) { .pz-bar-note { display: none; } .pz-bar-note + .pz-streak { margin-left: auto; } }
 .pz-setbtn { display: inline-flex; align-items: center; gap: 6px; }
 .pz-setbtn svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .pz-setbtn.on { border-color: var(--text); color: var(--text); }

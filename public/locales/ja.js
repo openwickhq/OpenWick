@@ -2995,4 +2995,8 @@ export default {
   "Today's moves in {list}, from the largest gain to the largest fall": "{list} の今日の値動き、上昇率の大きい順から下落率の大きい順へ",
   "Headlines over the last {n} hours": "過去 {n} 時間のヘッドライン",
   "One square for each row of the list, shaded by today's move": "リストの各行を1マスで、今日の値動きで色分け",
+  "Clear drawings": "描画を消す",
+  "Click the second point.": "2点目をクリックしてください。",
+  "Click the first point.": "1点目をクリックしてください。",
+  "Click a price on the chart.": "チャート上の価格をクリックしてください。",
 };

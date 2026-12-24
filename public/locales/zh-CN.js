@@ -2995,4 +2995,8 @@ export default {
   "Today's moves in {list}, from the largest gain to the largest fall": "{list} 今天的涨跌，从涨幅最大到跌幅最大",
   "Headlines over the last {n} hours": "过去 {n} 小时的新闻标题",
   "One square for each row of the list, shaded by today's move": "列表中每一行一个方块，按今天的涨跌着色",
+  "Clear drawings": "清除画线",
+  "Click the second point.": "点击第二个点。",
+  "Click the first point.": "点击第一个点。",
+  "Click a price on the chart.": "在图表上点击一个价格。",
 };
