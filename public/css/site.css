@@ -1,6 +1,9 @@
 /* OpenWick full pages (home, screener, heatmap, news). Uses the colour variables from app.css. */
 /* Full pages (home, screener, heatmap) scroll normally; only the chart app locks the window. */
-html.page, html.page body { height: auto; min-height: 100%; overflow-y: auto; overflow-x: hidden; }
+html.page { height: auto; min-height: 100%; overflow-y: auto; overflow-x: hidden; }
+/* clip, not hidden: a hidden body becomes a scroll box of its own that never scrolls, and then the
+   top bar, table headers and side menus can't stay in view while the page scrolls. */
+html.page body { height: auto; min-height: 100%; overflow: visible; overflow-x: clip; }
 html.page body { background: var(--bg); }
 .wrap { max-width: 1400px; margin: 0 auto; padding: 0 28px 40px; }
 .home main { max-width: 1240px; margin: 0 auto; padding: 0 28px 40px; }
