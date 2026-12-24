@@ -1,10 +1,10 @@
 // Trade mode for the Practice page: a hidden chart is replayed one bar at a time and traded long or
 // short, with an optional stop and target. Prices are the rebased ones from roundView() in
-// practice.js. An order placed after a bar has closed fills at the next bar's open. A stop or target
-// can be reached from the bar the trade opened on; when one bar reaches both, the stop wins (the
-// strategy tester's cautious rule), and a bar that opens past either fills at its open. Each trade
-// uses the whole account, without leverage or costs, so the account return is the trades' returns
-// compounded. The page keeps the state object and passes it to these functions, which change it.
+// practice.js. An order fills at once at the latest close, as in the chart's bar replay. A stop or
+// target works from the next bar; a bar that opens past one fills at its open, and when one bar
+// reaches both, the stop wins (the strategy tester's cautious rule). Each trade uses the whole
+// account, without leverage or costs, so the account return is the trades' returns compounded. The
+// page keeps the state object and passes it to these functions, which change it.
 
 export const LENGTHS = [40, 80, 120];
 export const STOPS = [1, 2, 3, 5, 8];
@@ -16,25 +16,31 @@ const okPct = (v) => (Number.isFinite(v) && v > 0 && v < 100 ? v : null);
 // how many bars are traded after it (cut to the bars there are).
 export function tradeStart(bars, from, length) {
   const last = Math.min(bars.length - 1, from + Math.max(1, length));
-  return { bars, from, at: from, last, pos: null, pending: null, trades: [] };
+  return { bars, from, at: from, last, pos: null, trades: [] };
 }
 
 export const tradeOver = (s) => s.at >= s.last && !s.pos;
 
-// Queues an order for the next bar's open: "long", "short", "close", or null to cancel. `stop` and
-// `target` are percent distances from the fill price. An order for the side already held changes
-// nothing; the other side closes the trade and opens the new one at the same price.
+// Trades at the latest close: "long", "short" or "close". `stop` and `target` are percent distances
+// from that price. An order for the side already held does nothing; the other side closes the trade
+// and opens the new one. Returns what happened, as stepBar() does.
 export function placeOrder(s, action, { stop = null, target = null } = {}) {
-  if (s.at >= s.last) return false;
-  if (action == null) return (s.pending = null), true;
-  if (action === "close") {
-    if (!s.pos) return false;
-    s.pending = { action };
-    return true;
-  }
-  if (!SIDES[action] || s.pos?.side === action) return false;
-  s.pending = { action, stop: okPct(stop), target: okPct(target) };
-  return true;
+  if (s.at >= s.last) return [];
+  const price = s.bars[s.at].close;
+  const events = [];
+  if (action === "close") return s.pos ? [{ type: "exit", trade: exit(s, price, "close") }] : [];
+  if (!SIDES[action] || s.pos?.side === action) return [];
+  if (s.pos) events.push({ type: "exit", trade: exit(s, price, "reverse") });
+  open(s, action, price, okPct(stop), okPct(target));
+  events.push({ type: "open", side: action, price });
+  return events;
+}
+
+// Ends the chart early: a trade still open closes at the latest close.
+export function finishEarly(s) {
+  const events = s.pos ? [{ type: "exit", trade: exit(s, s.bars[s.at].close, "end") }] : [];
+  s.last = s.at;
+  return events;
 }
 
 // New stop and target distances for the open trade, measured from its fill price; null removes one.
@@ -63,22 +69,13 @@ function exit(s, price, reason) {
   return trade;
 }
 
-// Plays the next bar. Returns what happened: [{ type: "open", side, price } | { type: "exit", trade }].
-// On the last bar a trade still open is closed at its close.
+// Plays the next bar. Returns what happened: [{ type: "exit", trade }]. On the last bar a trade still
+// open is closed at its close.
 export function stepBar(s) {
   if (s.at >= s.last) return [];
   s.at += 1;
   const b = s.bars[s.at];
   const events = [];
-  const order = s.pending;
-  s.pending = null;
-  if (order) {
-    if (s.pos && (order.action === "close" || order.action !== s.pos.side)) events.push({ type: "exit", trade: exit(s, b.open, order.action === "close" ? "close" : "reverse") });
-    if (SIDES[order.action] && !s.pos) {
-      open(s, order.action, b.open, order.stop, order.target);
-      events.push({ type: "open", side: order.action, price: b.open });
-    }
-  }
   const p = s.pos;
   if (p) {
     const up = p.dir > 0;
@@ -103,7 +100,7 @@ export function equityCurve(trades) {
   return [0, ...trades.map((t) => ((eq *= 1 + t.pct / 100) - 1) * 100)];
 }
 
-// The review of a finished chart. `hold` is the move from the first traded open to the last close,
+// The review of a finished chart. `hold` is the move from the close trading started at to the last close,
 // what buying at the start and holding would have made. Profit factor is null without a losing
 // trade; average R counts only trades with a stop.
 export function tradeSummary(s) {
@@ -118,7 +115,7 @@ export function tradeSummary(s) {
     maxDrawdown = Math.max(maxDrawdown, (1 - eq / peak) * 100);
   }
   const withR = t.filter((x) => Number.isFinite(x.r));
-  const first = s.bars[s.from + 1], last = s.bars[s.last];
+  const first = s.bars[s.from], last = s.bars[s.last];
   return {
     trades: t.length,
     wins: wins.length,
@@ -130,7 +127,7 @@ export function tradeSummary(s) {
     maxDrawdown,
     best: t.length ? Math.max(...t.map((x) => x.pct)) : null,
     worst: t.length ? Math.min(...t.map((x) => x.pct)) : null,
-    hold: first && last ? (last.close / first.open - 1) * 100 : null,
+    hold: first && last ? (last.close / first.close - 1) * 100 : null,
     curve,
   };
 }
