@@ -390,6 +390,7 @@ async function handle(req, res) {
     if (p === "/crypto") return serveStatic(res, PUBLIC, "crypto.html");
     if (p === "/world") return serveStatic(res, PUBLIC, "world.html");
     if (p === "/notes") return serveStatic(res, PUBLIC, "notes.html");
+    if (p === "/net-worth") return serveStatic(res, PUBLIC, "net-worth.html");
     if (p === "/whats-new") return serveStatic(res, PUBLIC, "whats-new.html");
     if (p === "/journal") return serveStatic(res, PUBLIC, "journal.html");
     if (p === "/calculators") return serveStatic(res, PUBLIC, "calculators.html");

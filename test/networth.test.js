@@ -118,7 +118,10 @@ const H = { "x-ow": "1", "Content-Type": "application/json" };
 before(async () => { const s = await start(39000 + Math.floor(Math.random() * 1000)); server = s.server; base = `http://127.0.0.1:${s.port}`; });
 after(() => server.close());
 
-test("the store: save, snapshot once a month, replace, remove, and writes need x-ow", async () => {
+test("the page and the store: save, snapshot once a month, replace, remove, and writes need x-ow", async () => {
+  const page = await fetch(`${base}/net-worth`);
+  assert.equal(page.status, 200);
+  assert.match(await page.text(), /networth-page\.js/);
   assert.deepEqual(await (await fetch(`${base}/api/networth`)).json(), { accounts: [], goals: [], snapshots: [] });
   const body = JSON.stringify({ accounts: [{ id: "b", name: "Bank", kind: "bank", currency: "USD", value: 1000 }], goals: [{ id: "g", name: "Trip", target: 5000, date: "2028-01-01" }] });
   assert.equal((await fetch(`${base}/api/networth`, { method: "PUT", headers: { "Content-Type": "application/json" }, body })).status, 403);
