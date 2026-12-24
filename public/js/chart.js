@@ -930,7 +930,9 @@ export class ChartPane {
     this.paneOf = paneOf;
     this.updatePaneLegends();
     this.watchPaneSizes();
-    const all = [...markers, ...this.extraMarkers, ...this.tradeMarkers(), ...this.eventMarkers(), ...this.bigMoveMarkers()]
+    // Marks made for one symbol and timeframe (`for: "SYMBOL TF"`) show only there.
+    const extra = this.extraMarkers.filter((m) => !m.for || m.for === `${this.cfg.symbol} ${this.cfg.tf}`).map(({ for: _, ...m }) => m);
+    const all = [...markers, ...extra, ...this.tradeMarkers(), ...this.eventMarkers(), ...this.bigMoveMarkers()]
       .map((m) => ({ ...m, time: this.toChart(m.time) }))
       .filter((m) => !this.replay || m.time <= this.times.at(-1));
     all.sort((x, y) => x.time - y.time);
