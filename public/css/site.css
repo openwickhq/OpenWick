@@ -1305,6 +1305,17 @@ table.wb td.wb-none { color: var(--muted); font-size: 12px; }
 .pg-stats b { font-size: 20px; color: var(--text); font-variant-numeric: tabular-nums; }
 .pg-stats b.up { color: var(--up); }
 .pg-stats b.down { color: var(--down); }
+.pz-rank { display: flex; flex-direction: column; gap: 4px; margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--card-border); font-size: 12.5px; }
+.pz-rank-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.pz-rank-name { color: var(--text); font-size: 22px; letter-spacing: -0.01em; }
+.pz-rank-num { color: var(--text); font-size: 18px; font-variant-numeric: tabular-nums; }
+.pz-rank-bar { height: 4px; margin: 6px 0 2px; border-radius: 2px; background: var(--card-border); overflow: hidden; }
+.pz-rank-bar i { display: block; height: 100%; background: var(--text); }
+.pz-rank-foot { font-size: 12px; }
+.pz-rate { margin: 0; color: var(--muted); font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.pz-rate b { color: var(--text); }
+.pz-rate .up { color: var(--up); font-weight: 600; }
+.pz-rate .down { color: var(--down); font-weight: 600; }
 .pz-trend { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--card-border); }
 .pz-trend-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 8px; font-size: 12.5px; }
 .pz-trend-head b { color: var(--text); font-size: 15px; font-variant-numeric: tabular-nums; }

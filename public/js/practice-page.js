@@ -21,6 +21,7 @@ import * as P from "../lib/practice.js";
 import * as T from "../lib/practice-trade.js";
 import * as D from "../lib/practice-daily.js";
 import * as G from "../lib/practice-progress.js";
+import * as R from "../lib/practice-rating.js";
 import { sma, rsiOf } from "../lib/indicators.js";
 
 const LW = window.LightweightCharts;
@@ -29,7 +30,7 @@ const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v
 // ---------- kept on this computer ----------
 const SAVE = "ow.practice", STATS = "ow.practice.stats", HIST = "ow.practice.today";
 const TSTATS = "ow.practice.trade.stats", THIST = "ow.practice.trade.today";
-const DAILY = "ow.practice.daily", STREAK = "ow.practice.streak", DAYS = "ow.practice.days";
+const DAILY = "ow.practice.daily", STREAK = "ow.practice.streak", DAYS = "ow.practice.days", RATING = "ow.practice.rating";
 const readJson = (k) => {
   try {
     return JSON.parse(localStorage.getItem(k) || "null");
@@ -77,6 +78,27 @@ let tstats = T.readTradeStats(readJson(TSTATS));
 let thistory = T.readTradeHistory(readJson(THIST), today());
 let daily = D.readDaily(readJson(DAILY), today());
 let streak = D.readStreak(readJson(STREAK));
+// The skill rating of each game: Guess (the daily challenges count too) and Trading.
+const ratingIn = readJson(RATING) || {};
+const ratings = { guess: R.readRating(ratingIn.guess), trade: R.readRating(ratingIn.trade) };
+const game = () => (isTrade() ? "trade" : "guess");
+const rankText = (n) => ({ Novice: loc("Novice"), Apprentice: loc("Apprentice"), Analyst: loc("Analyst"), Strategist: loc("Strategist"), Expert: loc("Expert"), Master: loc("Master") })[n] || n;
+const rankName = (r) => rankText(R.rankOf(r).name);
+// Rates one chart; returns what the result panel says about it.
+function rateChart(win) {
+  const k = game(), was = ratings[k], before = R.placed(was) ? R.rankOf(was.r).index : -1;
+  const next = R.rate(was, win);
+  ratings[k] = { r: next.r, n: next.n, peak: next.peak };
+  writeJson(RATING, ratings);
+  const now = R.placed(ratings[k]) ? R.rankOf(next.r).index : -1;
+  return { change: next.change, placedNow: before < 0 && now >= 0, rankUp: before >= 0 && now > before };
+}
+function rateLine(x) {
+  if (!x) return "";
+  const k = ratings[game()], sign = x.change > 0 ? "+" : x.change < 0 ? "−" : "±";
+  const head = R.placed(k) ? `${esc(loc("Rating"))} <b>${nf(0).format(Math.round(k.r))}</b>` : esc(loc("Placement {n} of {total}", { n: nf(0).format(k.n), total: nf(0).format(R.PLACEMENT) }));
+  return `<p class="pz-rate">${head} <span class="${tone(x.change)}">${sign}${nf(0).format(Math.abs(x.change))}</span></p>${x.rankUp || x.placedNow ? `<p class="pz-best">${esc(x.rankUp ? loc("New rank: {rank}", { rank: rankName(k.r) }) : loc("Your rank: {rank}", { rank: rankName(k.r) }))}</p>` : ""}`;
+}
 // The day-by-day record behind the 30-day chart.
 let days = G.readDays(readJson(DAYS));
 const recordDay = (mode, win) => {
@@ -397,6 +419,7 @@ function finish() {
   const t = round.bars[round.i].time;
   const item = { symbol: round.symbol, name: round.name, market: round.market, tf: round.tf, t, horizon: h, choice, move, score };
   let best = false, last = false;
+  const rated = choice === "skip" ? null : rateChart(score > 0);
   if (isDaily()) {
     daily = D.addDaily(daily, item, today(), h);
     writeJson(DAILY, daily);
@@ -425,6 +448,7 @@ function finish() {
       ${choice === "skip" ? `<p class="pz-sub">${esc(loc("Not counted in your results."))}</p>` : `<div class="pz-score ${tone(score)}">${pct(score)}</div>
       <p class="pz-sub">${esc(choice === "up" ? loc("You picked Up.") : loc("You picked Down."))} ${esc(loc("Your score is the move in that direction."))}</p>`}
       <p class="pz-moved">${esc(loc("The price moved {move} over the next {n} bars.", { move: pct(move), n: h }))}</p>
+      ${rateLine(rated)}
       ${best ? `<p class="pz-best">${esc(loc("New best streak: {n}", { n: nf(0).format(stats.best) }))}</p>` : ""}
       <div class="pz-reveal"><b>${esc(round.name)}</b> <span class="muted">${esc(ticker(round.symbol))}</span><div class="muted">${esc(marketName(round.market))} · ${esc(when)}</div></div>
       <button type="button" class="pg-btn pg-next" data-a="next" style="--wait:${NEXT_AFTER}ms">${esc(last ? loc("See today's result") : loc("Next chart"))}<kbd>Enter</kbd></button>
@@ -493,6 +517,7 @@ function finishTrade() {
   thistory = T.addTradeHistory(thistory, { symbol: round.symbol, name: round.name, market: round.market, tf: round.tf, t, trades: sum.trades, total: sum.total, hold: sum.hold }, today());
   writeJson(THIST, thistory);
   if (sum.trades) recordDay("trade", Number.isFinite(sum.hold) && sum.total > sum.hold);
+  const rated = sum.trades ? rateChart(Number.isFinite(sum.hold) && sum.total > sum.hold) : null;
   phase = "done";
   drawAll();
   const when = round.tf === "1W" ? loc("Week of {date}", { date: dateText(t) }) : dateText(t);
@@ -501,6 +526,7 @@ function finishTrade() {
       <div class="pz-verdict ${sum.trades ? (beat ? "up" : "down") : ""}">${esc(sum.trades ? (beat ? loc("Beat holding") : loc("Behind holding")) : loc("No trades"))}</div>
       ${sum.trades ? `<div class="pz-score ${tone(sum.total)}">${pct(sum.total)}</div>` : ""}
       <p class="pz-sub">${esc(sum.trades ? loc("Your return on this chart. Holding from the start: {move}.", { move: pct(sum.hold) }) : loc("Holding from the start: {move}.", { move: pct(sum.hold) }))}</p>
+      ${rateLine(rated)}
       ${sum.trades ? `<div class="pz-grid">${cell(loc("Trades"), nf(0).format(sum.trades))}${cell(loc("Win rate"), share(sum.winRate))}${cell(loc("Average R"), fmtR(sum.averageR), tone(sum.averageR))}${cell(loc("Profit factor"), sum.profitFactor == null ? "—" : nf(2).format(sum.profitFactor))}${cell(loc("Max drawdown"), sum.maxDrawdown ? pct(-sum.maxDrawdown) : "—", sum.maxDrawdown ? "down" : "")}${cell(loc("Best trade"), pct(sum.best), tone(sum.best))}</div>` : ""}
       <div class="pz-reveal"><b>${esc(round.name)}</b> <span class="muted">${esc(ticker(round.symbol))}</span><div class="muted">${esc(marketName(round.market))} · ${esc(loc("Trading started {date}", { date: when }))}</div></div>
       <button type="button" class="pg-btn pg-next pg-next-still" data-a="next">${esc(loc("Next chart"))}<kbd>Enter</kbd></button>
@@ -751,8 +777,8 @@ function drawHud() {
 function drawModes() {
   const g = P.summary(stats), t = T.tradeStatsSummary(tstats);
   const status = {
-    trade: t.charts ? loc("Average {v} per chart", { v: pct(t.average) }) : loc("Replay and trade a hidden chart"),
-    guess: g.rounds ? loc("Hit rate {v}", { v: share(g.hitRate) }) : loc("Up or down, one chart after another"),
+    trade: R.placed(ratings.trade) ? `${rankName(ratings.trade.r)} · ${nf(0).format(Math.round(ratings.trade.r))}` : t.charts ? loc("Average {v} per chart", { v: pct(t.average) }) : loc("Replay and trade a hidden chart"),
+    guess: R.placed(ratings.guess) ? `${rankName(ratings.guess.r)} · ${nf(0).format(Math.round(ratings.guess.r))}` : g.rounds ? loc("Hit rate {v}", { v: share(g.hitRate) }) : loc("Up or down, one chart after another"),
     daily: doneSets() ? loc("{n} of {total} challenges done", { n: nf(0).format(doneSets()), total: nf(0).format(D.DAILY_HORIZONS.length) }) : loc("Four new challenges today"),
   };
   const name = { trade: loc("Trading"), guess: loc("Guess"), daily: loc("Daily challenge") };
@@ -777,7 +803,22 @@ function drawStats() {
     cells = [cell(loc("Answered"), nf(0).format(s.rounds)), cell(loc("Hit rate"), share(s.hitRate)), cell(loc("Average"), pct(s.average), tone(s.average)), cell(loc("Streak"), nf(0).format(s.streak)), cell(loc("Best streak"), nf(0).format(s.best)), cell(loc("Skipped"), nf(0).format(s.skips))];
   }
   $("#pgStats").innerHTML = cells.join("");
+  drawRank();
   drawTrend();
+}
+// The rank of the game in use, with the way to the next one; placement charts come first.
+function drawRank() {
+  const k = ratings[game()], label = isTrade() ? loc("Trading rating") : loc("Guess rating");
+  if (!R.placed(k)) {
+    $("#pgRank").innerHTML = `<span class="muted">${esc(label)}</span><b class="pz-rank-name">${esc(loc("Placement"))}</b>
+      <div class="pz-rank-bar"><i style="width:${(k.n / R.PLACEMENT) * 100}%"></i></div>
+      <span class="muted pz-rank-foot">${esc(loc("Placement charts played: {n} of {total}", { n: nf(0).format(k.n), total: nf(0).format(R.PLACEMENT) }))}</span>`;
+    return;
+  }
+  const rk = R.rankOf(k.r);
+  $("#pgRank").innerHTML = `<span class="muted">${esc(label)}</span><div class="pz-rank-row"><b class="pz-rank-name">${esc(rankText(rk.name))}</b><b class="pz-rank-num">${nf(0).format(Math.round(k.r))}</b></div>
+    <div class="pz-rank-bar"><i style="width:${rk.progress * 100}%"></i></div>
+    <span class="muted pz-rank-foot">${esc(rk.next ? loc("{n} points to {rank}", { n: nf(0).format(rk.toNext), rank: rankText(rk.next) }) : loc("Top rank"))} · ${esc(loc("Best {v}", { v: nf(0).format(Math.round(k.peak)) }))}</span>`;
 }
 // The last 30 days of the mode in use: one bar per day, its height the day's success rate, above or
 // below the 50% line in the up or down colour; pointing at a day names it under the chart.
@@ -898,6 +939,8 @@ function drawReset(asking) {
   if (asking) $("#pgReset [data-r=no]").focus();
 }
 function resetGame() {
+  ratings[game()] = R.readRating(null);
+  writeJson(RATING, ratings);
   days = G.clearMode(days, isTrade() ? "trade" : "guess");
   writeJson(DAYS, days);
   if (isTrade()) {
@@ -946,7 +989,7 @@ function page() {
       <section class="panel pg-hist-panel" id="pgHistPanel"><div class="pg-hist-head"><h3 id="pgHistTitle"></h3><div class="pg-hist-sum" id="pgHistSum"></div></div>
         <div class="pg-hist" id="pgHist"></div>
         <p class="pg-small" id="pgHistNote"></p></section></div>
-      <aside class="panel pz-results" id="pgStatsPanel"><h3>${esc(loc("Your results"))}</h3><div class="pg-stats" id="pgStats"></div><div class="pz-trend" id="pgTrend"></div>
+      <aside class="panel pz-results" id="pgStatsPanel"><h3>${esc(loc("Your results"))}</h3><div class="pz-rank" id="pgRank"></div><div class="pg-stats" id="pgStats"></div><div class="pz-trend" id="pgTrend"></div>
         <p class="pg-small" id="pgStatsNote"></p><p class="pg-small pg-keys" id="pgKeys"></p></aside>
     </div>
     <p class="pg-note">${esc(loc("This is practice for reading charts, not a way to predict prices."))}</p>`;
