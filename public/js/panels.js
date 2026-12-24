@@ -38,6 +38,7 @@ import { placePaperOrder, matchReplayOrders } from "../lib/paper-orders.js";
 import { parseTf, isIntraday } from "../lib/series.js";
 import { PRICE, OP_LABEL, outputsOf, ruleHtml, bindRules, readRules, compileRules, toOperand, defaultRule } from "./rules.js";
 import { ask, askText } from "./dialog.js";
+import { initEventStudy } from "./event-study-panel.js";
 
 const $ = (s, el = document) => el.querySelector(s);
 const LW = window.LightweightCharts;
@@ -68,6 +69,12 @@ export function initPanels(app) {
     bottomTab = "tester";
   const P = {};
   makeResizable(bottomEl, bottomEl.parentElement, { axis: "y", key: "ow-bottom-height", limits: LIMITS.bottom, title: loc("Drag to resize, double-click to reset") });
+  // The bottom panel's two tabs: the Strategy tester and "What happens next?" (event-study-panel.js).
+  let bottomMode = "tester";
+  const study = initEventStudy(app, bottom, {
+    buyRules: () => tState.groups?.entryLong || [],
+    onTab: (m) => showBottom(m === "events" ? "events" : "tester"),
+  });
   makeResizable($(".side"), $(".main"), { axis: "x", key: "ow-side-width", limits: LIMITS.side, title: loc("Drag to resize, double-click to reset") });
 
   // ---------- tabs ----------
@@ -149,6 +156,8 @@ export function initPanels(app) {
     if (t === "paper") return togglePaper(true);
     if (["seasonals", "financials", "technicals", "news", "notes"].includes(t)) return P.setView?.(t);
     if (t === "editor") return openScriptEditor(app);
+    // The range bar's button opens the panel on whichever tab it was on.
+    const mode = t === "events" ? "events" : toggle ? bottomMode : "tester";
     t = "tester";
     if (
       toggle &&
@@ -159,6 +168,8 @@ export function initPanels(app) {
       return;
     }
     bottomTab = t;
+    bottomMode = mode;
+    study.syncTabs(mode);
     bottomEl.classList.remove("collapsed");
     $("#bottomTitle").textContent = loc("Strategy tester");
     syncTesterBtn();
@@ -177,7 +188,7 @@ export function initPanels(app) {
     })[sideTab]();
   const renderBottom = () => {
     if (!bottomEl.classList.contains("collapsed"))
-      return renderTester();
+      return bottomMode === "events" ? study.render() : renderTester();
   };
 
   // ======================= WATCHLIST =======================

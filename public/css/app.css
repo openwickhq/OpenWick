@@ -2319,3 +2319,29 @@ body:has(> .main) :is(.tb, .drawbar button, .side-tabs button, .view-tabs button
 .sim-row b { font-weight: 600; font-variant-numeric: tabular-nums; }
 .sim-row.on { border-left-color: var(--accent); padding-left: 6px; font-weight: 600; }
 .sim-band { position: absolute; top: 0; z-index: 3; pointer-events: none; background: color-mix(in srgb, var(--accent) 7%, transparent); border-left: 1px solid var(--accent); border-right: 1px solid var(--accent); }
+/* What happens next? (event-study-panel.js): the bottom panel's two tabs and the event study */
+.es-tabs { display: flex; gap: 2px; }
+.bottom .es-tabs button { font-weight: 600; }
+.bottom .es-tabs button:hover { background: transparent; color: var(--text); }
+.bottom .es-tabs button.active:hover { background: var(--accent-soft); }
+.es .es-size { display: inline-flex; align-items: center; gap: 4px; }
+.es .es-size input { width: 64px; }
+.es select[hidden] { display: none; }
+.es select.in { max-width: 100%; }
+.es .es-run { margin-top: 14px; }
+.es-scroll { overflow-x: auto; }
+.tester.es .right table.t td, .tester.es .right table.t th { white-space: nowrap; }
+.es-warn { border: 1.5px solid var(--card-border); border-radius: 12px; padding: 8px 12px; font-size: 12px; line-height: 1.45; }
+.es-t tbody tr { cursor: default; }
+.es-t tbody tr:hover, .es-cases tbody tr:hover { background: transparent; }
+.es-t .es-grp td { padding-top: 12px; font-weight: 600; border-bottom: 0; }
+.es-t .es-any td { color: var(--muted); }
+.es-t td:first-child { padding-left: 14px; }
+.es-t .es-grp td:first-child { padding-left: 8px; }
+.es-notes p { margin: 3px 0; line-height: 1.45; }
+.es-notes .es-past { color: var(--text); }
+.es .right h4 { margin: 6px 0 0; }
+@media (max-width: 700px) {
+  .tester.es { grid-template-columns: 1fr; height: auto; }
+  .tester.es .left { border-right: 0; border-bottom: 1px solid var(--border); }
+}
