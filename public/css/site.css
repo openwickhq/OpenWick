@@ -1127,7 +1127,7 @@ table.wb td.wb-none { color: var(--muted); font-size: 12px; }
   .wr-big b { font-size: 26px; }
 }
 /* The home page's Saturday-to-Monday line that opens the review, beside the version badge. */
-.hero-pills { display: flex; align-self: center; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 0 0 18px; }
+.hero-pills { display: flex; align-self: flex-start; flex-wrap: wrap; justify-content: flex-start; gap: 8px; margin: 0 0 18px; }
 .hero-pills .hero-ver { margin: 0; }
 .hero-pills:not(:has(> :not([hidden]))) { display: none; }
 .wr .hw-rows { grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr)); }
