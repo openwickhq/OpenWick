@@ -17,6 +17,7 @@ import { holidayOn } from "../lib/markets.js";
 import { currencyOf } from "./currency.js";
 import { fiatOf } from "./fx.js";
 import { parseTf } from "../lib/series.js";
+import { openShareCard } from "./share-card.js";
 
 // ---------- the card ----------
 const cache = new Map(); // "symbol|tf" -> { at, limit, bars: Promise }
@@ -105,6 +106,8 @@ export function openMoveCard(pane, time, x, y) {
   return openMoveCardFor({
     symbol: sym, tf: pane.cfg.tf, bars: pane.replay ? pane.bars.slice(0, pane.replay.index + 1) : pane.bars,
     label: pane.app.panels?.labelOf?.(sym), utc: pane.app.settings.utc, fx: pane.fx,
+    // A share card of the chart with this bar's facts (share-card.js).
+    share: () => openShareCard(pane, { time }),
     // The dots can be turned off from here, where people meet them (Settings → Events turns them back on).
     hideDots: pane.app.settings.bigMoves === false ? null : () => {
       const app = pane.app;
@@ -182,9 +185,15 @@ export async function openMoveCardFor(src, time, x, y) {
       worldHtml(st.world) +
       newsHtml(st.news, old) +
       `<div class="mc-foot"><p class="mc-note">${esc(loc("What moved at the same time, not what caused it."))}</p>` +
+      (src.share ? `<button class="mc-hide mc-share">${esc(loc("Share card"))}</button>` : "") +
       (src.hideDots ? `<button class="mc-hide">${esc(loc("Hide these dots"))}</button>` : "") + "</div>";
     el.querySelector(".mc-x-btn").onclick = closeMoveCard;
-    const hide = el.querySelector(".mc-hide");
+    const share = el.querySelector(".mc-share");
+    if (share) share.onclick = () => {
+      closeMoveCard();
+      src.share();
+    };
+    const hide = el.querySelector(".mc-hide:not(.mc-share)");
     if (hide) hide.onclick = () => {
       closeMoveCard();
       src.hideDots();
