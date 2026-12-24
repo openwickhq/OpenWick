@@ -38,6 +38,7 @@ import { trackVisit } from "./last-visit.js";
 import { openShareCard } from "./share-card.js";
 import { backupSettings, reloadWithoutSaving } from "./backup-settings.js";
 import { startGlossary, glossaryOn, setGlossary } from "./glossary.js";
+import { phoneSettings } from "./phone-settings.js";
 
 trackVisit(); // for "Since you were last here" on the home page
 
@@ -1614,6 +1615,7 @@ class App {
       ["events", loc("Events"), '<rect x="4" y="5.5" width="16" height="14" rx="1.5"/><path d="M8 3.5v4M16 3.5v4M4 10h16"/>'],
       ["network", loc("Network"), '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.5 3.6 5.3 3.6 8.5s-1.2 6-3.6 8.5c-2.4-2.5-3.6-5.3-3.6-8.5s1.2-6 3.6-8.5z"/>'],
       ["backup", loc("Backup"), '<path d="M4 7.5h16v11a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5z"/><path d="M3 4.5h18v3H3zM10 11.5h4"/>'],
+      ["phonewifi", loc("Phone on Wi-Fi"), '<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/>'],
       ["general", loc("General"), '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>'],
     ];
     let page = (this._settingsPage = at || this._settingsPage || "symbol");
@@ -1663,6 +1665,12 @@ class App {
       pxRedraw();
     }).catch(() => {});
     const badAddress = loc("Enter the proxy as host:port, or socks5://host:port");
+    // Phone on Wi-Fi (phone-settings.js) is kept by the server and applies at once.
+    const phone = phoneSettings({
+      redraw: () => { card.querySelector("#stBody").innerHTML = body(); },
+      shown: () => page === "phonewifi" && card.isConnected,
+      alive: () => card.isConnected,
+    });
     const check = (key, label) => `<label class="st-check"><input type="checkbox" data-k="${key}" ${v[key] !== false ? "checked" : ""}><span class="box"></span>${label ? `<span>${esc(label)}</span>` : ""}</label>`;
     const color = (key, fallbackVar, title) => `<label class="st-swatch" title="${esc(title)}"><input type="color" data-k="${key}" value="${hex(v[key], cssVar(fallbackVar))}"></label>`;
     const select = (key, opts) => `<select class="st-select" data-k="${key}">${opts.map(([val, txt]) => `<option value="${val}" ${String(v[key]) === String(val) ? "selected" : ""}>${esc(txt)}</option>`).join("")}</select>`;
@@ -1734,6 +1742,7 @@ class App {
         note(esc(loc("An arrow where each trade you imported on the Journal page opened, and a dot with its result where it closed."))),
       network: pxBody(),
       backup: bk.body(),
+      phonewifi: phone.html(),
       general: head(loc("Language")) + row(span(loc("Interface language")), langSelect()) +
         head(loc("Data")) + row(span(loc("Bars to load per chart")), `<input class="st-input" type="number" data-k="bars" min="200" max="20000" step="100" value="${Number(v.bars) || 3000}">`) +
         head(loc("Drawing")) + row(span(loc("After placing a drawing")), select("stayInDrawMode", [["false", loc("Back to cursor")], ["true", loc("Keep the tool")]])) +
@@ -1752,6 +1761,8 @@ class App {
     );
     card.classList.add("st-card");
     bk.wire(card);
+    card.addEventListener("click", (e) => phone.onClick(e));
+    card.addEventListener("change", (e) => phone.onChange(e), true);
     const read = () => {
       for (const el of card.querySelectorAll("[data-k]")) {
         const k = el.dataset.k;
