@@ -25,6 +25,7 @@ export function shortcutSections(drawKeys, toolLabel) {
       title: locx("Chart"),
       rows: [
         [locx("Type a name"), locx("Symbol search")],
+        ["Ctrl + K", locx("Command palette: pages, settings, actions and symbols")],
         [locx("Type a number or ,"), locx("Change interval: 15, 4h, 1D, 2W…")],
         ["Ctrl + Z", locx("Undo")],
         ["Ctrl + Y  /  Ctrl + Shift + Z", locx("Redo")],
@@ -54,10 +55,6 @@ export function shortcutSections(drawKeys, toolLabel) {
         [locx("Ctrl while drawing"), locx("Snap to the candle's open, high, low or close")],
         [locx("Right-click a tool group"), locx("Every tool in the group")],
       ],
-    },
-    {
-      title: locx("Other pages"),
-      rows: [["Ctrl + K", locx("Search (home, screener, news and other pages)")]],
     },
   ];
 }

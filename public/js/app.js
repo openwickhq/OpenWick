@@ -27,6 +27,7 @@ import { FUND_INDICATORS } from "../lib/fund-metrics.js";
 import { openIndicatorPicker as openPicker } from "./ind-picker.js";
 import { openSymbolSearch, rememberSymbol } from "./sym-search.js";
 import { initPickMenus, syncPickMenus } from "./pick-menus.js";
+import { mountChartPalette } from "./palette-chart.js";
 import { ask, askText } from "./dialog.js";
 import { loc, locx, LANGS, lang, savedLang, setLang } from "./i18n.js";
 import { PRICE_X, LOOKBACK, VOL_X, VOL_PRICE_X } from "./big-moves.js";
@@ -191,6 +192,7 @@ class App {
     this.history.reset(chartSnapshot(this.state));
     this.panels = initPanels(this);
     this.bindKeys();
+    mountChartPalette(this);
     this.listenAlerts();
     this.checkHealth();
     setInterval(() => this.checkHealth(), 60000);

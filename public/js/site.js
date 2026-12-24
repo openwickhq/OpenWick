@@ -1,4 +1,4 @@
-// Shared top bar for the full pages (home, screener, heatmap, news): logo, search with Ctrl+K,
+// Shared top bar for the full pages (home, screener, heatmap, news): logo, search, the Ctrl+K palette,
 // page links, light/dark switch and the "Charts" button.
 import { api, esc, fmtNum, ticker, logoUrl, logoImg } from "./api.js";
 import { loc, locx, lang, LANGS, savedLang, setLang } from "./i18n.js";
@@ -13,6 +13,7 @@ import { exchangeStatus } from "./market-status.js";
 import { adoptOld, onThemeChange as onTheme, toggleTheme } from "./theme.js";
 import { EXCHANGES, sessionNow, shortName, bigMoney } from "../lib/markets.js";
 import { trackVisit } from "./last-visit.js";
+import { mountPalette, openPalette, paletteKeys } from "./palette.js";
 
 // The captions the server sends (lib/market-info.js), translated here.
 locx("Latest Indian market headlines"); locx("Latest crypto headlines"); locx("Latest {place} market headlines");
@@ -299,6 +300,7 @@ const MM = {
   practice: '<circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="4" /><path d="M12 12h.01" />',
   lang: '<path d="M4 5.5h9M8.5 3.5v2M11 5.5c-.6 3.4-2.8 6.4-6.5 8.5M6.5 9c1.2 2.2 3 3.8 5.2 4.8M12.5 20.5l4-9 4 9M14 17.5h5" />',
   settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  palette: '<rect x="3.5" y="5" width="17" height="14" rx="2" /><path d="M7.5 10l2.5 2-2.5 2M12 14.5h4.5" />',
   next: '<path d="M9.5 6.5 15 12l-5.5 5.5" />',
   back: '<path d="M14.5 6.5 9 12l5.5 5.5" />',
   check: '<path d="M5.5 12.5 10 17l8.5-9.5" />',
@@ -314,7 +316,8 @@ function menuMain(active, header) {
     [["portfolio", "/portfolio", loc("Portfolio")], ["networth", "/net-worth", loc("Net worth")], ["notes", "/notes", loc("Notes")], ["review", "/review", loc("Weekly review")], ["practice", "/practice", loc("Practice")]].map(link).join("") +
     '<div class="mm-sep"></div>' +
     `<button role="menuitem" class="mm-row" data-lang>${mmIcon("lang")}<span class="mm-name">${loc("Language")}</span><span class="mm-val">${esc(langName())}</span>${mmIcon("next", "mm-go")}</button>` +
-    `<button role="menuitem" class="mm-row" data-href="/chart#settings/appearance">${mmIcon("settings")}<span class="mm-name">${loc("Settings")}</span></button>`;
+    `<button role="menuitem" class="mm-row" data-href="/chart#settings/appearance">${mmIcon("settings")}<span class="mm-name">${loc("Settings")}</span></button>` +
+    `<button role="menuitem" class="mm-row" data-palette>${mmIcon("palette")}<span class="mm-name">${loc("Command palette")}</span><span class="mm-val mm-keys">${paletteKeys()}</span></button>`;
 }
 function menuLangs() {
   const cur = savedLang();
@@ -346,6 +349,7 @@ function openSiteMenu(btn, active) {
     const l = t.closest("[data-l]")?.dataset.l;
     if (href) location.href = href;
     // Redrawing takes the clicked button out of the page, so the click mustn't reach the outside-click close.
+    else if (t.closest("[data-palette]")) m.remove(), openPalette();
     else if (t.closest("[data-lang]")) e.stopPropagation(), show("lang");
     else if (t.closest("[data-main]")) e.stopPropagation(), show("main");
     else if (l) {
@@ -390,12 +394,11 @@ export async function mountSite(active) {
   trackVisit();
   await firstRun();
   const header = $("header.h-nav");
-  const mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
   header.innerHTML = `<button class="h-icon h-menu${["portfolio", "networth", "notes", "review", "practice"].includes(active) ? " active" : ""}" id="menuBtn" title="${loc("Menu")}" aria-label="${loc("Menu")}" aria-haspopup="menu" aria-expanded="false">${MENU_ICON}</button>
     <a class="h-brand" href="/">${LOGO}<span>OpenWick</span></a>
     <nav class="h-links">${LINKS.map(([k, href, label]) => `<a href="${href}" class="${k === active ? "active" : ""}"${k === active ? ' aria-current="page"' : ""}>${label}</a>`).join("")}</nav>
     <span class="spacer"></span>
-    <div class="h-search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></svg><input id="navQ" placeholder="${loc("Search")}" aria-label="${loc("Search")}" autocomplete="off" /><kbd class="h-kbd" aria-hidden="true">${mac ? "⌘K" : "Ctrl K"}</kbd><div class="h-results" id="navResults"></div></div>
+    <div class="h-search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></svg><input id="navQ" data-palette-seed placeholder="${loc("Search")}" aria-label="${loc("Search")}" autocomplete="off" /><kbd class="h-kbd" id="navKbd" data-palette title="${loc("Command palette")}" aria-hidden="true">${paletteKeys()}</kbd><div class="h-results" id="navResults"></div></div>
     <div class="h-tools">
     <button class="h-country" id="countryBtn" title="${loc("Pick the market the pages show")}" aria-haspopup="menu">${GLOBE_ICON}<span>${esc(placeName(country()))}</span><svg class="chev" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5" /></svg></button>
     <button class="h-icon" id="themeBtn" title="${loc("Light / dark")}" aria-label="${loc("Light / dark")}">${MOON_ICON}</button>
@@ -422,12 +425,10 @@ export async function mountSite(active) {
     openWatchMenu(b.dataset.watch, r.left, r.bottom + 6);
   }, true);
   loadWatchlists().then(() => document.querySelectorAll("[data-watch]").forEach((b) => b.classList.toggle("on", inWatchlist(b.dataset.watch)))).catch(() => {});
-  document.addEventListener("keydown", (e) => {
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
-      e.preventDefault();
-      $("#navQ").focus();
-    }
-  });
+  // Ctrl+K (Cmd+K on a Mac) opens the command palette (palette.js), which searches symbols too; the
+  // hint in the search box opens it as well, with whatever was typed there.
+  mountPalette({ chartButton: true, openSymbol: (sym, { chart } = {}) => { location.href = chart ? chartUrl(sym) : pageUrl(sym); } });
+  $("#navKbd").onmousedown = (e) => { e.preventDefault(); openPalette($("#navQ").value.trim()); };
   // The theme is kept on this computer (theme.js). An older light or dark choice, kept with the charts
   // before, is taken over once.
   try {

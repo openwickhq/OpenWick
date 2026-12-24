@@ -1,0 +1,34 @@
+/* The command palette (public/js/palette.js, Ctrl+K on every page). Flat like the site menus: the
+   page's own colour and the cards' border, no fills; the chosen row has a ring, the current choice a
+   tick. */
+.pal-wrap { position: fixed; inset: 0; z-index: 1500; display: flex; justify-content: center; align-items: flex-start; padding: min(14vh, 120px) 12px 12px; background: rgba(0, 0, 0, 0.45); }
+.pal { display: flex; flex-direction: column; width: min(600px, 100%); max-height: min(560px, 76vh); box-sizing: border-box; border: 1.5px solid var(--card-border); border-radius: 12px; background: var(--bg); color: var(--text); overflow: hidden; }
+.pal-in { display: flex; align-items: center; gap: 10px; flex: none; height: 50px; padding: 0 14px; border-bottom: 1px solid color-mix(in srgb, var(--card-border) 70%, transparent); }
+.pal-in svg { flex: none; width: 18px; height: 18px; fill: none; stroke: var(--muted); stroke-width: 1.7; stroke-linecap: round; }
+.pal-in input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; font-size: 15px; }
+.pal-in input::placeholder { color: var(--muted); }
+.pal-in kbd { flex: none; padding: 2px 6px; border: 1px solid var(--card-border); border-radius: 6px; color: var(--muted); font: 500 11px/1.4 inherit; font-family: inherit; }
+.pal-list { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 6px 6px; scrollbar-width: thin; }
+.pal-h { padding: 10px 10px 4px; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.pal-row { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 0 10px; border-radius: 8px; font-size: 14px; cursor: pointer; }
+.pal-row.sel { outline: 2px solid var(--accent); outline-offset: -2px; }
+.pal-row.on .pal-name { font-weight: 700; }
+.pal-name { flex: none; max-width: 60%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pal-sub { flex: 1 1 auto; min-width: 0; color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pal-hint { flex: 0 0 auto; margin-left: auto; color: var(--muted); font-size: 12px; white-space: nowrap; }
+.pal-ok { flex: none; width: 16px; height: 16px; fill: none; stroke: var(--text); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.pal-logo { flex: none; display: inline-grid; place-items: center; width: 22px; height: 22px; border: 1px solid var(--card-border); border-radius: 50%; overflow: hidden; color: var(--muted); font-size: 11px; font-weight: 600; }
+.pal-logo.logo { border-color: transparent; }
+.pal-logo img { width: 100%; height: 100%; object-fit: contain; }
+.pal-chart { flex: none; height: 24px; padding: 0 9px; border: 1px solid var(--card-border); border-radius: 999px; background: transparent; color: var(--text); font: inherit; font-size: 12px; cursor: pointer; }
+.pal-empty { padding: 22px 10px; color: var(--muted); font-size: 13px; text-align: center; }
+/* The top bar's search box: its Ctrl K hint opens the palette. */
+.h-kbd[data-palette] { cursor: pointer; }
+/* Phones: the box fills the width near the top; the shortcut isn't shown where there's no keyboard. */
+@media (max-width: 600px) {
+  .pal-wrap { padding: 10px 8px; }
+  .pal { max-height: calc(100dvh - 20px); }
+  .pal-in kbd { display: none; }
+  .pal-hint { display: none; }
+}
+@media (hover: none) { .site-menu .mm-keys, .pal-in kbd { display: none; } }
