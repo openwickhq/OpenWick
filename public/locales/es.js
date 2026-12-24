@@ -2884,7 +2884,6 @@ export default {
   "The list starts again each day. Your overall results keep counting.": "La lista empieza de nuevo cada día. Tus resultados generales siguen sumando.",
   "Hit rate and average leave out skipped charts. Kept on this computer.": "La tasa de acierto y el promedio no cuentan los gráficos saltados. Se guarda en este ordenador.",
   "Keys: ↑ up, ↓ down, S skip, Enter for the next chart.": "Teclas: ↑ sube, ↓ baja, S saltar, Intro para el siguiente gráfico.",
-  "Reset game": "Reiniciar el juego",
   "Clear your results and today's list?": "¿Borrar tus resultados y la lista de hoy?",
   "Trading": "Trading",
   "Close trade": "Cerrar operación",

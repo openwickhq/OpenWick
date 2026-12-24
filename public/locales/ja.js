@@ -2884,7 +2884,6 @@ export default {
   "The list starts again each day. Your overall results keep counting.": "リストは毎日リセットされます。通算成績は引き続き記録されます。",
   "Hit rate and average leave out skipped charts. Kept on this computer.": "的中率と平均にはスキップしたチャートを含みません。このコンピューターに保存されます。",
   "Keys: ↑ up, ↓ down, S skip, Enter for the next chart.": "キー: ↑ 上昇、↓ 下落、S スキップ、Enter で次のチャート。",
-  "Reset game": "ゲームをリセット",
   "Clear your results and today's list?": "成績と今日のリストを消去しますか？",
   "Trading": "トレード",
   "Close trade": "決済",

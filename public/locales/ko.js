@@ -2884,7 +2884,6 @@ export default {
   "The list starts again each day. Your overall results keep counting.": "목록은 매일 새로 시작됩니다. 전체 결과는 계속 쌓입니다.",
   "Hit rate and average leave out skipped charts. Kept on this computer.": "적중률과 평균에는 건너뛴 차트가 포함되지 않습니다. 이 컴퓨터에 저장됩니다.",
   "Keys: ↑ up, ↓ down, S skip, Enter for the next chart.": "키: ↑ 상승, ↓ 하락, S 건너뛰기, Enter 다음 차트.",
-  "Reset game": "게임 초기화",
   "Clear your results and today's list?": "결과와 오늘의 목록을 지울까요?",
   "Trading": "트레이딩",
   "Close trade": "청산",

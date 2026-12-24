@@ -2884,7 +2884,6 @@ export default {
   "The list starts again each day. Your overall results keep counting.": "清單每天重新開始。總成績會持續累計。",
   "Hit rate and average leave out skipped charts. Kept on this computer.": "命中率和平均值不計入跳過的圖表。儲存在這台電腦上。",
   "Keys: ↑ up, ↓ down, S skip, Enter for the next chart.": "按鍵：↑ 上漲，↓ 下跌，S 跳過，Enter 下一張圖。",
-  "Reset game": "重設遊戲",
   "Clear your results and today's list?": "清除你的成績和今天的清單？",
   "Trading": "交易",
   "Close trade": "平倉",

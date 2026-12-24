@@ -1184,11 +1184,11 @@ function showSettings(open = $("#pgSettings").hidden) {
   $("#pgSetBtn").setAttribute("aria-expanded", String(open));
   $("#pgSetBtn").classList.toggle("on", open);
 }
-// Reset game: asks once, then clears the results and today's list of the mode in use.
+// Reset: asks once, then clears the results and today's list of the mode in use.
 function drawReset(asking) {
   $("#pgReset").innerHTML = asking
     ? `<span class="muted">${esc(loc("Clear your results and today's list?"))}</span><button type="button" class="pg-rbtn pg-rbtn-yes" data-r="yes">${esc(loc("Reset"))}</button><button type="button" class="pg-rbtn" data-r="no">${esc(loc("Cancel"))}</button>`
-    : `<button type="button" class="pg-rbtn" data-r="ask">${esc(loc("Reset game"))}</button>`;
+    : `<button type="button" class="pg-rbtn" data-r="ask">${esc(loc("Reset"))}</button>`;
   if (asking) $("#pgReset [data-r=no]").focus();
 }
 function resetGame() {
