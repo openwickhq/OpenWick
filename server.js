@@ -37,6 +37,7 @@ import { parseTf } from "./public/lib/series.js";
 import * as proxy from "./lib/proxy.js";
 import * as releases from "./lib/releases.js";
 import { createTrust } from "./lib/custom-trust.js";
+import { createBackups, backupApi } from "./lib/backup.js";
 import { coinBreadth as cryptoBreadth } from "./lib/crypto-market.js";
 import { allowAnyHost } from "./lib/hosts.js";
 import { indiaEvents } from "./lib/india-calendar.js";
@@ -318,6 +319,16 @@ function broadcast(type, payload) {
   for (const res of clients) res.write(msg);
 }
 alerts.onFire((e) => broadcast("alert", e));
+// Settings → Backup (lib/backup.js). After a restore the files are read again and open pages reload.
+const backups = createBackups({
+  dataDir: store.DATA_DIR, appRoot: ROOT, version: VERSION, log: bgLog,
+  onRestored: () => {
+    alerts.reload();
+    screenAlerts.reload();
+    proxy.applySetting(proxy.readSetting());
+    broadcast("restored", {});
+  },
+});
 setInterval(() => {
   for (const res of clients) res.write(": keep-alive\n\n");
 }, 25000).unref();
@@ -461,6 +472,7 @@ async function handle(req, res) {
       data.resetHostHealth();
       return send(res, 200, { results, inUse: await proxy.describe(s) });
     }
+    if (await backupApi(backups, p, req, res, { readBody, send })) return;
     if (p === "/api/resolve") {
       return send(res, 200, await data.resolve(q.symbol));
     }
@@ -964,6 +976,7 @@ if (isMain) {
   alerts.start();
   if (!process.env.OW_OFFLINE) screenAlerts.start((u) => SCREENS[u]());
   refresh.startAutoRefresh(bgLog, indiaWanted);
+  backups.schedule();
   logos.startAutoDownload(bgLog, indiaWanted);
   markets.setHooks({
     fx: async (pairs) => Object.fromEntries(Object.entries(await data.yahooSpark(pairs)).map(([k, v]) => [k, v.price])),
