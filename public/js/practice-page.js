@@ -45,14 +45,15 @@ const writeJson = (k, v) => {
     /* private mode or full */
   }
 };
-const MODES = ["trade", "guess", "daily"];
+const MODES = ["guess", "trade", "daily"];
+const modeName = (m) => ({ guess: loc("Quick practice"), trade: loc("Simulation"), daily: loc("Daily challenge") })[m];
 const saved = readJson(SAVE) || {};
 const IND = ["ma20", "ma50", "rsi"];
 // Replay speeds, in bars a second at 1x times the factor.
 const SPEEDS = [1, 2, 5];
 const opts = {
   // Trading comes first.
-  mode: MODES.includes(saved.mode) ? saved.mode : "trade",
+  mode: MODES.includes(saved.mode) ? saved.mode : "guess",
   length: T.LENGTHS.includes(saved.length) ? saved.length : 80,
   stop: T.STOPS.includes(saved.stop) ? saved.stop : null,
   target: T.TARGETS.includes(saved.target) ? saved.target : null,
@@ -405,6 +406,12 @@ function answer(c) {
   timer = setInterval(() => {
     n += 1;
     setBars(n);
+    // The score so far, ticking as the bars come in.
+    const live = $("#pgLive"), now = (view.future[n - 1].close / view.past.at(-1).close - 1) * 100, sc = choice === "down" ? -now : now;
+    if (live) {
+      live.textContent = pct(sc);
+      live.className = tone(sc);
+    }
     if (n >= view.future.length) {
       clearInterval(timer);
       finish();
@@ -469,9 +476,10 @@ function drawAsk() {
     : [[loc("Streak"), nf(0).format(stats.streak)], [loc("Best streak"), nf(0).format(stats.best)], [loc("Hit rate"), share(P.summary(stats).hitRate)]];
   $("#pgPad").innerHTML = `<div class="pz-ask">
       <div class="pz-q"><b>${esc(loc("Where does the price go next?"))}</b><span class="muted">${esc(loc("Over the next {n} bars", { n: horizonNow() }))}</span></div>
-      <button type="button" class="pg-btn pz-big pg-up${on("up")}" data-a="up"${off}>${ARROW_UP}${esc(loc("Up"))}<kbd>↑</kbd></button>
-      <button type="button" class="pg-btn pz-big pg-down${on("down")}" data-a="down"${off}>${ARROW_DOWN}${esc(loc("Down"))}<kbd>↓</kbd></button>
-      ${isDaily() ? "" : `<button type="button" class="pg-rbtn pz-skip${on("skip")}" data-a="skip"${off}>${esc(loc("Skip"))}<kbd>S</kbd></button>`}
+      <div class="pz-sides"><button type="button" class="pg-btn pz-big pz-fill-up${on("up")}" data-a="up"${off}>${ARROW_UP}${esc(loc("Up"))}<kbd>↑</kbd></button>
+      <button type="button" class="pg-btn pz-big pz-fill-down${on("down")}" data-a="down"${off}>${ARROW_DOWN}${esc(loc("Down"))}<kbd>↓</kbd></button></div>
+      ${phase === "playing" ? `<div class="pz-live"><span class="muted">${esc(loc("Your score so far"))}</span><b id="pgLive">${pct(0)}</b></div>` : ""}
+      ${isDaily() || phase === "playing" ? "" : `<button type="button" class="pg-rbtn pz-skip${on("skip")}" data-a="skip"${off}>${esc(loc("Skip"))}<kbd>S</kbd></button>`}
     </div>
     <div class="pz-foot">${foot.map(([k, v]) => `<div><span class="muted">${esc(k)}</span><b>${v}</b></div>`).join("")}</div>`;
 }
@@ -539,9 +547,10 @@ const pctSeg = (list, cur) => [["", loc("Off")], ...list.map((n) => [n, `${nf(0)
 function drawTicket() {
   $("#pgPad").innerHTML = `<div class="pz-ticket">
     <div class="pz-tk-sides">
-      <button type="button" class="pg-btn pg-up pz-tk-side" data-t="long">${ARROW_UP}${esc(loc("Long"))}<kbd>↑</kbd></button>
-      <button type="button" class="pg-btn pg-down pz-tk-side" data-t="short">${ARROW_DOWN}${esc(loc("Short"))}<kbd>↓</kbd></button>
+      <button type="button" class="pg-btn pz-fill-up pz-tk-side" data-t="long">${esc(loc("Buy"))}<kbd>↑</kbd></button>
+      <button type="button" class="pg-btn pz-fill-down pz-tk-side" data-t="short">${esc(loc("Sell"))}<kbd>↓</kbd></button>
     </div>
+    <div class="pz-live" id="pgPnl"></div>
     <div class="pz-field"><span class="muted">${esc(loc("Stop"))}</span><div class="seg small" id="pgStop">${pctSeg(T.STOPS, opts.stop)}</div></div>
     <div class="pz-field"><span class="muted">${esc(loc("Target"))}</span><div class="seg small" id="pgTarget">${pctSeg(T.TARGETS, opts.target)}</div></div>
     <p class="pz-rr muted" id="pgRR"></p>
@@ -580,6 +589,9 @@ function drawTradeState() {
   $("#pgRR").textContent = stop && target ? loc("Reward to risk {r}", { r: nf(1).format(target / stop) }) : stop ? loc("Risk {n} per trade", { n: `${nf(0).format(stop)}%` }) : loc("No stop: the trade runs until you close it.");
   const fmt = (v) => (Number.isFinite(v) ? nf(2).format(v) : "—");
   const open = tr ? T.openPct(tr) : null;
+  $("#pgPnl").innerHTML = p
+    ? `<span class="muted">${esc(loc("Open P&L"))} · ${esc(sideText(p.side))}</span><b class="${tone(open)}">${pct(open)}</b>`
+    : `<span class="muted">${esc(loc("Open P&L"))}</span><b class="flat">${esc(loc("Flat"))}</b>`;
   $("#pgPosKv").innerHTML = kv(p
     ? [[loc("Side"), esc(sideText(p.side)), p.side === "long" ? "up" : "down"], [loc("Entry"), fmt(p.entry)], [loc("Last"), fmt(tr.bars[tr.at].close)], [loc("Stop"), fmt(p.stop)], [loc("Target"), fmt(p.target)],
       [loc("Open P&L"), `${pct(open)}${p.stopPct ? ` · ${fmtR(open / p.stopPct)}` : ""}`, tone(open)]]
@@ -714,12 +726,12 @@ function showDone() {
     : `<p class="pz-done-t">${esc(loc("All of today's challenges are done."))}</p>
       <p>${esc(loc("New charts in {time}.", { time: loc("{h} h {m} min", { h: nf(0).format(Math.floor(mins / 60)), m: nf(0).format(mins % 60) }) }))}</p>`;
   m.innerHTML += `<span class="pz-done-k">${esc(loc("Keep practising"))}</span>
-    <div class="pz-done-go"><button type="button" class="pg-btn" data-go="trade">${esc(loc("Trading"))}</button><button type="button" class="pg-btn" data-go="guess">${esc(loc("Guess"))}</button></div>`;
+    <div class="pz-done-go"><button type="button" class="pg-btn" data-go="guess">${esc(modeName("guess"))}</button><button type="button" class="pg-btn" data-go="trade">${esc(modeName("trade"))}</button></div>`;
   $("#pgGrid").classList.add("pz-rest");
 }
 // ---------- start screen ----------
 let inMenu = true;
-const modeName = (m) => ({ trade: loc("Trading"), guess: loc("Guess"), daily: loc("Daily challenge") })[m];
+
 function ratingText(k) {
   const x = ratings[k];
   return R.placed(x) ? `${rankName(x.r)} · ${nf(0).format(Math.round(x.r))}` : loc("Placement {n} of {total}", { n: nf(0).format(x.n), total: nf(0).format(R.PLACEMENT) });
@@ -747,6 +759,7 @@ function showMenu(on) {
   if (on && phase === "playing") return;
   if (on && play) togglePlay(false);
   inMenu = on;
+  document.body.classList.toggle("pz-full", !on);
   $("#pgMenu").hidden = !on;
   $("#pgGame").hidden = on;
   if (on) {
@@ -854,7 +867,7 @@ function drawModes() {
     guess: R.placed(ratings.guess) ? `${rankName(ratings.guess.r)} · ${nf(0).format(Math.round(ratings.guess.r))}` : g.rounds ? loc("Hit rate {v}", { v: share(g.hitRate) }) : loc("Up or down, one chart after another"),
     daily: doneSets() ? loc("{n} of {total} challenges done", { n: nf(0).format(doneSets()), total: nf(0).format(D.DAILY_HORIZONS.length) }) : loc("Four new challenges today"),
   };
-  const name = { trade: loc("Trading"), guess: loc("Guess"), daily: loc("Daily challenge") };
+  const name = { trade: modeName("trade"), guess: modeName("guess"), daily: modeName("daily") };
   $("#pgMode").innerHTML = MODES.map((m) => `<button type="button" class="pz-mode${m === opts.mode ? " active" : ""}" data-k="${m}" aria-pressed="${m === opts.mode}"><b>${esc(name[m])}</b><span>${esc(status[m])}</span></button>`).join("");
   const s = D.readStreak(streak), now = D.currentStreak(s, today());
   $("#pgStreakBox").innerHTML = `<div><span class="muted">${esc(loc("Daily streak"))}</span><b>${nf(0).format(now)}</b></div><div><span class="muted">${esc(loc("Best"))}</span><b>${nf(0).format(s.best)}</b></div>`;
@@ -881,7 +894,7 @@ function drawStats() {
 }
 // The rank of the game in use, with the way to the next one; placement charts come first.
 function drawRank() {
-  const k = ratings[game()], label = isTrade() ? loc("Trading rating") : loc("Guess rating");
+  const k = ratings[game()], label = loc("Rating");
   if (!R.placed(k)) {
     $("#pgRank").innerHTML = `<span class="muted">${esc(label)}</span><b class="pz-rank-name">${esc(loc("Placement"))}</b>
       <div class="pz-rank-bar"><i style="width:${(k.n / R.PLACEMENT) * 100}%"></i></div>
@@ -1057,12 +1070,13 @@ function page() {
       <h2 class="pz-menu-h">${esc(loc("Choose a game"))}</h2>
       <div class="pz-games" id="pgGames"></div>
     </section>
-    <div id="pgGame" hidden>
-    <header class="pz-head">
-      <div><button type="button" class="pg-rbtn pz-back" id="pgBack">${BACK}${esc(loc("Menu"))}<kbd>Esc</kbd></button><h1>${esc(loc("Practice"))}</h1><p id="pgIntro"></p></div>
+    <div class="pz-view" id="pgGame" hidden>
+    <div class="pz-bar">
+      <button type="button" class="pg-rbtn pz-back" id="pgBack">${BACK}${esc(loc("Menu"))}<kbd>Esc</kbd></button>
+      <nav class="pz-modes" id="pgMode" aria-label="${esc(loc("Mode"))}"></nav>
       <div class="pz-streak" id="pgStreakBox"></div>
-    </header>
-    <nav class="pz-modes" id="pgMode" aria-label="${esc(loc("Mode"))}"></nav>
+    </div>
+    <h1 class="sr-only">${esc(loc("Practice"))}</h1><p id="pgIntro" hidden></p>
     <div class="pz-stage" id="pgGrid">
       <section class="pz-board panel">
         <div class="pz-sets" id="pgSets" hidden></div>
@@ -1079,15 +1093,15 @@ function page() {
         <div class="pg-chart" id="pgChart"><div class="pg-future" id="pgFuture" hidden><span></span></div><div class="pg-msg" id="pgMsg" hidden></div></div>
         <div class="pz-play" id="pgPlay" hidden></div>
       </section>
-      <aside class="pz-pad panel" id="pgPad" aria-live="polite"></aside>
+      <div class="pz-side"><aside class="pz-pad panel" id="pgPad" aria-live="polite"></aside>
+      <aside class="panel pz-results" id="pgStatsPanel"><h3>${esc(loc("Your results"))}</h3><div class="pz-rank" id="pgRank"></div><div class="pg-stats" id="pgStats"></div><div class="pz-trend" id="pgTrend"></div>
+        <p class="pg-small" id="pgStatsNote"></p><p class="pg-small pg-keys" id="pgKeys"></p></aside></div>
+    </div>
       <div class="pz-lists"><section class="panel pg-log-panel" id="pgLogPanel"><div class="pg-hist-head"><h3>${esc(loc("Trades on this chart"))}</h3><div class="pg-hist-sum" id="pgLogSum"></div></div>
         <div class="pg-hist" id="pgLog"></div></section>
       <section class="panel pg-hist-panel" id="pgHistPanel"><div class="pg-hist-head"><h3 id="pgHistTitle"></h3><div class="pg-hist-sum" id="pgHistSum"></div></div>
         <div class="pg-hist" id="pgHist"></div>
         <p class="pg-small" id="pgHistNote"></p></section></div>
-      <aside class="panel pz-results" id="pgStatsPanel"><h3>${esc(loc("Your results"))}</h3><div class="pz-rank" id="pgRank"></div><div class="pg-stats" id="pgStats"></div><div class="pz-trend" id="pgTrend"></div>
-        <p class="pg-small" id="pgStatsNote"></p><p class="pg-small pg-keys" id="pgKeys"></p></aside>
-    </div>
     </div>
     <p class="pg-note">${esc(loc("This is practice for reading charts, not a way to predict prices."))}</p>`;
   drawOptions();

@@ -1197,12 +1197,29 @@ table.wb td.wb-none { color: var(--muted); font-size: 12px; }
 .pz-mode span { color: var(--muted); font-size: 13px; line-height: 1.35; }
 .pz-mode.active { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); }
 .pz-mode:focus-visible, .pg-btn:focus-visible, .pg-rbtn:focus-visible, .pg-row:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.pz-stage { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
-.pz-stage > * { grid-column: 1; min-width: 0; }
-.pz-stage > .pz-pad { grid-column: 2; grid-row: 1; position: sticky; top: 84px; }
-.pz-stage > .pz-results { grid-column: 2; grid-row: 2; }
-.pz-lists { display: flex; flex-direction: column; gap: 16px; }
-.pz-rest .pg-chart { height: 300px; }
+/* The game itself fills the window: the site's top bar steps aside, a slim game bar stays on top,
+   the board takes the height left and the side column (action, then results) scrolls on its own. */
+body.pz-full .h-nav { display: none; }
+body.pz-full #pgMain { max-width: 1680px; padding: 0 20px 32px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.pz-bar { display: flex; align-items: center; gap: 14px; height: 60px; }
+.pz-bar .pz-back { margin: 0; height: 40px; border-radius: 12px; }
+.pz-bar .pz-modes { display: flex; gap: 4px; margin: 0; padding: 3px; border: 1.5px solid var(--card-border); border-radius: 12px; }
+.pz-bar .pz-mode { padding: 6px 14px; border: 0; border-radius: 9px; }
+.pz-bar .pz-mode b { font-size: 14px; white-space: nowrap; }
+.pz-bar .pz-mode span { display: none; }
+.pz-bar .pz-mode.active { background: var(--accent); color: var(--accent-fg); box-shadow: none; }
+.pz-bar .pz-streak { margin-left: auto; height: 40px; align-items: center; padding: 0 14px; gap: 16px; border-radius: 12px; }
+.pz-bar .pz-streak div { flex-direction: row; align-items: baseline; gap: 6px; }
+.pz-bar .pz-streak b { font-size: 15px; }
+.pz-stage { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; height: calc(100vh - 76px); min-height: 560px; }
+.pz-stage > .pz-board { min-width: 0; min-height: 0; }
+.pz-board .pg-chart, .pz-trading .pz-board .pg-chart { flex: 1 1 auto; height: auto; min-height: 280px; }
+.pz-side { display: flex; flex-direction: column; gap: 16px; min-width: 0; min-height: 0; overflow-y: auto; scrollbar-width: none; }
+.pz-side::-webkit-scrollbar { display: none; }
+.pz-side > .panel { flex: none; }
+.pz-lists { display: flex; flex-direction: column; gap: 16px; margin-top: 16px; }
+
 .pz-done-t { color: var(--text); font-size: 18px; font-weight: 600; }
 .pz-done-k { margin-top: 8px; font-size: 12.5px; }
 .pz-done-go { display: flex; gap: 8px; }
@@ -1279,6 +1296,23 @@ table.wb td.wb-none { color: var(--muted); font-size: 12px; }
 .pz-q b { font-size: 18px; letter-spacing: -0.01em; color: var(--text); }
 .pz-q span { font-size: 13px; }
 .pz-big { width: 100%; height: 62px; font-size: 18px; border-radius: 14px; }
+.pz-sides { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pz-sides .pz-big { min-width: 0; height: 88px; flex-direction: column; gap: 4px; font-size: 19px; }
+.pz-sides .pz-big kbd { margin: 0; }
+.pg-btn.pz-fill-up { background: var(--up); border-color: var(--up); color: #fff; }
+.pg-btn.pz-fill-down { background: var(--down); border-color: var(--down); color: #fff; }
+.pg-btn.pz-fill-up svg, .pg-btn.pz-fill-down svg { stroke: #fff; }
+.pg-btn.pz-fill-up kbd, .pg-btn.pz-fill-down kbd { border-color: rgba(255, 255, 255, 0.55); color: #fff; }
+.pg-btn.pz-fill-up:disabled, .pg-btn.pz-fill-down:disabled { opacity: 0.3; }
+.pg-btn.pz-fill-up.on, .pg-btn.pz-fill-down.on { opacity: 1; }
+.pg-btn.pz-fill-up.on { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--up); }
+.pg-btn.pz-fill-down.on { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--down); }
+.pz-live { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border: 1.5px solid var(--card-border); border-radius: 12px; }
+.pz-live span { font-size: 12px; }
+.pz-live b { font-size: 30px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; color: var(--text); font-variant-numeric: tabular-nums; }
+.pz-live b.up { color: var(--up); }
+.pz-live b.down { color: var(--down); }
+.pz-live b.flat { color: var(--muted); font-size: 22px; }
 .pz-big svg { width: 20px; height: 20px; }
 .pz-skip { align-self: center; height: 34px; }
 .pz-foot { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding-top: 12px; border-top: 1px solid var(--card-border); }
@@ -1378,17 +1412,21 @@ table.wb td.wb-none { color: var(--muted); font-size: 12px; }
 .pg-small { margin: 12px 0 0; color: var(--muted); font-size: 12.5px; line-height: 1.45; }
 .pg-note { margin: 22px 0 0; color: var(--muted); font-size: 12.5px; }
 @media (prefers-reduced-motion: reduce) { .pg-next::after { animation: none; display: none; } .pz-in { animation: none; } }
-@media (max-width: 1100px) { .pz-stage { grid-template-columns: minmax(0, 1fr) 300px; } }
+@media (max-width: 1100px) { .pz-stage { grid-template-columns: minmax(0, 1fr) 320px; } }
 @media (max-width: 960px) {
-  .pz-stage { grid-template-columns: minmax(0, 1fr); }
-  .pz-stage > *, .pz-stage > .pz-pad, .pz-stage > .pz-results { grid-column: 1; grid-row: auto; position: static; }
+  .pz-stage { grid-template-columns: minmax(0, 1fr); height: auto; min-height: 0; }
+  .pz-board .pg-chart, .pz-trading .pz-board .pg-chart { flex: none; height: min(56vh, 420px); min-height: 280px; }
+  .pz-side { overflow: visible; }
+  .pz-bar { flex-wrap: wrap; height: auto; padding: 12px 0; }
+  .pz-bar .pz-streak { margin-left: 0; }
 }
 @media (max-width: 640px) {
   .pz-head { padding: 22px 0 14px; } .pz-head h1 { font-size: 28px; } .pz-head p { font-size: 14px; }
   .pz-streak { width: 100%; justify-content: flex-start; }
   .pz-modes { gap: 8px; }
-  .pz-mode { padding: 10px 11px; border-radius: 12px; } .pz-mode b { font-size: 14px; } .pz-mode span { font-size: 11.5px; }
-  .pg-chart, .pz-trading .pg-chart { height: 340px; }
+
+  .pz-bar .pz-modes { order: 3; width: 100%; }
+  .pz-bar .pz-mode { flex: 1; padding: 6px 8px; } .pz-bar .pz-mode b { font-size: 13px; }
   .pz-sets { grid-template-columns: 1fr 1fr; }
   .pz-play .pz-playbtn, .pz-play .pz-step { flex: 1 1 calc(50% - 5px); }
   .pg-btn kbd, .pg-rbtn kbd, .pg-keys { display: none; }
