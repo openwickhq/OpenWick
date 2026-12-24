@@ -185,7 +185,7 @@ function cell(k, r) {
     case "rsi": return `<td class="${v < 30 ? "up" : v > 70 ? "down" : ""}">${v.toFixed(1)}</td>`;
     case "int": return `<td>${Math.round(v)}</td>`;
     case "num": return `<td>${fmtNum(v, 0)}</td>`;
-    default: return `<td class="l muted">${esc(k === "sector" ? sectorName(v) : k === "capClass" ? capName(v) : v)}</td>`;
+    default: return `<td class="l muted${k === "sector" ? " wrap" : ""}">${esc(k === "sector" ? sectorName(v) : k === "capClass" ? capName(v) : v)}</td>`;
   }
 }
 const withChange = (r) => ({
@@ -338,7 +338,7 @@ function drawTable() {
     sc.dir = fallback === "rank" ? 1 : -1;
   }
   const rows = filtered();
-  const th = (k, l, cls = "") => `<th data-k="${k}" class="${cls} ${sc.sort === k ? "sorted" : ""}" title="${esc(M[k]?.tip ? loc(M[k].tip) : loc("Sort"))}">${esc(l)}${sc.sort === k ? (sc.dir < 0 ? " ↓" : " ↑") : ""}</th>`;
+  const th = (k, l, cls = "") => `<th data-k="${k}" class="${cls} ${sc.sort === k ? "sorted" : ""}" title="${esc(M[k]?.tip ? loc(M[k].tip) : loc("Sort"))}">${esc(l).replace(/ (\S{1,4})$/, "\u00a0$1")}${sc.sort === k ? (sc.dir < 0 ? "\u00a0↓" : "\u00a0↑") : ""}</th>`;
   const head = th("ticker", loc("Symbol"), "l") + cols.map((k) => th(k, loc(M[k].label), M[k].fmt === "text" ? "l" : "")).join("");
   const sym = (r) => `<td class="l"><div class="sym-cell">${starButton(r.symbol)}<a class="sym" href="${pageUrl(r.symbol)}">${badge(r.symbol, r.ticker.replace(/^(NIFTY|BSE) /, ""))}<span><b>${esc(r.ticker)}</b><small>${esc([r.name, capName(r.capClass)].filter(Boolean).join(" · "))}</small></span></a></div></td>`;
   $("#table").innerHTML = `<thead><tr>${head}</tr></thead><tbody>${

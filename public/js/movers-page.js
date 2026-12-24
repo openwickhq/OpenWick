@@ -66,7 +66,7 @@ function drawControls() {
   if ($("#index").options.length) $("#index").value = st.index;
 }
 
-const th = (k, l, c = "") => `<th data-k="${k}" class="${c} ${st.sort === k ? "sorted" : ""}">${esc(l)}${st.sort === k ? (st.dir < 0 ? " ↓" : " ↑") : ""}</th>`;
+const th = (k, l, c = "") => `<th data-k="${k}" class="${c} ${st.sort === k ? "sorted" : ""}">${esc(l).replace(/ (\S{1,4})$/, "\u00a0$1")}${st.sort === k ? (st.dir < 0 ? "\u00a0↓" : "\u00a0↑") : ""}</th>`;
 function sortRows(rows, getters) {
   const get = getters[st.sort];
   if (!get) return rows;

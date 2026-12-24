@@ -253,7 +253,7 @@ function draw() {
     if (y == null) return -1;
     return (typeof x === "string" ? x.localeCompare(y) : x - y) * sort.dir;
   });
-  $("#table").innerHTML = `<thead><tr>${cols.map((c) => `<th data-k="${c.k}" class="${c.l ? "l" : ""} ${c.k === sort.k ? "sorted" : ""}">${c.h ? loc(c.h) : ""}${c.k === sort.k ? (sort.dir < 0 ? " ↓" : " ↑") : ""}</th>`).join("")}</tr></thead><tbody>${R.map((r) => `<tr>${cols.map((c) => c.cell(r)).join("")}</tr>`).join("")}</tbody>`;
+  $("#table").innerHTML = `<thead><tr>${cols.map((c) => `<th data-k="${c.k}" class="${c.l ? "l" : ""} ${c.k === sort.k ? "sorted" : ""}">${c.h ? loc(c.h) : ""}${c.k === sort.k ? (sort.dir < 0 ? "\u00a0↓" : "\u00a0↑") : ""}</th>`).join("")}</tr></thead><tbody>${R.map((r) => `<tr>${cols.map((c) => c.cell(r)).join("")}</tr>`).join("")}</tbody>`;
   $("#table").querySelectorAll("th[data-k]").forEach((th) => th.dataset.k && (th.onclick = () => {
     if (sort.k === th.dataset.k) sort.dir *= -1;
     else sort = { k: th.dataset.k, dir: ["symbol", "sector"].includes(th.dataset.k) ? 1 : -1 };

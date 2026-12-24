@@ -53,7 +53,7 @@ function drawTable() {
     if (y == null) return -1;
     return (typeof x === "string" ? x.localeCompare(y) : x - y) * st.dir;
   });
-  const th = (k, l, c = "") => `<th data-k="${k}" class="${c} ${st.sort === k ? "sorted" : ""}">${esc(l)}${st.sort === k ? (st.dir < 0 ? " ↓" : " ↑") : ""}</th>`;
+  const th = (k, l, c = "") => `<th data-k="${k}" class="${c} ${st.sort === k ? "sorted" : ""}">${esc(l).replace(/ (\S{1,4})$/, "\u00a0$1")}${st.sort === k ? (st.dir < 0 ? "\u00a0↓" : "\u00a0↑") : ""}</th>`;
   const meter = (x) => (x.of ? `<span class="bd-meter"><span style="width:${pct(x.n, x.of)}%"></span></span>${pct(x.n, x.of)}%` : "—");
   $("#table").innerHTML = `<thead><tr>${th("name", loc("Index"), "l")}${th("change", loc("Index today"))}${th("up", loc("Advance / decline"), "l")}${th("ratio", loc("A/D ratio"), "opt2")}${th("a50", loc("Above 50-day"), "opt1")}${th("a200", loc("Above 200-day"))}${th("highs", loc("52W highs"))}${th("lows", loc("52W lows"))}${th("n", loc("Stocks"), "opt1")}</tr></thead><tbody>${list.map((r) => `<tr data-i="${r.slug}" class="${r.slug === st.index ? "bd-sel" : ""}">
     <td class="l"><b>${esc(r.m.name)}</b></td>
