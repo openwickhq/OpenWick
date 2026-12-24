@@ -879,3 +879,41 @@ table.wb td.wb-none { color: var(--muted); font-size: 12px; }
   .pf-div .block-head h2 small { display: block; margin: 6px 0 0; line-height: 1.4; }
   .pf-div table.sc td.l small { max-width: 170px; overflow: hidden; text-overflow: ellipsis; }
 }
+/* Portfolio from transactions (ledger-view.js) */
+.pf-mode { align-self: center; }
+.lg { margin-bottom: 16px; display: flex; flex-direction: column; gap: 16px; }
+.lg[hidden] { display: none; }
+.lg-head { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px; }
+.lg-head h2 { margin: 0; font-size: 19px; color: var(--text); }
+.lg-method { font-size: 12.5px; }
+.lg-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 900px) { .lg-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.lg-card { background: var(--bg); border: 1.5px solid var(--card-border); border-radius: 12px; padding: 13px 15px; }
+.lg-card .lbl { color: var(--muted); font-size: 12px; }
+.lg-card .val { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text); margin-top: 4px; }
+.lg-card .val.up { color: var(--up); } .lg-card .val.down { color: var(--down); }
+.lg-card .sub { color: var(--muted); font-size: 11.5px; margin-top: 3px; line-height: 1.35; }
+.lg-note { margin: 0; color: var(--muted); font-size: 12.5px; }
+.lg-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--text); margin-bottom: 10px; }
+.lg-legend i { display: inline-block; width: 14px; height: 0; margin-right: 6px; vertical-align: middle; border-top: 2px solid var(--accent); }
+.lg-legend i.c { border-top: 2px dashed var(--muted); }
+.lg-chart { height: 300px; position: relative; }
+.lg-chart .skeleton { height: 100%; }
+.lg-table td small { display: inline; opacity: .7; }
+.lg-table td.l small { display: block; }
+.lg-closed td { color: var(--muted); }
+.lg-notecell { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lg-btns { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.lg-empty { padding: 22px 24px; }
+.lg-empty h3 { margin-top: 0; }
+.lg-empty p { max-width: 760px; line-height: 1.55; color: var(--text); }
+.lg-empty p.muted { color: var(--muted); }
+.lg-check { display: flex; gap: 8px; align-items: flex-start; margin-top: 12px; font-size: 12.5px; color: var(--muted); }
+.lg-form .lg-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.lg-form .lg-row > [hidden] { display: none; }
+.pf-form select { height: 36px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font: inherit; font-size: 14px; }
+.lg-acc { display: flex; gap: 8px; align-items: center; }
+.lg-acc input { flex: 1; min-width: 0; }
+.lg-acc small { white-space: nowrap; }
+.lg-err { color: var(--down); font-size: 12.5px; margin: 0; }
+@media (max-width: 600px) { .lg-chart { height: 230px; } .lg-card .val { font-size: 18px; } }

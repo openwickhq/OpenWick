@@ -17,10 +17,12 @@
         <h1>Portfolio</h1>
         <span class="muted" id="source"></span>
         <span class="spacer"></span>
+        <div class="seg small pf-mode" id="pfMode"></div>
         <div class="pf-btns" id="btns"></div>
-        <input type="file" id="file" accept=".csv,.xlsx,text/csv" hidden />
+        <input type="file" id="file" accept=".csv,.xlsx,.txt,text/csv" hidden />
       </div>
       <div id="msg"></div>
+      <section id="ledgerTop" class="lg" hidden></section>
 
       <section id="empty" class="panel pf-empty" hidden>
         <div class="pf-drop" id="drop">
@@ -66,8 +68,10 @@
           <div class="panel"><div id="news" class="news"></div></div>
         </section>
       </section>
+      <section id="ledgerTx" class="lg" hidden></section>
     </main>
     <div class="pf-modal hidden" id="modal"><div class="pf-dialog" id="dialog"></div></div>
+    <script src="/vendor/lightweight-charts.standalone.production.js"></script>
     <script type="module" src="/js/portfolio-page.js"></script>
   </body>
 </html>

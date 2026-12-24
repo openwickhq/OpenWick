@@ -13,6 +13,8 @@ import { ask, notice } from "./dialog.js";
 import { loc, locx } from "./i18n.js";
 import { sectorName } from "./sector-names.js";
 import { createDividends } from "./portfolio-dividends.js";
+import { fiatOf } from "./fx.js";
+import { mountLedger } from "./ledger-view.js";
 
 await mountSite("portfolio");
 let pf = { holdings: [], source: null, realised: 0 };
@@ -33,7 +35,7 @@ const sourceText = (s) => (s === "typed in" ? loc("typed in") : s.replace(/ · (
 const msg = (html, kind = "info") => ($("#msg").innerHTML = html ? `<div class="pf-msg ${kind}">${html}</div>` : "");
 const yahoo = (s) => (s.includes(":") ? s : `YAHOO:${s}.NS`);
 // A holding's trading currency, and what one unit of its price is worth in that currency (London: pence).
-const curOf = (s) => { const c = currencyOf(yahoo(s)); return c === "GBX" ? "GBP" : c || "INR"; };
+const curOf = (s) => { const c = currencyOf(yahoo(s)); return c === "GBX" ? "GBP" : fiatOf(c) || "INR"; };
 const unitOf = (s) => (currencyOf(yahoo(s)) === "GBX" ? 0.01 : 1);
 let fx = { [BASE]: 1 }; // currency -> its value in BASE
 async function loadFx(extra = []) {
@@ -79,6 +81,7 @@ async function enrich() {
 // ---------- import ----------
 async function importFile(f) {
   if (!f) return;
+  if (pf.mode === "transactions") return ledger.importFile(f);
   msg(loc("Reading {file}…", { file: esc(f.name) }));
   try {
     const r = await readHoldingsFile(f, SYMBOL_OPTS);
@@ -165,24 +168,28 @@ function rows() {
 }
 
 function draw() {
-  const has = pf.holdings.length > 0;
-  $("#empty").hidden = has;
+  const has = pf.holdings.length > 0, tx = pf.mode === "transactions";
+  drawMode();
+  $("#empty").hidden = has || tx;
   $("#main").hidden = !has;
-  $("#source").textContent = has && !sample && pf.source ? `${loc("from {source}", { source: sourceText(pf.source) })}${pf.updated ? ` · ${ago(Date.parse(pf.updated))}` : ""}` : "";
+  $("#source").textContent = tx ? loc("worked out from your transactions") : has && !sample && pf.source ? `${loc("from {source}", { source: sourceText(pf.source) })}${pf.updated ? ` · ${ago(Date.parse(pf.updated))}` : ""}` : "";
   $("#btns").innerHTML = sample
     ? `<span class="pf-sample-tag">${loc("Sample holdings")}</span><button class="pill btnlike" id="imp">${loc("Import a new file")}</button><button class="pill btnlike" id="typeIn">${loc("Type yours in")}</button><button class="pill btnlike" id="clr">${loc("Close the sample")}</button>`
+    : has && tx
+    ? `<button class="pill btnlike" id="toWl" title="${loc("Make (or update) a watchlist called “Portfolio” with these stocks")}">${loc("Copy to a watchlist")}</button>`
     : has
     ? `<button class="pill btnlike" id="toWl" title="${loc("Make (or update) a watchlist called “Portfolio” with these stocks")}">${loc("Copy to a watchlist")}</button><button class="pill btnlike" id="imp">${loc("Import a new file")}</button><button class="pill btnlike danger" id="clr">${loc("Clear")}</button>`
     : "";
-  $("#addRow").hidden = sample;
+  $("#addRow").hidden = sample || tx;
   if (!has) {
     $("#pick").onclick = () => $("#file").click();
     $("#manualBtn").onclick = () => editDialog();
     $("#sampleBtn").onclick = showSample;
     return;
   }
-  $("#imp").onclick = () => $("#file").click();
-  if (sample) {
+  if (tx) $("#toWl").onclick = copyToWatchlist;
+  else $("#imp").onclick = () => $("#file").click();
+  if (tx) { /* the ledger has its own buttons */ } else if (sample) {
     const leave = () => {
       sample = false;
       pf = { holdings: [], source: null, realised: 0 };
@@ -232,7 +239,7 @@ function draw() {
     { k: "pnl", h: locx("P&amp;L"), cell: (r) => `<td class="${cls(r.pnl)}">${signed(r.pnl)}<small>${r.pnlPct != null ? fmtPct(r.pnlPct) : ""}</small></td>` },
     { k: "weight", h: locx("Weight"), cell: (r) => `<td>${r.weight != null ? `${r.weight.toFixed(1)}%` : "—"}</td>` },
     { k: "sector", h: locx("Sector"), l: 1, cell: (r) => `<td class="l muted pf-sector">${esc(sectorName(r.sector))}</td>` },
-    { k: "", h: "", cell: (r) => `<td class="pf-acts"><a href="/chart?symbol=${encodeURIComponent(yahoo(r.symbol))}&alert=1" title="${loc("Set an alert on the chart")}" class="pf-icon"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4zM10 20h4"/></svg></a>${sample ? "" : `<button class="pf-icon" data-edit="${esc(r.symbol)}" title="${loc("Edit")}"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg></button>`}</td>` },
+    { k: "", h: "", cell: (r) => `<td class="pf-acts"><a href="/chart?symbol=${encodeURIComponent(yahoo(r.symbol))}&alert=1" title="${loc("Set an alert on the chart")}" class="pf-icon"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4zM10 20h4"/></svg></a>${sample || tx ? "" : `<button class="pf-icon" data-edit="${esc(r.symbol)}" title="${loc("Edit")}"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg></button>`}</td>` },
   ];
   const val = (r) => r[sort.k];
   R.sort((a, b) => {
@@ -302,8 +309,24 @@ async function copyToWatchlist() {
   }
 }
 
+// Snapshot (holdings imported or typed in) or transactions (worked out from the ledger).
+const ledger = mountLedger({ base: BASE, symbolOf: (raw, ex) => cleanSym(raw, { ...SYMBOL_OPTS, ex }), msg, onHoldings: async () => { pf = await api.get("/api/portfolio"); await enrich(); } });
+function drawMode() {
+  const tx = pf.mode === "transactions";
+  $("#pfMode").innerHTML = [["snapshot", loc("Snapshot")], ["transactions", loc("Transactions")]].map(([k, l]) => `<button data-mode="${k}" class="${(k === "transactions") === tx ? "active" : ""}">${l}</button>`).join("");
+}
+$("#pfMode").onclick = async (e) => {
+  const m = e.target.closest("[data-mode]")?.dataset.mode;
+  if (!m || (m === "transactions") === (pf.mode === "transactions")) return;
+  sample = false;
+  msg("");
+  pf = await api.put("/api/portfolio/mode", { mode: m });
+  await enrich();
+  await ledger.show(m === "transactions");
+};
 pf = await api.get("/api/portfolio").catch(() => pf);
 await enrich();
+ledger.show(pf.mode === "transactions");
 setInterval(async () => {
   if (!pf.holdings.length || document.hidden) return;
   try {
