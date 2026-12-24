@@ -205,3 +205,34 @@ test("without a folder, or when it can't be reached, the safety backup goes in t
     assert.ok(!userFiles(d).some((x) => x.name.endsWith(".owbackup")), "a backup isn't part of the next backup");
   }
 });
+
+test("a file exported without keys leaves out secrets, and importing it keeps yours", () => {
+  const d = tmp("nokeys");
+  put(d, "state.json", '{"charts":[1]}');
+  put(d, "feeds.json", '{"polygon":{"apiKey":"K1"}}');
+  put(d, "phone.json", '{"service":"telegram","token":"T1"}');
+  put(d, "alerts.json", JSON.stringify([{ id: "a1", symbol: "BTCUSDT", webhook: "https://discord.com/api/webhooks/secret" }, { id: "a2", symbol: "AAPL" }]));
+  const svc = createBackups({ dataDir: d, appRoot: tmp("app"), version: "0.6.1" });
+
+  const lean = readBundle(svc.exportFile().bytes);
+  assert.equal(lean.noKeys, true);
+  const names = lean.files.map((f) => f.name);
+  assert.ok(names.includes("state.json") && names.includes("alerts.json"));
+  assert.ok(!names.includes("feeds.json") && !names.includes("phone.json"));
+  const text = lean.files.map((f) => f.text).join("\n");
+  assert.ok(!/secret|K1|T1/.test(text), "no key, token or webhook in the file");
+
+  const full = readBundle(svc.exportFile({ keys: true }).bytes);
+  assert.equal(full.noKeys, false);
+  assert.ok(full.files.some((f) => f.name === "feeds.json"));
+
+  // Importing the lean file: data replaced, keys, phone setup and webhooks kept.
+  put(d, "state.json", '{"charts":[2]}');
+  applyBundle(d, lean);
+  assert.equal(fs.readFileSync(path.join(d, "state.json"), "utf8"), '{"charts":[1]}');
+  assert.equal(fs.readFileSync(path.join(d, "feeds.json"), "utf8"), '{"polygon":{"apiKey":"K1"}}');
+  assert.ok(fs.existsSync(path.join(d, "phone.json")));
+  const alerts = JSON.parse(fs.readFileSync(path.join(d, "alerts.json"), "utf8"));
+  assert.equal(alerts.find((a) => a.id === "a1").webhook, "https://discord.com/api/webhooks/secret");
+  assert.equal(alerts.find((a) => a.id === "a2").webhook, undefined);
+});

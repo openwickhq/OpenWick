@@ -4,7 +4,7 @@
 // Settings builds every page's HTML when it opens, so body() must never throw: a mistake here would
 // stop the whole window. Each change is saved at once (like the home page picture), apart from OK
 // and Cancel.
-import { esc } from "./api.js";
+import { esc, download } from "./api.js";
 import { loc, lang } from "./i18n.js";
 
 const desktop = () => typeof window !== "undefined" && typeof window.openwickDesktop?.pickFolder === "function";
@@ -114,7 +114,7 @@ const toBase64 = (buf) => {
 
 // One Settings window's Backup page. `app` is the chart page (toast, flushSave).
 export function backupSettings(app) {
-  const s = { loaded: false, cfg: null, error: "", busy: "", restoreOpen: false, preview: null, pickError: "" };
+  const s = { loaded: false, cfg: null, error: "", busy: "", restoreOpen: false, preview: null, pickError: "", keys: false, exportError: "" };
   let card = null;
 
   const head = (t) => `<div class="st-head">${esc(t)}</div>`;
@@ -138,6 +138,7 @@ export function backupSettings(app) {
         `<div class="bk-title">${esc(p.label)}</div><div class="bk-sub">${esc(made)}</div>` +
         `<div class="bk-files">${p.files.map((f) => `<div class="bk-f"><span>${esc(fileLabel(f.name))}</span><span class="bk-size">${esc(fmtSize(f.size))}</span></div>`).join("") || `<div class="bk-f"><span>${esc(loc("No files in this backup."))}</span></div>`}</div>` +
         note(esc(loc("Everything listed replaces what you have now, and your files that aren't in the list are removed. Your data as it is now is backed up first. The page then loads again."))) +
+        (p.noKeys ? note(esc(loc("This file was saved without keys and secrets, so yours stay as they are."))) : "") +
         `<div class="bk-acts"><button class="btn" data-bk-back ${s.busy ? "disabled" : ""}>${esc(loc("Cancel"))}</button><button class="btn primary" data-bk-restore ${s.busy ? "disabled" : ""}>${esc(s.busy === "restore" ? loc("Restoring…") : loc("Restore this backup"))}</button></div>` +
         `</div>`;
     }
@@ -149,7 +150,7 @@ export function backupSettings(app) {
       : "";
     return `<div class="bk-box">` +
       (s.cfg?.folder ? `<div class="bk-title">${esc(loc("Backups in the folder"))}</div>` : "") + items +
-      `<div class="bk-acts"><button class="btn" data-bk-file ${s.busy ? "disabled" : ""}>${esc(loc("Choose a file…"))}</button><input type="file" accept=".owbackup" data-bk-input hidden></div>` +
+      `<div class="bk-acts"><button class="btn" data-bk-file ${s.busy ? "disabled" : ""}>${esc(loc("Choose a file…"))}</button></div>` +
       (s.pickError ? `<div class="bk-err">${esc(s.pickError)}</div>` : "") +
       `</div>`;
   };
@@ -158,7 +159,12 @@ export function backupSettings(app) {
     if (!s.loaded) return note(esc(loc("Loading…")));
     const c = s.cfg || { folder: "", auto: false, keep: 10 };
     const pickBtn = desktop() ? `<button class="btn" data-bk-pick>${esc(loc("Choose…"))}</button>` : "";
-    return head(loc("Backup folder")) +
+    return head(loc("Export and import")) +
+      row(`<span>${esc(loc("Save all your data in one file, to keep or to move to another computer."))}</span>`, `<button class="btn" data-bk-export ${s.busy ? "disabled" : ""}>${esc(s.busy === "export" ? loc("Exporting…") : loc("Export to a file"))}</button>`) +
+      row(`<label class="st-check"><input type="checkbox" data-bk-keys ${s.keys ? "checked" : ""}><span class="box"></span><span>${esc(loc("Include data feed keys and alert secrets"))}</span></label>`, "") +
+      (s.exportError ? `<div class="bk-err">${esc(s.exportError)}</div>` : "") +
+      row(`<span>${esc(loc("Puts a backup's files in place of yours. Your data as it is now is backed up first, so you can go back."))}</span>`, `<button class="btn" data-bk-import ${s.busy ? "disabled" : ""}>${esc(loc("Import from a file…"))}</button><input type="file" accept=".owbackup" data-bk-input hidden>`) +
+      head(loc("Backup folder")) +
       `<div class="bk-folder"><input class="st-input bk-path" data-bk-folder value="${esc(c.folder || "")}" placeholder="${esc(loc("The folder's full path"))}" spellcheck="false" autocomplete="off">${pickBtn}</div>` +
       (s.error ? `<div class="bk-err">${esc(s.error)}</div>` : "") +
       note(esc(loc("A folder that Dropbox, Google Drive, OneDrive or Syncthing keeps in sync gives you copies on your other computers too, with no account in OpenWick."))) +
@@ -238,9 +244,13 @@ export function backupSettings(app) {
       if (t.matches("[data-bk-folder]")) save({ folder: t.value });
       else if (t.matches("[data-bk-auto]")) save({ auto: t.checked });
       else if (t.matches("[data-bk-keep]")) save({ keep: Number(t.value) });
+      else if (t.matches("[data-bk-keys]")) s.keys = t.checked;
       else if (t.matches("[data-bk-input]")) {
         const f = t.files?.[0];
+        t.value = "";
         if (!f) return;
+        s.restoreOpen = true;
+        s.preview = null;
         if (f.size > 140e6) {
           s.pickError = loc("This backup is too large to restore.");
           return redraw();
@@ -292,7 +302,25 @@ export function backupSettings(app) {
         s.pickError = "";
         return redraw(true);
       }
-      if (t.closest("[data-bk-file]")) return card.querySelector("[data-bk-input]")?.click();
+      if (t.closest("[data-bk-file], [data-bk-import]")) return card.querySelector("[data-bk-input]")?.click();
+      if (t.closest("[data-bk-export]")) {
+        if (s.busy) return;
+        s.busy = "export";
+        s.exportError = "";
+        redraw();
+        try {
+          // A change still waiting on this page goes into the file.
+          await app?.flushSave?.();
+          const res = await fetch(`/api/backup/export?keys=${s.keys ? 1 : 0}`, { cache: "no-store" });
+          if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || res.statusText);
+          const name = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") || "")?.[1] || "openwick.owbackup";
+          download(name, await res.blob());
+        } catch (err) {
+          s.exportError = errText(err);
+        }
+        s.busy = "";
+        return redraw();
+      }
       const showBtn = t.closest("[data-bk-show]");
       if (showBtn) {
         const f = showBtn.dataset.bkShow;

@@ -3020,4 +3020,11 @@ export default {
   "Click the chart where the target goes.": "點擊圖表上停利的位置。",
   "The stop is at your entry or better.": "停損已在進場價或更好的位置。",
   "No account. No tracking. Your data stays on this computer.": "無需帳戶。沒有追蹤。你的資料留在這台電腦上。",
+  "This file was saved without keys and secrets, so yours stay as they are.": "此檔案儲存時未包含金鑰和機密資訊，因此你的金鑰保持不變。",
+  "Export and import": "匯出和匯入",
+  "Save all your data in one file, to keep or to move to another computer.": "把你的全部資料儲存在一個檔案中，用於保留或轉移到另一台電腦。",
+  "Exporting…": "正在匯出…",
+  "Export to a file": "匯出到檔案",
+  "Include data feed keys and alert secrets": "包含資料來源金鑰和提醒機密資訊",
+  "Import from a file…": "從檔案匯入…",
 };

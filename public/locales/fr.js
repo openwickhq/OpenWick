@@ -3020,4 +3020,11 @@ export default {
   "Click the chart where the target goes.": "Cliquez sur le graphique à l'endroit de l'objectif.",
   "The stop is at your entry or better.": "Le stop est à votre entrée ou mieux.",
   "No account. No tracking. Your data stays on this computer.": "Pas de compte. Pas de suivi. Vos données restent sur cet ordinateur.",
+  "This file was saved without keys and secrets, so yours stay as they are.": "Ce fichier a été enregistré sans clés ni secrets, les vôtres restent donc tels quels.",
+  "Export and import": "Exporter et importer",
+  "Save all your data in one file, to keep or to move to another computer.": "Enregistrez toutes vos données dans un seul fichier, à garder ou à transférer sur un autre ordinateur.",
+  "Exporting…": "Exportation…",
+  "Export to a file": "Exporter vers un fichier",
+  "Include data feed keys and alert secrets": "Inclure les clés des flux de données et les secrets des alertes",
+  "Import from a file…": "Importer depuis un fichier…",
 };

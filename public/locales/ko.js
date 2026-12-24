@@ -3020,4 +3020,11 @@ export default {
   "Click the chart where the target goes.": "목표가를 둘 곳의 차트를 클릭하세요.",
   "The stop is at your entry or better.": "손절이 진입가이거나 그보다 유리한 곳에 있습니다.",
   "No account. No tracking. Your data stays on this computer.": "계정 없음. 추적 없음. 데이터는 이 컴퓨터에 남습니다.",
+  "This file was saved without keys and secrets, so yours stay as they are.": "이 파일은 키와 비밀 정보 없이 저장되어, 현재 사용 중인 것은 그대로 유지됩니다.",
+  "Export and import": "내보내기 및 가져오기",
+  "Save all your data in one file, to keep or to move to another computer.": "모든 데이터를 하나의 파일에 저장해 보관하거나 다른 컴퓨터로 옮길 수 있습니다.",
+  "Exporting…": "내보내는 중…",
+  "Export to a file": "파일로 내보내기",
+  "Include data feed keys and alert secrets": "데이터 피드 키와 알림 비밀 정보 포함",
+  "Import from a file…": "파일에서 가져오기…",
 };

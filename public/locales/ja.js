@@ -3020,4 +3020,11 @@ export default {
   "Click the chart where the target goes.": "利確の位置でチャートをクリックしてください。",
   "The stop is at your entry or better.": "損切りは建値かそれより有利な位置です。",
   "No account. No tracking. Your data stays on this computer.": "アカウント不要。トラッキングなし。データはこのコンピューターに残ります。",
+  "This file was saved without keys and secrets, so yours stay as they are.": "このファイルはキーとシークレットを含めずに保存されたため、お使いのものはそのまま残ります。",
+  "Export and import": "エクスポートとインポート",
+  "Save all your data in one file, to keep or to move to another computer.": "すべてのデータを1つのファイルに保存して、保管したり別のコンピューターへ移したりできます。",
+  "Exporting…": "エクスポート中…",
+  "Export to a file": "ファイルにエクスポート",
+  "Include data feed keys and alert secrets": "データフィードのキーとアラートのシークレットを含める",
+  "Import from a file…": "ファイルからインポート…",
 };

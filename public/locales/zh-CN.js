@@ -3020,4 +3020,11 @@ export default {
   "Click the chart where the target goes.": "点击图表上止盈的位置。",
   "The stop is at your entry or better.": "止损已在开仓价或更好的位置。",
   "No account. No tracking. Your data stays on this computer.": "无需账户。没有追踪。你的数据留在这台电脑上。",
+  "This file was saved without keys and secrets, so yours stay as they are.": "此文件保存时未包含密钥和机密信息，因此你的密钥保持不变。",
+  "Export and import": "导出和导入",
+  "Save all your data in one file, to keep or to move to another computer.": "把你的全部数据保存在一个文件中，用于保留或转移到另一台电脑。",
+  "Exporting…": "正在导出…",
+  "Export to a file": "导出到文件",
+  "Include data feed keys and alert secrets": "包含数据源密钥和提醒机密信息",
+  "Import from a file…": "从文件导入…",
 };
