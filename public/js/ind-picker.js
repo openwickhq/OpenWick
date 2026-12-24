@@ -102,7 +102,7 @@ export function openIndicatorPicker(app) {
     note.innerHTML = "";
     if (term) {
       // Search: everything, grouped as in the sections
-      const hits = [...flat().values()].filter((it) => `${it.name} ${it.meta} ${it.key}`.toLowerCase().includes(term));
+      const hits = [...flat().values()].filter((it) => `${it.name} ${it.meta} ${it.key} ${it.d?.search || ""}`.toLowerCase().includes(term));
       list.innerHTML = hits.length ? hits.map((it) => row(it, fav)).join("") : empty(loc("Nothing called “{q}”.", { q: esc(q.value.trim()) }));
       return;
     }
