@@ -3019,4 +3019,5 @@ export default {
   "Click the chart where the stop goes.": "손절을 둘 곳의 차트를 클릭하세요.",
   "Click the chart where the target goes.": "목표가를 둘 곳의 차트를 클릭하세요.",
   "The stop is at your entry or better.": "손절이 진입가이거나 그보다 유리한 곳에 있습니다.",
+  "No account. No tracking. Your data stays on this computer.": "계정 없음. 추적 없음. 데이터는 이 컴퓨터에 남습니다.",
 };

@@ -3019,4 +3019,5 @@ export default {
   "Click the chart where the stop goes.": "Klicke im Chart dorthin, wo der Stop hin soll.",
   "Click the chart where the target goes.": "Klicke im Chart dorthin, wo das Ziel hin soll.",
   "The stop is at your entry or better.": "Der Stop liegt beim Einstieg oder besser.",
+  "No account. No tracking. Your data stays on this computer.": "Kein Konto. Kein Tracking. Deine Daten bleiben auf diesem Computer.",
 };

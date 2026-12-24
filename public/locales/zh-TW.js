@@ -3019,4 +3019,5 @@ export default {
   "Click the chart where the stop goes.": "點擊圖表上停損的位置。",
   "Click the chart where the target goes.": "點擊圖表上停利的位置。",
   "The stop is at your entry or better.": "停損已在進場價或更好的位置。",
+  "No account. No tracking. Your data stays on this computer.": "無需帳戶。沒有追蹤。你的資料留在這台電腦上。",
 };

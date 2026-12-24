@@ -50,6 +50,7 @@ html.page body { background: var(--bg); }
 /* hero */
 .hero { position: relative; text-align: center; padding: 84px 0 56px; }
 .hero-glow { position: absolute; inset: 10px 10% auto; height: 320px; z-index: -1; background: radial-gradient(closest-side, var(--accent-soft), transparent); filter: blur(10px); }
+.hero .hero-sub { text-align: left; margin: 18px 0 0; max-width: 560px; font-size: clamp(16px, 1.6vw, 19px); line-height: 1.5; color: var(--muted); }
 .hero h1 { font-size: clamp(44px, 7vw, 84px); line-height: 1.02; letter-spacing: -0.035em; margin: 0; font-weight: 800; color: var(--text); }
 .hero h1 span { background: linear-gradient(90deg, var(--accent), #2fb8a0); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .hero p { max-width: 620px; margin: 22px auto 0; font-size: 18px; line-height: 1.5; color: var(--muted); }

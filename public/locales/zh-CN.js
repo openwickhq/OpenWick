@@ -3019,4 +3019,5 @@ export default {
   "Click the chart where the stop goes.": "点击图表上止损的位置。",
   "Click the chart where the target goes.": "点击图表上止盈的位置。",
   "The stop is at your entry or better.": "止损已在开仓价或更好的位置。",
+  "No account. No tracking. Your data stays on this computer.": "无需账户。没有追踪。你的数据留在这台电脑上。",
 };

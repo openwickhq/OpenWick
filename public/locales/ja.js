@@ -3019,4 +3019,5 @@ export default {
   "Click the chart where the stop goes.": "損切りの位置でチャートをクリックしてください。",
   "Click the chart where the target goes.": "利確の位置でチャートをクリックしてください。",
   "The stop is at your entry or better.": "損切りは建値かそれより有利な位置です。",
+  "No account. No tracking. Your data stays on this computer.": "アカウント不要。トラッキングなし。データはこのコンピューターに残ります。",
 };
