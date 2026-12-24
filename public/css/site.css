@@ -140,7 +140,6 @@ html.page body { background: var(--bg); }
 /* a chevron that turns down when the rule is open, in place of the browser's triangle */
 .scan summary::before { content: ""; flex: none; width: 6px; height: 6px; margin: 0 2px 0 1px; border-right: 1.6px solid var(--muted); border-bottom: 1.6px solid var(--muted); transform: rotate(-45deg); transition: transform 0.15s ease; }
 .scan[open] summary::before { transform: rotate(45deg); margin-top: -3px; }
-.scan summary:hover { background: var(--hover); }
 .scan[open] summary { border-radius: 12px 12px 0 0; }
 .scan summary:hover::before { border-color: var(--text); }
 .scan summary #scanState { margin-left: auto; font-weight: 500; font-size: 12.5px; }
@@ -1531,3 +1530,17 @@ body.pz-full #pgMain { max-width: 1680px; padding: 0 20px 32px; }
 .mv-chg.down { color: var(--down); background: color-mix(in srgb, var(--down) 12%, transparent); }
 .mv-card .b-ad-bar { margin-top: 12px; }
 @media (max-width: 900px) { .mv-sum { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Screener: the filters, the ready-made screens and the custom rule in one panel. */
+.sc-panel { margin: 4px 0 2px; border: 1.5px solid var(--card-border); border-radius: 14px; }
+.sc-frow { display: flex; align-items: flex-start; gap: 8px; padding: 14px 16px 12px; }
+.sc-frow .filters { flex: 1; min-width: 0; margin: 0; }
+#scanToggle { flex: none; gap: 8px; }
+#scanToggle.on { border-style: solid; }
+#scanToggle #scanState:empty { display: none; }
+.sc-panel .presets { margin: 0; padding: 0 16px 14px; }
+.sc-panel .presets:empty { display: none; }
+.sc-panel .scan { margin: 0; border: 0; border-top: 1px solid var(--card-border); border-radius: 0; background: transparent; }
+.sc-panel .scan > summary { display: none; }
+.sc-panel .scan-body { padding: 14px 16px; }
+@media (max-width: 760px) { .sc-frow { flex-direction: column; } }

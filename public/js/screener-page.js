@@ -370,6 +370,12 @@ $("#views").onclick = (e) => {
   drawViews();
   drawTable();
 };
+// The rule's settings open inside the filter panel from its button in the filter row.
+$("#scanToggle").onclick = () => ($("#scanBox").open = !$("#scanBox").open);
+$("#scanBox").ontoggle = () => {
+  $("#scanToggle").classList.toggle("on", $("#scanBox").open);
+  $("#scanToggle").setAttribute("aria-expanded", String($("#scanBox").open));
+};
 $("#presets").onclick = (e) => {
   const name = e.target.closest("[data-p]")?.dataset.p;
   if (!name) return;

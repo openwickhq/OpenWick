@@ -23,11 +23,14 @@
         </div>
       </div>
 
-      <div class="presets" id="presets"></div>
-      <div class="filters" id="filters"></div>
-
+      <section class="sc-panel">
+        <div class="sc-frow">
+          <div class="filters" id="filters"></div>
+          <button class="pill btnlike add" id="scanToggle" aria-expanded="false" aria-controls="scanBox">Custom technical rule<span class="muted" id="scanState"></span></button>
+        </div>
+        <div class="presets" id="presets"></div>
       <details class="scan" id="scanBox">
-        <summary>Custom technical rule <span class="muted" id="scanState"></span></summary>
+        <summary>Custom technical rule</summary>
         <div class="scan-body">
           <div class="rules" id="scRule"></div>
           <label class="field">On<select id="scTf"><option>1h</option><option>4h</option><option selected>1D</option><option>1W</option></select></label>
@@ -36,6 +39,7 @@
           <span class="hint-text">Checks the 100 largest rows that pass the filters above against the rule, using each one's candles.</span>
         </div>
       </details>
+      </section>
 
       <div class="views-bar">
         <div class="views" id="views"></div>
