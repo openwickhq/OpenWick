@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { MARKETS, seeded, buildPool, marketsToUse, pickSymbol, cleanBars, pickDecision, roundView, moveOf, scoreOf, emptyStats, readStats, addResult, summary } from "../public/lib/practice.js";
+import { MARKETS, seeded, buildPool, marketsToUse, pickSymbol, cleanBars, pickDecision, roundView, moveOf, scoreOf, emptyStats, readStats, addResult, summary, readHistory, addHistory, historySummary, HISTORY_MAX } from "../public/lib/practice.js";
 
 const near = (a, b, eps = 1e-9) => assert.ok(Math.abs(a - b) < eps, `${a} ≠ ${b}`);
 
@@ -153,4 +153,37 @@ test("totals read back from storage safely", () => {
   assert.deepEqual(readStats("x"), emptyStats());
   const s = readStats({ rounds: "4", hits: 9, total: -3.5, streak: 3, best: 1, skips: -2 });
   assert.deepEqual(s, { rounds: 4, hits: 4, total: -3.5, streak: 3, best: 3, skips: 0 });
+});
+
+test("today's list: newest first, kept for the day, cleaned when read back", () => {
+  const a = { symbol: "AAPL", name: "Apple", market: "US", tf: "1D", t: 1600000000, horizon: 10, choice: "up", move: 3, score: 3 };
+  const b = { symbol: "BTC-USD", name: "Bitcoin", market: "CRYPTO", tf: "1W", t: 1500000000, horizon: 5, choice: "skip", move: -2, score: 7 };
+  let h = addHistory(null, a, "2026-12-24");
+  h = addHistory(h, b, "2026-12-24");
+  assert.deepEqual(h.items.map((x) => x.symbol), ["BTC-USD", "AAPL"]);
+  // A skip has no score.
+  assert.equal(h.items[0].score, null);
+  // Another day starts again.
+  assert.deepEqual(readHistory(h, "2026-12-25").items, []);
+  assert.deepEqual(addHistory(h, a, "2026-12-25").items.map((x) => x.symbol), ["AAPL"]);
+  // Broken entries are dropped, the rest kept.
+  const raw = { day: "2026-12-24", items: [a, null, { symbol: "X", choice: "maybe", t: 1 }, { ...a, t: "x" }, "y"] };
+  assert.equal(readHistory(raw, "2026-12-24").items.length, 1);
+  assert.deepEqual(readHistory("junk", "2026-12-24"), { day: "2026-12-24", items: [] });
+  // An invalid new entry changes nothing.
+  assert.equal(addHistory(h, { symbol: "" }, "2026-12-24").items.length, 2);
+  // At most HISTORY_MAX are kept.
+  let big = null;
+  for (let i = 0; i < HISTORY_MAX + 5; i++) big = addHistory(big, { ...a, t: i }, "2026-12-24");
+  assert.equal(big.items.length, HISTORY_MAX);
+  assert.equal(big.items[0].t, HISTORY_MAX + 4);
+});
+
+test("today's summary leaves out skips", () => {
+  const it = (choice, score) => ({ choice, score });
+  const s = historySummary([it("up", 2), it("down", -1), it("skip", null), it("up", 5)]);
+  assert.equal(s.answered, 3);
+  near(s.hitRate, (2 / 3) * 100);
+  near(s.average, 2);
+  assert.deepEqual(historySummary([it("skip", null)]), { answered: 0, hitRate: null, average: null });
 });

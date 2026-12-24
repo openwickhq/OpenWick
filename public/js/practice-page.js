@@ -1,9 +1,11 @@
-// The Practice page (/practice): a chart-reading game. Each round shows 120 daily (or weekly) bars of
+// The Practice page (/practice): a chart-reading game, played one chart after another. Each chart shows 120 daily (or weekly) bars of
 // a random symbol from one of the six markets' main lists or the top coins, with the name, the dates
 // and the real prices hidden (rebased so the last close is 100). The player says Up, Down or Skip
 // for the next 5, 10 or 20 bars; the bars then play in, the score is the percent move in the
 // direction picked, and the symbol, market and date are shown with a link to that chart at that
-// date. Picking and scoring are public/lib/practice.js. Choices and totals stay in localStorage.
+// date; a moment later the next chart comes up. Today's answers are listed under the chart, newest
+// first, and the list starts again each day. Picking and scoring are public/lib/practice.js. Choices,
+// totals and today's list stay in localStorage.
 import { api, esc, ticker } from "./api.js";
 import { $, mountSite, onThemeChange } from "./site.js";
 import { lang, loc } from "./i18n.js";
@@ -15,7 +17,7 @@ const LW = window.LightweightCharts;
 const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 
 // ---------- kept on this computer ----------
-const SAVE = "ow.practice", STATS = "ow.practice.stats";
+const SAVE = "ow.practice", STATS = "ow.practice.stats", HIST = "ow.practice.today";
 const readJson = (k) => {
   try {
     return JSON.parse(localStorage.getItem(k) || "null");
@@ -39,6 +41,12 @@ const opts = {
 if (!opts.markets.length) opts.markets = [...P.MARKETS];
 const keepOpts = () => writeJson(SAVE, opts);
 let stats = P.readStats(readJson(STATS));
+// The local date, as YYYY-MM-DD: today's list belongs to it.
+const today = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+let history = P.readHistory(readJson(HIST), today());
 
 // ---------- numbers ----------
 const nf = (d) => new Intl.NumberFormat(lang, { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -80,7 +88,9 @@ async function makeRound(tf) {
   throw lastErr || new Error("no symbol");
 }
 
-let round = null, next = null, phase = "loading", choice = null, roundNo = 0, timer = 0;
+let round = null, next = null, phase = "loading", choice = null, timer = 0, auto = 0;
+// How long a result stays before the next chart comes up (Enter or the button skips the wait).
+const NEXT_AFTER = 2600;
 // The next round loads while this one is played, so Enter shows it straight away.
 const prefetch = () => {
   const tf = opts.tf, key = opts.markets.join();
@@ -90,6 +100,7 @@ const prefetch = () => {
 };
 async function startRound() {
   clearInterval(timer);
+  clearTimeout(auto);
   phase = "loading";
   choice = null;
   drawActions();
@@ -104,7 +115,6 @@ async function startRound() {
     drawActions();
     return;
   }
-  roundNo += 1;
   phase = "guess";
   drawRound();
   drawActions();
@@ -196,7 +206,6 @@ function drawRound() {
   view = P.roundView(round.bars, round.i, { horizon: opts.horizon });
   if (!chart) makeChart();
   setBars(0);
-  $("#pgRound").textContent = loc("Round {n}", { n: roundNo });
 }
 
 // ---------- playing a round ----------
@@ -224,12 +233,15 @@ function finish() {
   const score = P.scoreOf(choice, move);
   stats = P.addResult(stats, choice, score);
   writeJson(STATS, stats);
+  const t = round.bars[round.i].time;
+  history = P.addHistory(history, { symbol: round.symbol, name: round.name, market: round.market, tf: round.tf, t, horizon: opts.horizon, choice, move, score }, today());
+  writeJson(HIST, history);
   phase = "done";
   drawStats();
+  drawHistory();
   drawActions();
-  const t = round.bars[round.i].time;
   const when = round.tf === "1W" ? loc("Week of {date}", { date: dateText(t) }) : dateText(t);
-  const href = `/chart?symbol=${encodeURIComponent(round.symbol)}&tf=${round.tf}&date=${t}`;
+  const href = chartHref(round.symbol, round.tf, t);
   const head = choice === "skip"
     ? `<div class="pg-score"><b>${esc(loc("Skipped"))}</b><span>${esc(loc("Not counted in your results."))}</span></div>`
     : `<div class="pg-score"><b class="${tone(score)}">${pct(score)}</b><span>${esc(choice === "up" ? loc("You picked Up.") : loc("You picked Down."))} ${esc(loc("Your score is the move in that direction."))}</span></div>`;
@@ -238,9 +250,35 @@ function finish() {
   r.innerHTML = `<div class="pg-res">${head}
       <p class="pg-moved">${esc(loc("The price moved {move} over the next {n} bars.", { move: pct(move), n: opts.horizon }))}</p>
       <div class="pg-reveal"><b>${esc(round.name)}</b> <span class="muted">${esc(ticker(round.symbol))}</span><div class="muted">${esc(marketName(round.market))} · ${esc(when)}</div></div></div>
-    <div class="pg-go"><button type="button" class="pg-btn pg-next" data-a="next">${esc(loc("Next round"))}<kbd>Enter</kbd></button>
+    <div class="pg-go"><button type="button" class="pg-btn pg-next" data-a="next" style="--wait:${NEXT_AFTER}ms">${esc(loc("Next chart"))}<kbd>Enter</kbd></button>
       <a class="go" href="${esc(href)}"><span>${esc(loc("Open this chart at that date"))}</span><svg class="go-ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M12.5 6.5 18 12l-5.5 5.5" /></svg></a></div>`;
   r.querySelector(".pg-next").onclick = () => act("next");
+  // Play goes on by itself.
+  auto = setTimeout(() => phase === "done" && startRound(), NEXT_AFTER);
+}
+const chartHref = (symbol, tf, t) => `/chart?symbol=${encodeURIComponent(symbol)}&tf=${tf}&date=${t}`;
+
+// ---------- today's list ----------
+const shortDate = (t) => new Date(t * 1000).toLocaleDateString(lang, { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" });
+const PICK = { up: () => loc("Up"), down: () => loc("Down"), skip: () => loc("Skip") };
+function drawHistory() {
+  history = P.readHistory(history, today());
+  const items = history.items, box = $("#pgHist");
+  const s = P.historySummary(items);
+  $("#pgHistSum").innerHTML = items.length
+    ? `<span><span class="muted">${esc(loc("Answered"))}</span> <b>${nf(0).format(s.answered)}</b></span>
+       <span><span class="muted">${esc(loc("Hit rate"))}</span> <b>${s.hitRate == null ? "—" : `${nf(0).format(s.hitRate)}%`}</b></span>
+       <span><span class="muted">${esc(loc("Average"))}</span> <b class="${tone(s.average)}">${pct(s.average)}</b></span>`
+    : "";
+  if (!items.length) return (box.innerHTML = `<p class="pg-small pg-empty">${esc(loc("Charts you answer today show here."))}</p>`);
+  const icon = { up: ARROW_UP, down: ARROW_DOWN, skip: "" };
+  box.innerHTML = `<div class="pg-row pg-row-head muted"><span>#</span><span>${esc(loc("Chart"))}</span><span>${esc(loc("Pick"))}</span><span class="pg-c-move">${esc(loc("Move"))}</span><span>${esc(loc("Score"))}</span></div>` +
+    items.map((x, i) => `<a class="pg-row" href="${esc(chartHref(x.symbol, x.tf, x.t))}" title="${esc(loc("Open this chart at that date"))}">
+      <span class="muted">${nf(0).format(items.length - i)}</span>
+      <span class="pg-c-name"><b>${esc(x.name)}</b> <span class="muted">${esc(ticker(x.symbol))}</span><small class="muted">${esc(x.market ? `${marketName(x.market)} · ` : "")}${esc(shortDate(x.t))}</small></span>
+      <span class="pg-c-pick pg-${x.choice}">${icon[x.choice]}${esc(PICK[x.choice]())}</span>
+      <span class="pg-c-move ${tone(x.move)}">${pct(x.move)}</span>
+      <span class="pg-c-score ${tone(x.score)}">${x.choice === "skip" ? "—" : pct(x.score)}</span></a>`).join("");
 }
 
 // ---------- the page ----------
@@ -248,7 +286,7 @@ const ARROW_UP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M
 const ARROW_DOWN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6" /></svg>';
 function drawActions() {
   const a = $("#pgActions");
-  // After a round, its result holds the Next round button.
+  // After an answer, its result holds the Next chart button.
   a.hidden = phase === "done" || phase === "error";
   if (a.hidden) return (a.innerHTML = "");
   const off = phase !== "guess" ? " disabled" : "";
@@ -261,7 +299,7 @@ const act = (k) => (k === "next" ? phase === "done" && startRound() : answer(k))
 function drawStats() {
   const s = P.summary(stats);
   const cell = (label, value, cls = "") => `<div><span class="muted">${esc(label)}</span><b class="${cls}">${value}</b></div>`;
-  $("#pgStats").innerHTML = cell(loc("Rounds"), nf(0).format(s.rounds)) +
+  $("#pgStats").innerHTML = cell(loc("Answered"), nf(0).format(s.rounds)) +
     cell(loc("Hit rate"), s.hitRate == null ? "—" : `${nf(0).format(s.hitRate)}%`) +
     cell(loc("Average"), pct(s.average), tone(s.average)) +
     cell(loc("Streak"), nf(0).format(s.streak)) +
@@ -281,24 +319,28 @@ function page() {
     <div class="pg-hero"><h1>${esc(loc("Practice"))}</h1>
       <p>${esc(loc("Read the chart, then say whether the price is higher or lower a few bars later. The name, the dates and the real prices stay hidden until you answer."))}</p></div>
     <div class="pg">
-      <section class="pg-play panel">
-        <div class="pg-bar"><b id="pgRound"></b><span class="spacer"></span><div class="seg small" id="pgTf"></div><div class="seg small" id="pgHorizon"></div></div>
+      <div class="pg-col"><section class="pg-play panel">
+        <div class="pg-bar"><span class="spacer"></span><div class="seg small" id="pgTf"></div><div class="seg small" id="pgHorizon"></div></div>
         <div class="pg-chart" id="pgChart"><div class="pg-future" id="pgFuture" hidden><span></span></div><div class="pg-msg" id="pgMsg" hidden></div></div>
         <div class="pg-actions" id="pgActions"></div>
         <div class="pg-result" id="pgResult" hidden></div>
       </section>
+      <section class="panel pg-hist-panel"><div class="pg-hist-head"><h3>${esc(loc("Today's charts"))}</h3><div class="pg-hist-sum" id="pgHistSum"></div></div>
+        <div class="pg-hist" id="pgHist"></div>
+        <p class="pg-small">${esc(loc("The list starts again each day. Your overall results keep counting."))}</p></section></div>
       <aside class="pg-side">
         <div class="panel"><h3>${esc(loc("Your results"))}</h3><div class="pg-stats" id="pgStats"></div>
-          <p class="pg-small">${esc(loc("Hit rate and average leave out skipped rounds. Kept on this computer."))}</p>
+          <p class="pg-small">${esc(loc("Hit rate and average leave out skipped charts. Kept on this computer."))}</p>
           <button type="button" class="pg-link" id="pgReset">${esc(loc("Reset"))}</button></div>
         <div class="panel"><h3>${esc(loc("Markets"))}</h3><div class="pg-markets" id="pgMarkets"></div>
           <p class="pg-small">${esc(loc("Each market picked has the same chance. Stocks come from each country's main list, coins from the top 100."))}</p></div>
-        <p class="pg-small pg-keys">${esc(loc("Keys: ↑ up, ↓ down, S skip, Enter for the next round."))}</p>
+        <p class="pg-small pg-keys">${esc(loc("Keys: ↑ up, ↓ down, S skip, Enter for the next chart."))}</p>
       </aside>
     </div>
     <p class="pg-note">${esc(loc("This is practice for reading charts, not a way to predict prices."))}</p>`;
   drawOptions();
   drawStats();
+  drawHistory();
   drawActions();
 
   $("#pgActions").onclick = (e) => {
@@ -311,7 +353,7 @@ function page() {
     opts.tf = k;
     keepOpts();
     drawOptions();
-    // A new interval is a new round (an unanswered one isn't counted).
+    // A new interval is a new chart (an unanswered one isn't counted).
     startRound();
   };
   $("#pgHorizon").onclick = (e) => {
@@ -331,7 +373,7 @@ function page() {
     opts.markets = on ? opts.markets.filter((x) => x !== m) : P.MARKETS.filter((x) => x === m || opts.markets.includes(x));
     keepOpts();
     drawOptions();
-    // The next round follows the new choice.
+    // The next chart follows the new choice.
     if (phase === "done" || phase === "guess") prefetch();
   };
   $("#pgReset").onclick = () => {

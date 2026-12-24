@@ -171,3 +171,46 @@ export function summary(stats) {
     average: s.rounds ? s.total / s.rounds : null,
   };
 }
+
+// ---------- today's list (kept in localStorage by the page) ----------
+// Each answer of the day, newest first, for the list under the chart. A list from an earlier day
+// starts again empty. `day` is the local date as YYYY-MM-DD.
+export const HISTORY_MAX = 300;
+const CHOICES = ["up", "down", "skip"];
+const numOrNull = (v) => (Number.isFinite(v) ? v : null);
+function cleanItem(x) {
+  if (!x || typeof x !== "object" || typeof x.symbol !== "string" || !x.symbol || !CHOICES.includes(x.choice) || !Number.isFinite(x.t)) return null;
+  return {
+    symbol: x.symbol,
+    name: typeof x.name === "string" ? x.name : x.symbol,
+    market: typeof x.market === "string" ? x.market : "",
+    tf: x.tf === "1W" ? "1W" : "1D",
+    t: x.t,
+    horizon: Number.isInteger(x.horizon) && x.horizon > 0 ? x.horizon : null,
+    choice: x.choice,
+    move: numOrNull(x.move),
+    score: x.choice === "skip" ? null : numOrNull(x.score),
+  };
+}
+
+export function readHistory(raw, day) {
+  if (!raw || typeof raw !== "object" || raw.day !== day || !Array.isArray(raw.items)) return { day, items: [] };
+  return { day, items: raw.items.map(cleanItem).filter(Boolean).slice(0, HISTORY_MAX) };
+}
+
+export function addHistory(raw, item, day) {
+  const h = readHistory(raw, day);
+  const x = cleanItem(item);
+  return x ? { day, items: [x, ...h.items].slice(0, HISTORY_MAX) } : h;
+}
+
+// Answered (skips left out), hit rate and average score for a list, as in summary().
+export function historySummary(items) {
+  const scored = items.filter((x) => x.choice !== "skip" && Number.isFinite(x.score));
+  const hits = scored.filter((x) => x.score > 0).length;
+  return {
+    answered: scored.length,
+    hitRate: scored.length ? (hits / scored.length) * 100 : null,
+    average: scored.length ? scored.reduce((a, x) => a + x.score, 0) / scored.length : null,
+  };
+}
