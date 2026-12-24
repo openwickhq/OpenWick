@@ -2911,4 +2911,10 @@ export default {
   "Open P&L": "浮动盈亏",
   "Your trades on this chart show here.": "你在这张图上的交易会显示在这里。",
   "Trades on this chart": "本图交易",
+  "Charts traded": "已交易图表",
+  "Beat holding": "跑赢持有",
+  "Charts you trade today show here.": "今天交易的图表会显示在这里。",
+  "Holding": "持有",
+  "Charts without trades are left out. Kept on this computer.": "不计入没有交易的图表。保存在这台电脑上。",
+  "Average per chart": "每张图平均",
 };

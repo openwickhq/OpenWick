@@ -2911,4 +2911,10 @@ export default {
   "Open P&L": "含み損益",
   "Your trades on this chart show here.": "このチャートでのトレードがここに表示されます。",
   "Trades on this chart": "このチャートのトレード",
+  "Charts traded": "トレードしたチャート",
+  "Beat holding": "保有に勝った割合",
+  "Charts you trade today show here.": "今日トレードしたチャートがここに表示されます。",
+  "Holding": "保有",
+  "Charts without trades are left out. Kept on this computer.": "トレードのないチャートは含みません。このコンピューターに保存されます。",
+  "Average per chart": "チャートあたり平均",
 };

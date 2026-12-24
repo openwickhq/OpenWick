@@ -58,6 +58,10 @@ const today = () => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
 let history = P.readHistory(readJson(HIST), today());
+// Trading keeps its own totals and its own list of today's charts.
+const TSTATS = "ow.practice.trade.stats", THIST = "ow.practice.trade.today";
+let tstats = T.readTradeStats(readJson(TSTATS));
+let thistory = T.readTradeHistory(readJson(THIST), today());
 
 // ---------- numbers ----------
 const nf = (d) => new Intl.NumberFormat(lang, { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -346,6 +350,12 @@ function finishTrade() {
   drawActions();
   const sum = T.tradeSummary(tr);
   const t = round.bars[round.i].time;
+  tstats = T.addTradeResult(tstats, tr);
+  writeJson(TSTATS, tstats);
+  thistory = T.addTradeHistory(thistory, { symbol: round.symbol, name: round.name, market: round.market, tf: round.tf, t, trades: sum.trades, total: sum.total, hold: sum.hold }, today());
+  writeJson(THIST, thistory);
+  drawStats();
+  drawHistory();
   const when = round.tf === "1W" ? loc("Week of {date}", { date: dateText(t) }) : dateText(t);
   const head = sum.trades
     ? `<div class="pg-score"><b class="${tone(sum.total)}">${pct(sum.total)}</b><span>${esc(loc("Your return on this chart. Holding from the start: {move}.", { move: pct(sum.hold) }))}</span></div>`
@@ -442,7 +452,28 @@ function drawLog() {
 // ---------- today's list ----------
 const shortDate = (t) => new Date(t * 1000).toLocaleDateString(lang, { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" });
 const PICK = { up: () => loc("Up"), down: () => loc("Down"), skip: () => loc("Skip") };
+function drawTradeHistory() {
+  thistory = T.readTradeHistory(thistory, today());
+  const items = thistory.items, box = $("#pgHist");
+  const traded = items.filter((x) => x.trades);
+  const beat = traded.filter((x) => Number.isFinite(x.hold) && x.total > x.hold).length;
+  const avg = traded.length ? traded.reduce((n, x) => n + x.total, 0) / traded.length : null;
+  $("#pgHistSum").innerHTML = traded.length
+    ? `<span><span class="muted">${esc(loc("Charts traded"))}</span> <b>${nf(0).format(traded.length)}</b></span>
+       <span><span class="muted">${esc(loc("Beat holding"))}</span> <b>${nf(0).format(beat)}/${nf(0).format(traded.length)}</b></span>
+       <span><span class="muted">${esc(loc("Average"))}</span> <b class="${tone(avg)}">${pct(avg)}</b></span>`
+    : "";
+  if (!items.length) return (box.innerHTML = `<p class="pg-small pg-empty">${esc(loc("Charts you trade today show here."))}</p>`);
+  box.innerHTML = `<div class="pg-row pg-row-head muted"><span>#</span><span>${esc(loc("Chart"))}</span><span>${esc(loc("Trades"))}</span><span class="pg-c-move">${esc(loc("Holding"))}</span><span>${esc(loc("Return"))}</span></div>` +
+    items.map((x, i) => `<a class="pg-row" href="${esc(chartHref(x.symbol, x.tf, x.t))}" title="${esc(loc("Open this chart at that date"))}">
+      <span class="muted">${nf(0).format(items.length - i)}</span>
+      <span class="pg-c-name"><b>${esc(x.name)}</b> <span class="muted">${esc(ticker(x.symbol))}</span><small class="muted">${esc(x.market ? `${marketName(x.market)} · ` : "")}${esc(shortDate(x.t))}</small></span>
+      <span>${nf(0).format(x.trades)}</span>
+      <span class="pg-c-move ${tone(x.hold)}">${pct(x.hold)}</span>
+      <span class="pg-c-score ${tone(x.total)}">${x.trades ? pct(x.total) : "—"}</span></a>`).join("");
+}
 function drawHistory() {
+  if (opts.mode === "trade") return drawTradeHistory();
   history = P.readHistory(history, today());
   const items = history.items, box = $("#pgHist");
   const s = P.historySummary(items);
@@ -509,8 +540,19 @@ function onTradeClick(e) {
 }
 
 function drawStats() {
+  const share = (v) => (v == null ? "—" : `${nf(0).format(v)}%`);
+  if (opts.mode === "trade") {
+    const t = T.tradeStatsSummary(tstats);
+    $("#pgStatsNote").textContent = loc("Charts without trades are left out. Kept on this computer.");
+    return ($("#pgStats").innerHTML = cell(loc("Charts traded"), nf(0).format(t.charts)) +
+      cell(loc("Trades"), nf(0).format(t.trades)) +
+      cell(loc("Win rate"), share(t.winRate)) +
+      cell(loc("Beat holding"), share(t.beatRate)) +
+      cell(loc("Average per chart"), pct(t.average), tone(t.average)) +
+      cell(loc("Average R"), fmtR(t.averageR), tone(t.averageR)));
+  }
   const s = P.summary(stats);
-  const cell = (label, value, cls = "") => `<div><span class="muted">${esc(label)}</span><b class="${cls}">${value}</b></div>`;
+  $("#pgStatsNote").textContent = loc("Hit rate and average leave out skipped charts. Kept on this computer.");
   $("#pgStats").innerHTML = cell(loc("Answered"), nf(0).format(s.rounds)) +
     cell(loc("Hit rate"), s.hitRate == null ? "—" : `${nf(0).format(s.hitRate)}%`) +
     cell(loc("Average"), pct(s.average), tone(s.average)) +
@@ -547,7 +589,7 @@ function page() {
       <aside class="pg-side">
         <div class="panel pg-ticket" id="pgTicket"></div>
         <div class="panel" id="pgStatsPanel"><h3>${esc(loc("Your results"))}</h3><div class="pg-stats" id="pgStats"></div>
-          <p class="pg-small">${esc(loc("Hit rate and average leave out skipped charts. Kept on this computer."))}</p></div>
+          <p class="pg-small" id="pgStatsNote"></p></div>
         <div class="panel"><h3>${esc(loc("Markets"))}</h3><div class="pg-markets" id="pgMarkets"></div>
           <p class="pg-small">${esc(loc("Each market picked has the same chance. Stocks come from each country's main list, coins from the top 100."))}</p></div>
         <p class="pg-small pg-keys" id="pgKeys"></p>
@@ -556,8 +598,6 @@ function page() {
     <p class="pg-note">${esc(loc("This is practice for reading charts, not a way to predict prices."))}</p>`;
   drawOptions();
   drawMode();
-  drawStats();
-  drawHistory();
   drawActions();
 
   $("#pgTicket").onclick = onTradeClick;
@@ -627,8 +667,7 @@ function page() {
   };
 }
 
-// The words and panels that differ between guessing and trading. Today's list and the totals
-// belong to guessing.
+// The words, panels and results that differ between trading and guessing.
 function drawMode() {
   const trade = opts.mode === "trade";
   $("#pgIntro").textContent = trade
@@ -638,9 +677,8 @@ function drawMode() {
     ? loc("Keys: ↑ long, ↓ short, X close, → next bar, Space play or pause, Enter for the next chart.")
     : loc("Keys: ↑ up, ↓ down, S skip, Enter for the next chart.");
   $("#pgGrid").classList.toggle("pg-trading", trade);
-  $("#pgHistPanel").hidden = trade;
-  $("#pgStatsPanel").hidden = trade;
-  $("#pgReset").hidden = trade;
+  drawStats();
+  drawHistory();
   $("#pgLogPanel").hidden = !trade;
   $("#pgTicket").hidden = !trade;
   if (!trade) $("#pgTicket").innerHTML = "";
@@ -653,11 +691,19 @@ function drawReset(asking) {
     : `<button type="button" class="pg-rbtn" data-r="ask">${esc(loc("Reset game"))}</button>`;
   if (asking) $("#pgReset [data-r=no]").focus();
 }
+// Each mode resets its own results.
 function resetGame() {
-  stats = P.emptyStats();
-  history = P.readHistory(null, today());
-  writeJson(STATS, stats);
-  writeJson(HIST, history);
+  if (opts.mode === "trade") {
+    tstats = T.emptyTradeStats();
+    thistory = T.readTradeHistory(null, today());
+    writeJson(TSTATS, tstats);
+    writeJson(THIST, thistory);
+  } else {
+    stats = P.emptyStats();
+    history = P.readHistory(null, today());
+    writeJson(STATS, stats);
+    writeJson(HIST, history);
+  }
   drawStats();
   drawHistory();
   // A chart already on its way is new anyway.

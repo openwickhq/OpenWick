@@ -2911,4 +2911,10 @@ export default {
   "Open P&L": "P&L latent",
   "Your trades on this chart show here.": "Vos transactions sur ce graphique s'affichent ici.",
   "Trades on this chart": "Transactions sur ce graphique",
+  "Charts traded": "Graphiques tradés",
+  "Beat holding": "Mieux que garder",
+  "Charts you trade today show here.": "Les graphiques que vous tradez aujourd'hui s'affichent ici.",
+  "Holding": "Garder",
+  "Charts without trades are left out. Kept on this computer.": "Les graphiques sans transaction ne comptent pas. Enregistré sur cet ordinateur.",
+  "Average per chart": "Moyenne par graphique",
 };

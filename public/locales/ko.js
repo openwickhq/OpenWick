@@ -2911,4 +2911,10 @@ export default {
   "Open P&L": "평가 손익",
   "Your trades on this chart show here.": "이 차트에서 한 거래가 여기에 표시됩니다.",
   "Trades on this chart": "이 차트의 거래",
+  "Charts traded": "거래한 차트",
+  "Beat holding": "보유 대비 우위",
+  "Charts you trade today show here.": "오늘 거래한 차트가 여기에 표시됩니다.",
+  "Holding": "보유",
+  "Charts without trades are left out. Kept on this computer.": "거래가 없는 차트는 제외됩니다. 이 컴퓨터에 저장됩니다.",
+  "Average per chart": "차트당 평균",
 };

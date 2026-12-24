@@ -2911,4 +2911,10 @@ export default {
   "Open P&L": "未實現損益",
   "Your trades on this chart show here.": "你在這張圖上的交易會顯示在這裡。",
   "Trades on this chart": "本圖交易",
+  "Charts traded": "已交易圖表",
+  "Beat holding": "勝過持有",
+  "Charts you trade today show here.": "今天交易的圖表會顯示在這裡。",
+  "Holding": "持有",
+  "Charts without trades are left out. Kept on this computer.": "不計入沒有交易的圖表。儲存在這台電腦上。",
+  "Average per chart": "每張圖平均",
 };

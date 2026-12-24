@@ -131,3 +131,78 @@ export function tradeSummary(s) {
     curve,
   };
 }
+
+// ---------- results kept by the page (localStorage) ----------
+// charts: charts with at least one trade, trades and wins: all their trades, beat: charts whose
+// return was above holding, total: the chart returns added up, r: the R of trades with a stop added
+// up, rTrades: how many trades that is.
+export const emptyTradeStats = () => ({ charts: 0, trades: 0, wins: 0, beat: 0, total: 0, r: 0, rTrades: 0 });
+const COUNTS = ["charts", "trades", "wins", "beat", "rTrades"];
+export function readTradeStats(raw) {
+  const s = emptyTradeStats();
+  if (!raw || typeof raw !== "object") return s;
+  for (const k of Object.keys(s)) {
+    const v = Number(raw[k]);
+    if (Number.isFinite(v)) s[k] = COUNTS.includes(k) ? Math.max(0, Math.floor(v)) : v;
+  }
+  s.wins = Math.min(s.wins, s.trades);
+  s.beat = Math.min(s.beat, s.charts);
+  s.rTrades = Math.min(s.rTrades, s.trades);
+  return s;
+}
+
+// The totals after a finished chart (its state); a chart without trades changes nothing.
+export function addTradeResult(stats, s) {
+  const out = readTradeStats(stats);
+  const sum = tradeSummary(s);
+  if (!sum.trades) return out;
+  const withR = s.trades.filter((x) => Number.isFinite(x.r));
+  out.charts += 1;
+  out.trades += sum.trades;
+  out.wins += sum.wins;
+  if (Number.isFinite(sum.hold) && sum.total > sum.hold) out.beat += 1;
+  out.total += sum.total;
+  out.r += withR.reduce((n, x) => n + x.r, 0);
+  out.rTrades += withR.length;
+  return out;
+}
+
+// Win rate, the share of charts that beat holding and the average return per chart (percents), and
+// the average R; null until there is something to count.
+export function tradeStatsSummary(stats) {
+  const s = readTradeStats(stats);
+  return {
+    ...s,
+    winRate: s.trades ? (s.wins / s.trades) * 100 : null,
+    beatRate: s.charts ? (s.beat / s.charts) * 100 : null,
+    average: s.charts ? s.total / s.charts : null,
+    averageR: s.rTrades ? s.r / s.rTrades : null,
+  };
+}
+
+// Today's traded charts, newest first; a list from an earlier day starts again empty. `day` is the
+// local date as YYYY-MM-DD.
+export const TRADE_HISTORY_MAX = 200;
+const num = (v) => (Number.isFinite(v) ? v : null);
+function cleanTradeItem(x) {
+  if (!x || typeof x !== "object" || typeof x.symbol !== "string" || !x.symbol || !Number.isFinite(x.t) || !Number.isInteger(x.trades) || x.trades < 0) return null;
+  return {
+    symbol: x.symbol,
+    name: typeof x.name === "string" ? x.name : x.symbol,
+    market: typeof x.market === "string" ? x.market : "",
+    tf: x.tf === "1W" ? "1W" : "1D",
+    t: x.t,
+    trades: x.trades,
+    total: x.trades ? num(x.total) : null,
+    hold: num(x.hold),
+  };
+}
+export function readTradeHistory(raw, day) {
+  if (!raw || typeof raw !== "object" || raw.day !== day || !Array.isArray(raw.items)) return { day, items: [] };
+  return { day, items: raw.items.map(cleanTradeItem).filter(Boolean).slice(0, TRADE_HISTORY_MAX) };
+}
+export function addTradeHistory(raw, item, day) {
+  const h = readTradeHistory(raw, day);
+  const x = cleanTradeItem(item);
+  return x ? { day, items: [x, ...h.items].slice(0, TRADE_HISTORY_MAX) } : h;
+}

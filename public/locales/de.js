@@ -2911,4 +2911,10 @@ export default {
   "Open P&L": "Offener G/V",
   "Your trades on this chart show here.": "Deine Trades auf diesem Chart erscheinen hier.",
   "Trades on this chart": "Trades auf diesem Chart",
+  "Charts traded": "Getradete Charts",
+  "Beat holding": "Besser als Halten",
+  "Charts you trade today show here.": "Die Charts, die du heute tradest, erscheinen hier.",
+  "Holding": "Halten",
+  "Charts without trades are left out. Kept on this computer.": "Charts ohne Trades zählen nicht. Gespeichert auf diesem Computer.",
+  "Average per chart": "Schnitt pro Chart",
 };

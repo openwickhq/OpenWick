@@ -2911,4 +2911,10 @@ export default {
   "Open P&L": "P&L aberto",
   "Your trades on this chart show here.": "Suas operações neste gráfico aparecem aqui.",
   "Trades on this chart": "Operações neste gráfico",
+  "Charts traded": "Gráficos operados",
+  "Beat holding": "Melhor que manter",
+  "Charts you trade today show here.": "Os gráficos que você operar hoje aparecem aqui.",
+  "Holding": "Manter",
+  "Charts without trades are left out. Kept on this computer.": "Gráficos sem operações não contam. Fica salvo neste computador.",
+  "Average per chart": "Média por gráfico",
 };

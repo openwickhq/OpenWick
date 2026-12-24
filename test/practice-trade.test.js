@@ -89,3 +89,39 @@ test("the review compounds trades and compares with holding", () => {
   assert.equal(tradeSummary({ ...s, trades: [{ pct: 3, r: null }] }).profitFactor, null);
   assert.equal(tradeSummary({ ...s, trades: [] }).winRate, null);
 });
+
+test("trading results add up across charts and skip charts without trades", async () => {
+  const { emptyTradeStats, addTradeResult, readTradeStats, tradeStatsSummary } = await import("../public/lib/practice-trade.js");
+  const bars = [bar(100, 100, 100, 100), bar(100, 106, 99, 104), bar(104, 104, 104, 104)];
+  const s = tradeStart(bars, 0, 2);
+  placeOrder(s, "long", { stop: 2, target: 5 });
+  stepBar(s);
+  stepBar(s);
+  let st = addTradeResult(emptyTradeStats(), s);
+  assert.equal(st.charts, 1);
+  assert.equal(st.trades, 1);
+  assert.equal(st.wins, 1);
+  assert.equal(st.beat, 1, "5% beat holding's 4%");
+  near(st.r, 2.5);
+  const empty = tradeStart(bars, 0, 2);
+  stepBar(empty);
+  stepBar(empty);
+  assert.deepEqual(addTradeResult(st, empty), st);
+  const sum = tradeStatsSummary(st);
+  near(sum.winRate, 100);
+  near(sum.average, 5);
+  near(sum.averageR, 2.5);
+  assert.equal(tradeStatsSummary(null).winRate, null);
+  assert.equal(readTradeStats({ charts: 1, beat: 5, trades: 2, wins: 9 }).wins, 2);
+});
+
+test("today's traded charts: newest first, kept for the day, cleaned when read back", async () => {
+  const { readTradeHistory, addTradeHistory } = await import("../public/lib/practice-trade.js");
+  let h = addTradeHistory(null, { symbol: "US:AAPL", name: "Apple", market: "US", tf: "1D", t: 1, trades: 2, total: 3.5, hold: 1 }, "2026-12-25");
+  h = addTradeHistory(h, { symbol: "US:MSFT", t: 2, trades: 0, total: 9, hold: -1 }, "2026-12-25");
+  assert.equal(h.items[0].symbol, "US:MSFT");
+  assert.equal(h.items[0].total, null);
+  assert.equal(addTradeHistory(h, { symbol: "", t: 3, trades: 1 }, "2026-12-25").items.length, 2);
+  assert.equal(readTradeHistory(h, "2026-12-26").items.length, 0);
+  assert.equal(readTradeHistory(JSON.parse(JSON.stringify(h)), "2026-12-25").items[1].name, "Apple");
+});

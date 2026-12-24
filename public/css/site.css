@@ -1257,7 +1257,7 @@ table.wb td.wb-none { color: var(--muted); font-size: 12px; }
 @media (max-width: 960px) {
   .pg-trading { grid-template-columns: minmax(0, 1fr); }
   .pg-trading .pg-col, .pg-trading .pg-side { display: contents; }
-  .pg-trading .pg-play { order: 1; } .pg-trading .pg-side > * { order: 4; } .pg-trading .pg-side > .pg-ticket { order: 2; } .pg-trading .pg-log-panel { order: 3; }
+  .pg-trading .pg-play { order: 1; } .pg-trading .pg-side > * { order: 4; } .pg-trading .pg-side > .pg-ticket { order: 2; } .pg-trading .pg-log-panel, .pg-trading .pg-hist-panel { order: 3; }
 }
 @media (max-width: 640px) {
   .pg-trading .pg-chart { height: 360px; }
