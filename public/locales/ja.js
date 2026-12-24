@@ -2994,4 +2994,8 @@ export default {
   "Click the second point.": "2点目をクリックしてください。",
   "Click the first point.": "1点目をクリックしてください。",
   "Click a price on the chart.": "チャート上の価格をクリックしてください。",
+  "Today's movers, breadth and the world's markets in one place.": "今日の値動き、騰落、世界の市場をひとつの場所で。",
+  "Filter stocks, indices and coins by the numbers that matter to you.": "大切な数字で株、指数、暗号資産を絞り込みます。",
+  "Headlines for your market and the coins, as they come in.": "あなたの市場と暗号資産のヘッドラインを、届いた順に。",
+  "Your trades and your numbers, kept on this computer.": "あなたのトレードと数字を、このコンピューターに保存します。",
 };

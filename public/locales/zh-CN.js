@@ -2994,4 +2994,8 @@ export default {
   "Click the second point.": "点击第二个点。",
   "Click the first point.": "点击第一个点。",
   "Click a price on the chart.": "在图表上点击一个价格。",
+  "Today's movers, breadth and the world's markets in one place.": "今日涨跌榜、市场宽度和全球市场，一页看全。",
+  "Filter stocks, indices and coins by the numbers that matter to you.": "按你在意的数据筛选股票、指数和加密货币。",
+  "Headlines for your market and the coins, as they come in.": "你的市场和加密货币的新闻标题，随时更新。",
+  "Your trades and your numbers, kept on this computer.": "你的交易和数据，保存在这台电脑上。",
 };

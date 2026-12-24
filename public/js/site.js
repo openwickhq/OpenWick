@@ -420,6 +420,15 @@ export async function mountSite(active) {
   };
   $("#themeBtn").onclick = () => toggleTheme();
   fitHeader(header);
+  // The small header with a drawn picture on the main pages (page-hero.js).
+  const hero = {
+    markets: ["main .pg-head", loc("Markets"), loc("Today's movers, breadth and the world's markets in one place."), "candles"],
+    screener: ["main .pg-head", loc("Screener"), loc("Filter stocks, indices and coins by the numbers that matter to you."), "skyline"],
+    news: ["main .pg-head", loc("News"), loc("Headlines for your market and the coins, as they come in."), "line"],
+    journal: [".jn-bar", loc("Journal"), loc("Your trades and your numbers, kept on this computer."), "ohlc"],
+  }[active];
+  const heroAt = hero && document.querySelector(hero[0]);
+  if (heroAt) import("./page-hero.js").then((m) => m.mountHero(heroAt, hero[1], hero[2], hero[3]));
   startGlossary();
   // Star buttons anywhere on the page (captured first, so a star inside a link or row only opens the menu).
   document.addEventListener("click", (e) => {

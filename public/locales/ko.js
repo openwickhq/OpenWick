@@ -2994,4 +2994,8 @@ export default {
   "Click the second point.": "두 번째 점을 클릭하세요.",
   "Click the first point.": "첫 번째 점을 클릭하세요.",
   "Click a price on the chart.": "차트에서 가격을 클릭하세요.",
+  "Today's movers, breadth and the world's markets in one place.": "오늘의 등락 종목, 시장 폭, 세계 시장을 한곳에서.",
+  "Filter stocks, indices and coins by the numbers that matter to you.": "중요한 숫자로 주식, 지수, 코인을 걸러 보세요.",
+  "Headlines for your market and the coins, as they come in.": "내 시장과 코인의 헤드라인을 들어오는 대로.",
+  "Your trades and your numbers, kept on this computer.": "내 거래와 숫자를 이 컴퓨터에 보관합니다.",
 };

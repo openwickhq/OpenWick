@@ -7,6 +7,7 @@ import { $, mountSite } from "./site.js";
 import { lang, loc, locx } from "./i18n.js";
 import { countryCode } from "./country.js";
 import * as calc from "../lib/calc.js";
+import { drawArt } from "./page-hero.js";
 
 // ---------- what you typed, kept ----------
 const SAVE = "ow.calculators.v3";
@@ -633,9 +634,16 @@ function listHtml(activeId) {
 function showHub() {
   open = null;
   document.title = `${loc("Calculators")} · OpenWick`;
-  $("#calcMain").innerHTML = `<div class="cx-hero"><h1>${esc(loc("Calculators"))}</h1><p>${esc(loc("Plan a trade or an investment in seconds."))}</p></div>` +
+  $("#calcMain").innerHTML = `<div class="cx-hero"><div class="ph-text"><h1>${esc(loc("Calculators"))}</h1><p>${esc(loc("Plan a trade or an investment in seconds."))}</p></div></div>` +
     `<div class="cx-tiles">${CALCS.map((c) => `<a class="cx-tile" href="#${c.id}"><span class="cx-tic">${icon(c.id)}</span><span class="cx-tt"><b>${esc(c.title)}</b><span>${esc(c.about)}</span></span><span class="cx-go" aria-hidden="true">›</span></a>`).join("")}</div>` +
     `<p class="cx-foot">${esc(loc("Estimates from plain arithmetic. Not investment advice."))}</p>`;
+  // A small drawn picture beside the title, as on the other main pages (page-hero.js).
+  const fig = document.createElement("figure");
+  fig.className = "ph-art";
+  fig.setAttribute("aria-hidden", "true");
+  $("#calcMain .cx-hero").classList.add("ph");
+  $("#calcMain .cx-hero").append(fig);
+  drawArt(fig, "growth");
 }
 
 function showCalc(c) {

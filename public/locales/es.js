@@ -2994,4 +2994,8 @@ export default {
   "Click the second point.": "Haz clic en el segundo punto.",
   "Click the first point.": "Haz clic en el primer punto.",
   "Click a price on the chart.": "Haz clic en un precio del gráfico.",
+  "Today's movers, breadth and the world's markets in one place.": "Los que más se mueven hoy, la amplitud y los mercados del mundo en un solo lugar.",
+  "Filter stocks, indices and coins by the numbers that matter to you.": "Filtra acciones, índices y criptomonedas por los números que te importan.",
+  "Headlines for your market and the coins, as they come in.": "Titulares de tu mercado y de las criptomonedas, según llegan.",
+  "Your trades and your numbers, kept on this computer.": "Tus operaciones y tus números, guardados en este ordenador.",
 };
