@@ -20,7 +20,8 @@ import { parseTf } from "../lib/series.js";
 
 // ---------- the card ----------
 const cache = new Map(); // "symbol|tf" -> { at, limit, bars: Promise }
-function barsOf(symbol, tf, limit) {
+// A symbol's bars, shared for five minutes with the other cards and the portfolio page's summary.
+export function barsOf(symbol, tf, limit) {
   const key = `${symbol}|${tf}`, hit = cache.get(key);
   if (hit && Date.now() - hit.at < 5 * 60e3 && hit.limit >= limit) return hit.bars;
   const bars = api.candles(symbol, tf, limit, false).then((r) => r.candles || []);
@@ -56,6 +57,21 @@ function worldHtml(world) {
     return `<div class="mc-world">${head}<p class="mc-none">${esc(loc("Stock markets were closed that day."))}${world.find((w) => w.m) ? ` ${esc(loc("Bitcoin moved {pct}.", { pct: pct(world.find((w) => w.m).m.pct) }))}` : ""}</p></div>`;
   return `<div class="mc-world">${head}<div class="mc-grid">${world.map(({ b, m, weekend, holiday }) =>
     `<span class="mc-w"><span>${esc(b.name)}</span>${m ? `<b class="${cls(m.pct)}">${pct(m.pct)}</b>` : weekend || holiday ? `<b class="mc-closed"${holiday ? ` title="${esc(holiday)}"` : ""}>${esc(loc("closed"))}</b>` : `<b class="mc-closed" title="${esc(loc("No bar for that day: a holiday, or not in the data"))}">—</b>`}</span>`).join("")}</div></div>`;
+}
+
+// The sector's move over a stock's bar starting at `time`: the median move of its largest
+// same-industry peers (public/lib/peers.js) over the same bar, as { name, pct, x: null, n }, or null
+// with fewer than three peers that have a bar then (the median says too little).
+export async function sectorMoveAt(symbol, tf, time, limit) {
+  const r = await api.get(`/api/peers?symbol=${encodeURIComponent(symbol)}`);
+  if (!r?.peers?.length) return null;
+  const tfSec = parseTf(tf).seconds;
+  const moves = await Promise.all(r.peers.map((p) => barsOf(p.symbol, tf, limit).then((list) => {
+    const j = barCovering(list, time, tfSec);
+    return j > 0 ? moveAt(list, j) : null;
+  }).catch(() => null)));
+  const pcts = moves.filter(Boolean).map((m) => m.pct);
+  return pcts.length >= 3 ? { name: r.sector, pct: median(pcts), x: null, n: pcts.length } : null;
 }
 
 let card = null;
@@ -222,13 +238,7 @@ export async function openMoveCardFor(src, time, x, y) {
       });
   if (bench.self) return;
   const marketP = barsOf(bench.symbol, tf, Math.max(300, limit)).then(moveOf).catch(() => null);
-  const sectorP = api.get(`/api/peers?symbol=${encodeURIComponent(sym)}`).then(async (r) => {
-    if (!r?.peers?.length) return null;
-    const moves = await Promise.all(r.peers.map((p) => barsOf(p.symbol, tf, limit).then(moveOf).catch(() => null)));
-    const pcts = moves.filter(Boolean).map((m) => m.pct);
-    // At least three peers with a bar at that time, or the median says too little.
-    return pcts.length >= 3 ? { name: r.sector, pct: median(pcts), x: null, n: pcts.length } : null;
-  }).catch(() => null);
+  const sectorP = sectorMoveAt(sym, tf, time, limit).catch(() => null);
   st.market = await marketP;
   if (card !== el) return; // closed, or another bar's card opened meanwhile
   st.state = st.market ? null : "missing";

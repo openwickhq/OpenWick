@@ -15,6 +15,7 @@ import { sectorName } from "./sector-names.js";
 import { createDividends } from "./portfolio-dividends.js";
 import { fiatOf } from "./fx.js";
 import { mountLedger } from "./ledger-view.js";
+import { drawWhy } from "./portfolio-why.js";
 
 await mountSite("portfolio");
 let pf = { holdings: [], source: null, realised: 0 };
@@ -257,6 +258,8 @@ function draw() {
   $("#table").querySelectorAll("[data-edit]").forEach((b) => (b.onclick = () => editDialog(pf.holdings.find((h) => h.symbol === b.dataset.edit))));
   drawSectors(R, total);
   dividends.update(R, fx);
+  // Why did it move today: the day's change split into market, sector, own and currency parts.
+  drawWhy($("#why"), R.map((r) => ({ symbol: yahoo(r.symbol), label: r.label, name: r.name, value: r.value })), { base: BASE, signed });
 }
 
 // The benchmark the sector weights are compared with: the picked country's main index.
