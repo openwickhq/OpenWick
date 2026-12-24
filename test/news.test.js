@@ -23,6 +23,12 @@ test('RSS items decode entities and CDATA', () => {
   assert.equal(n.source, 'Mint');
 });
 
+test('RSS items decode named characters, also double-encoded ones', () => {
+  const [n] = parseRss('<item><title>Shares surged&nbsp;today &hellip; again</title><description>Volumes rose sharply.&amp;nbsp;</description><link>https://x/y</link></item>', 'Mint');
+  assert.equal(n.title, 'Shares surged today … again');
+  assert.ok(!/&\w+;/.test(n.summary || ''), n.summary);
+});
+
 test('the Indian news feeds are the four business papers', () => {
   assert.deepEqual(INDIA_FEEDS.map((f) => f[1]), ['Economic Times', 'Mint', 'Business Standard', 'Moneycontrol']);
 });

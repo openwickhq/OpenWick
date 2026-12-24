@@ -3,7 +3,9 @@
    Layout: one bar of controls, a strip of key numbers, the trade list beside the picked trade (the
    part people use most), then the performance views. */
 
-.jn { --jn-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; --jn-r: 12px; padding-top: 18px; }
+.jn { --jn-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; --jn-r: 14px; padding-top: 18px; }
+/* Flat like the rest of the site: panels on the page background with a firmer border, no hover fills. */
+.jn { --panel: var(--bg); --hover: transparent; }
 .jn .spacer { flex: 1; }
 .jn-label { font-size: 10.5px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
 .jn-label small { text-transform: none; letter-spacing: 0; font-weight: 400; margin-left: 4px; }
@@ -51,14 +53,14 @@ kbd { font-family: var(--jn-mono); }
 @keyframes jn-pulse { 50% { opacity: .25; } }
 
 /* ---------- panels ---------- */
-.jn-panel { background: var(--panel); border: 1px solid var(--border); border-radius: var(--jn-r); min-width: 0; }
+.jn-panel { background: var(--panel); border: 1.5px solid var(--card-border); border-radius: var(--jn-r); min-width: 0; }
 .jn-phead { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--border); min-height: 46px; }
 .jn-count { font-family: var(--jn-mono); font-size: 11.5px; color: var(--muted); }
 .jn-keys { display: inline-flex; gap: 3px; }
 .jn-keys kbd { min-width: 18px; padding: 0 4px; font-size: 10.5px; color: var(--muted); }
 
 /* ---------- key numbers ---------- */
-.jn-kpis { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); background: var(--panel); border: 1px solid var(--border); border-radius: var(--jn-r); margin-bottom: 14px; overflow: hidden; }
+.jn-kpis { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); background: var(--panel); border: 1.5px solid var(--card-border); border-radius: var(--jn-r); margin-bottom: 14px; overflow: hidden; }
 .jn-kpi { position: relative; padding: 12px 16px 13px; min-width: 0; border-left: 1px solid var(--border); }
 .jn-kpi:first-child { border-left: 0; }
 .jn-kpi .v { margin-top: 6px; font-size: 21px; font-weight: 600; letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -219,13 +221,13 @@ kbd { font-family: var(--jn-mono); }
 
 /* ---------- empty state ---------- */
 .jn-empty { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 14px; }
-.jn-drop { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; padding: 44px 28px; border: 1.5px dashed var(--border); border-radius: var(--jn-r); background: var(--panel); min-height: 300px; transition: border-color .15s, background .15s; }
+.jn-drop { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; padding: 44px 28px; border: 1.5px dashed var(--card-border); border-radius: var(--jn-r); background: var(--panel); min-height: 300px; transition: border-color .15s, background .15s; }
 .jn-drop.over { border-color: var(--accent); background: var(--accent-soft); }
 .jn-drop > svg { width: 34px; height: 34px; color: var(--muted); }
 .jn-drop b { font-size: 17px; }
 .jn-drop small { color: var(--muted); font-size: 12.5px; }
 .jn-brokers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-content: start; }
-.jn-brokers > div { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 11px 13px; font-size: 12.5px; line-height: 1.5; color: var(--muted); }
+.jn-brokers > div { background: var(--panel); border: 1.5px solid var(--card-border); border-radius: 12px; padding: 11px 13px; font-size: 12.5px; line-height: 1.5; color: var(--muted); }
 .jn-brokers > div b { display: block; color: var(--text); font-size: 13px; margin-bottom: 2px; }
 .jn-brokers > div.full { grid-column: 1 / -1; }
 .jn-brokers code { font-size: 11.5px; }

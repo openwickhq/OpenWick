@@ -186,23 +186,21 @@ table.sc .skeleton { height: 300px; }
 .legend-scale span { padding: 5px 8px; min-width: 42px; text-align: center; }
 
 /* news */
-.news-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.news-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 @media (max-width: 1000px) { .news-grid { grid-template-columns: 1fr; } }
-.story { display: flex; flex-direction: column; gap: 8px; padding: 16px 18px; border-radius: 14px; background: var(--panel); border: 1px solid var(--border); color: var(--text); text-decoration: none; transition: border-color 0.12s; }
-.story:hover { border-color: var(--accent); }
-.story:hover b { color: var(--accent); }
-.story .src { color: var(--muted); font-size: 12px; font-weight: 500; }
-.story b { font-size: 15.5px; line-height: 1.4; font-weight: 600; }
+.story { display: flex; flex-direction: column; gap: 10px; padding: 18px 20px; border-radius: 14px; background: var(--bg); border: 1.5px solid var(--card-border); color: var(--text); text-decoration: none; }
+.story .src { color: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; }
+.story b { font-size: 16px; line-height: 1.4; font-weight: 650; letter-spacing: -0.005em; }
 .story p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.story.lead { grid-column: span 2; padding: 24px 26px; background: linear-gradient(160deg, var(--accent-soft), var(--panel) 70%); }
-.story.lead b { font-size: 23px; letter-spacing: -0.01em; }
-.story.lead p { -webkit-line-clamp: 5; font-size: 14.5px; }
+.story.lead { grid-column: span 2; gap: 12px; padding: 28px 30px; }
+.story.lead .src { color: var(--up); }
+.story.lead b { font-size: 27px; line-height: 1.25; letter-spacing: -0.02em; }
+.story.lead p { -webkit-line-clamp: 4; font-size: 15px; line-height: 1.6; }
 @media (max-width: 1000px) { .story.lead { grid-column: auto; } }
 /* the companies and coins a headline names, with today's move */
 .pf-sample-tag { align-self: center; padding: 4px 10px; border-radius: 999px; border: 1px dashed var(--border); color: var(--muted); font-size: 12px; font-weight: 600; }
 .n-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 4px; }
-.n-tag { display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px; border-radius: 6px; border: 1px solid var(--border); background: var(--panel-2); color: var(--text); font-size: 12px; font-weight: 600; cursor: pointer; }
-.n-tag:hover { border-color: var(--muted); }
+.n-tag { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--card-border); background: transparent; color: var(--text); font-size: 12px; font-weight: 600; cursor: pointer; }
 .n-tag i { font-style: normal; font-weight: 500; font-variant-numeric: tabular-nums; }
 .n-tag i:empty { display: none; }
 .n-tag i.up { color: var(--up); }
@@ -671,7 +669,7 @@ html { scrollbar-gutter: stable; }
 .cx-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 30px; }
 @media (max-width: 1000px) { .cx-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) { .cx-tiles { grid-template-columns: minmax(0, 1fr); gap: 10px; } .cx-tile { padding: 16px; gap: 14px; } .cx-hero { padding: 22px 0 20px; } .cx-hero h1 { font-size: 28px; } }
-.cx-tile { display: flex; align-items: center; gap: 16px; padding: 22px 20px; border: 1px solid var(--card-border); border-radius: 16px; color: var(--text); text-decoration: none; }
+.cx-tile { display: flex; align-items: center; gap: 16px; padding: 22px 20px; border: 1.5px solid var(--card-border); border-radius: 16px; color: var(--text); text-decoration: none; }
 .cx-tile:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .cx-tic { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border: 1px solid var(--card-border); border-radius: 13px; }
 .cx-ic { width: 23px; height: 23px; fill: none; stroke: var(--text); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
@@ -706,7 +704,7 @@ html { scrollbar-gutter: stable; }
 .cx-body { display: grid; grid-template-columns: minmax(280px, 360px) minmax(0, 1fr); gap: 32px; padding-top: 22px; align-items: start; }
 
 /* inputs */
-.cx-in { display: flex; flex-direction: column; gap: 14px; }
+.cx-in { display: flex; flex-direction: column; gap: 14px; padding: 22px 24px; border: 1.5px solid var(--card-border); border-radius: 16px; }
 .cx-h { margin: 8px 0 -2px; font-size: 11.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
 .cx-in > .cx-h:first-child { margin-top: 0; }
 .cx-f { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
@@ -737,11 +735,12 @@ html { scrollbar-gutter: stable; }
 .cx-add { grid-column: 1 / -1; justify-self: start; align-self: flex-start; margin-top: 2px; padding: 6px 0; border: 0; background: transparent; color: var(--accent); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
 
 /* the answer */
-.cx-out { display: flex; flex-direction: column; gap: 18px; padding: 22px 24px; border: 1px solid var(--border); border-radius: 16px; min-width: 0; }
+/* The answer stays in view while a long form scrolls, when there is room for it to. */
+.cx-out { position: sticky; top: 84px; display: flex; flex-direction: column; gap: 18px; padding: 24px 26px; border: 1.5px solid var(--card-border); border-radius: 16px; min-width: 0; }
 .cx-empty { color: var(--muted); font-size: 14px; padding: 30px 0; text-align: center; }
 .cx-head { display: flex; flex-direction: column; gap: 4px; }
-.cx-head span { color: var(--muted); font-size: 13px; font-weight: 500; }
-.cx-head b { font-size: 38px; line-height: 1.1; letter-spacing: -0.025em; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.cx-head span { color: var(--muted); font-size: 11.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+.cx-head b { margin-top: 4px; font-size: 44px; line-height: 1.1; letter-spacing: -0.025em; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .cx-head small { color: var(--muted); font-size: 13px; }
 .cx-head b.up, .cx-stats dd.up, .cx-t td.up, .cx-split b.up { color: var(--up); }
 .cx-head b.down, .cx-stats dd.down, .cx-t td.down, .cx-split b.down { color: var(--down); }
