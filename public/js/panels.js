@@ -24,6 +24,7 @@ import { marketStatus as sharedStatus } from "./market-status.js";
 import { initViews } from "./views.js";
 import { loadStockCard, stockCardHtml, cardInfo } from "./stock-card.js";
 import { openDailyMoveCard } from "./move-card.js";
+import { openPhoneSetup, phoneChoice } from "./phone-setup.js";
 import { objectsPanel } from "./objects.js";
 import { isSection, sectionName, symbolsOf, exportList, importList, moveEntry, sectionsOf } from "./watchlist-io.js";
 import { mountQuantChecks } from "./quantui.js";
@@ -590,8 +591,9 @@ export function initPanels(app) {
   // ======================= ALERTS =======================
   async function renderAlerts() {
     side.innerHTML =
-      `<div class="pad row-flex"><button class="btn primary" id="alNew">${loc("New alert")}</button><button class="btn" id="alPerm">${loc("Desktop notifications")}</button></div><div id="alList"></div><div id="alScreens"></div><h4 class="pad" style="margin:0;padding-bottom:0">${loc("Recent")}</h4><div id="alLog"></div>`;
+      `<div class="pad row-flex"><button class="btn primary" id="alNew">${loc("New alert")}</button><button class="btn" id="alPerm">${loc("Desktop notifications")}</button><button class="btn" id="alPhone">${loc("Phone notifications")}</button></div><div id="alList"></div><div id="alScreens"></div><h4 class="pad" style="margin:0;padding-bottom:0">${loc("Recent")}</h4><div id="alLog"></div>`;
     $("#alNew").onclick = () => openAlertDialog();
+    $("#alPhone").onclick = () => openPhoneSetup();
     const perm = $("#alPerm");
     if (!("Notification" in window) || Notification.permission === "granted")
       perm.remove();
@@ -613,7 +615,7 @@ export function initPanels(app) {
       list
         .map(
           (a) =>
-            `<div class="card" data-id="${a.id}"><div class="top"><div><b>${a.watchlist ? loc("Watchlist: {name}", { name: esc(a.watchlist) }) : esc(ticker(a.symbol))}</b> <span class="muted">${esc(a.tf)}</span><div>${esc(describeAlert(a))}</div><div class="sub">${a.active ? loc("Active") : loc("Stopped")} · ${{ once: loc("only once"), oncePerBar: loc("once per bar"), oncePerBarClose: loc("once per bar close") }[a.trigger] || a.trigger}${a.webhook ? ` · ${loc("webhook")}` : ""}${a.fired ? ` · ${loc("fired {n}x", { n: a.fired })}` : ""}</div><label class="sub"><input type="checkbox" data-skip-stale ${a.skipStale ? "checked" : ""}> ${loc("Skip stale quotes")}</label></div><div class="row-flex" style="flex-wrap:nowrap"><button class="btn small" data-act="toggle">${a.active ? loc("Stop") : loc("Restart")}</button><button class="btn small danger" data-act="del">${loc("Delete")}</button></div></div></div>`,
+            `<div class="card" data-id="${a.id}"><div class="top"><div><b>${a.watchlist ? loc("Watchlist: {name}", { name: esc(a.watchlist) }) : esc(ticker(a.symbol))}</b> <span class="muted">${esc(a.tf)}</span><div>${esc(describeAlert(a))}</div><div class="sub">${a.active ? loc("Active") : loc("Stopped")} · ${{ once: loc("only once"), oncePerBar: loc("once per bar"), oncePerBarClose: loc("once per bar close") }[a.trigger] || a.trigger}${a.webhook ? ` · ${loc("webhook")}` : ""}${a.fired ? ` · ${loc("fired {n}x", { n: a.fired })}` : ""}</div><label class="sub"><input type="checkbox" data-skip-stale ${a.skipStale ? "checked" : ""}> ${loc("Skip stale quotes")}</label> <label class="sub ph-opt"><input type="checkbox" data-phone ${a.phone ? "checked" : ""}> ${loc("Send to my phone")}</label></div><div class="row-flex" style="flex-wrap:nowrap"><button class="btn small" data-act="toggle">${a.active ? loc("Stop") : loc("Restart")}</button><button class="btn small danger" data-act="del">${loc("Delete")}</button></div></div></div>`,
         )
         .join("") ||
       `<div class="pad hint-text">${loc("No alerts yet. They run inside the app, so they keep firing with this tab closed as long as the app is running.")}</div>`;
@@ -626,7 +628,7 @@ export function initPanels(app) {
             // An alert on one symbol opens the why-it-moved card for that day (move-card.js).
             const t = e.barTime || Math.floor(Date.parse(e.at) / 1000);
             const why = e.symbol && Number.isFinite(t) ? `<button class="btn small al-why" data-why="${esc(e.symbol)}" data-t="${t}">${esc(loc("Why did it move?"))}</button>` : "";
-            return `<div class="card"><div>${esc(e.text)}</div><div class="sub">${new Date(e.at).toLocaleString()}${e.webhook ? ` · webhook ${esc(e.webhook)}` : ""}</div>${data ? `<div class="sub">${esc(data)}</div>` : ""}${why}</div>`;
+            return `<div class="card"><div>${esc(e.text)}</div><div class="sub">${new Date(e.at).toLocaleString()}${e.webhook ? ` · webhook ${esc(e.webhook)}` : ""}${e.phone ? ` · ${esc(e.phone === "sent" ? loc("sent to your phone") : loc("not sent to your phone ({error})", { error: e.phone.replace(/^failed: /, "") }))}` : ""}</div>${data ? `<div class="sub">${esc(data)}</div>` : ""}${why}</div>`;
           },
         )
         .join("") || `<div class="pad hint-text">${loc("Nothing has fired yet.")}</div>`;
@@ -637,15 +639,15 @@ export function initPanels(app) {
       openDailyMoveCard({ symbol: b.dataset.why, label: labelFor(b.dataset.why) }, Number(b.dataset.t), r.left - 330, r.top);
     };
     $("#alList").onchange = async (e) => {
-      const box = e.target.closest("[data-skip-stale]");
+      const box = e.target.closest("[data-skip-stale], [data-phone]");
       if (!box) return;
       const id = box.closest("[data-id]").dataset.id;
-      const skipStale = box.checked;
+      const on = box.checked;
       box.disabled = true;
       try {
-        await api.patch(`/api/alerts/${id}`, { skipStale });
+        await api.patch(`/api/alerts/${id}`, "phone" in box.dataset ? { phone: on } : { skipStale: on });
       } catch (err) {
-        box.checked = !skipStale;
+        box.checked = !on;
         app.toast(esc(err.message), "err");
       } finally {
         box.disabled = false;
@@ -736,7 +738,7 @@ export function initPanels(app) {
       <div class="form-grid"><label class="field">${loc("Trigger")}<select id="aTrig"><option value="once">${loc("Only once")}</option><option value="oncePerBar">${loc("Once per bar")}</option><option value="oncePerBarClose">${loc("Once per bar close")}</option></select></label><label class="field">${loc("Message (optional)")}<input id="aMsg" placeholder="${loc("BTC broke out")}"></label></div>
       <label class="hint-text"><input type="checkbox" id="aSkipStale"> ${loc("Skip stale quotes")}</label>
       <p class="hint-text">${loc("Delayed feeds and feeds without a quote time are still checked unless marked stale.")}</p>
-      <h4>${loc("Also send to (optional)")}</h4><div class="row-flex"><input class="in" id="aHook" placeholder="${loc("Discord, Slack or Telegram webhook URL")}" style="flex:1"><button class="btn" id="aTest">${loc("Test")}</button></div>
+      <h4>${loc("Also send to (optional)")}</h4><div class="ph-box" id="aPhone"></div><div class="row-flex"><input class="in" id="aHook" placeholder="${loc("Discord, Slack or Telegram webhook URL")}" style="flex:1"><button class="btn" id="aTest">${loc("Test")}</button></div>
       <p class="hint-text">Telegram: https://api.telegram.org/bot&lt;token&gt;/sendMessage?chat_id=&lt;your id&gt;. ${loc("Alerts are checked every 15 seconds while the app runs.")}</p>`,
       {
         foot: `<button class="btn primary" id="aOk">${loc("Create alert")}</button>`,
@@ -744,6 +746,7 @@ export function initPanels(app) {
       },
     );
     bindRules(card.querySelector("#aRule"));
+    phoneChoice(card.querySelector("#aPhone"));
     card.querySelector("#aAdd").onclick = () => {
       const box = card.querySelector("#aRule");
       if (box.querySelectorAll(".rule").length >= 5) return app.toast(loc("An alert can have up to 5 conditions."));
@@ -788,6 +791,7 @@ export function initPanels(app) {
           skipStale: card.querySelector("#aSkipStale").checked,
           message: card.querySelector("#aMsg").value.trim(),
           webhook: card.querySelector("#aHook").value.trim(),
+          phone: !!card.querySelector("#aPhone input")?.checked,
         });
         app.closeModal();
         app.toast(loc("Alert created."));

@@ -10,6 +10,7 @@ import { bigMoney, bigUnit, countryByCode, STOCK_COUNTRIES } from "../lib/market
 import { loc, locx } from "./i18n.js";
 import { sectorName, capName } from "./sector-names.js";
 import { HOME } from "./country.js";
+import { phoneChoice } from "./phone-setup.js";
 
 // The column views' names (VIEWS_BY_KIND keys), translated where shown.
 locx("Overview"); locx("Performance"); locx("Valuation"); locx("Profitability"); locx("Growth"); locx("Dividends"); locx("Balance sheet"); locx("Technicals");
@@ -457,6 +458,7 @@ $("#screenAlert").onclick = () => {
     <p class="muted sa-desc"><b>${esc(MARKET_NAME[sc.universe])}</b>: ${esc(describeScreen(draft)) || loc("no filters")}.<br>${countryOfU(sc.universe)
       ? loc("{n} match now. You'll get an alert when another one starts matching, checked every 5 minutes while the market is open.", { n: rows.length })
       : loc("{n} match now. You'll get an alert when another one starts matching, checked every 5 minutes.", { n: rows.length })}${extra.length ? `<br>${loc("Not included: {list}.", { list: esc(extra.join(` ${loc("and")} `)) })}` : ""}</p>
+    <div class="ph-box" id="saPhone"></div>
     <label>${loc("Webhook (optional: Telegram, Discord or Slack)")}<input id="saHook" placeholder="https://…" autocomplete="off" /></label>
     <p class="muted sa-desc">${loc("Alerts show up in the chart page's Alerts panel, as a pop-up on any open chart tab, and on the webhook if you add one.")}</p>
     <div class="pf-dlg-btns"><span class="spacer"></span><button type="button" class="pill btnlike" id="saNo">${loc("Cancel")}</button><button class="h-btn" type="submit">${loc("Create alert")}</button></div>
@@ -465,11 +467,12 @@ $("#screenAlert").onclick = () => {
   const close = () => m.remove();
   m.onclick = (e) => { if (e.target === m) close(); }; // (returning false here would cancel clicks inside)
   m.querySelector("#saNo").onclick = close;
+  phoneChoice(m.querySelector("#saPhone"));
   setTimeout(() => m.querySelector("#saName").select(), 30);
   m.querySelector("#saForm").onsubmit = async (e) => {
     e.preventDefault();
     try {
-      await api.post("/api/screen-alerts", { ...draft, name: m.querySelector("#saName").value, webhook: m.querySelector("#saHook").value.trim() || undefined, known: rows.map((r) => r.symbol) });
+      await api.post("/api/screen-alerts", { ...draft, name: m.querySelector("#saName").value, webhook: m.querySelector("#saHook").value.trim() || undefined, phone: !!m.querySelector("#saPhone input")?.checked, known: rows.map((r) => r.symbol) });
       close();
       drawScreenAlerts();
     } catch (err) {

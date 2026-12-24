@@ -2345,3 +2345,20 @@ body:has(> .main) :is(.tb, .drawbar button, .side-tabs button, .view-tabs button
   .tester.es { grid-template-columns: 1fr; height: auto; }
   .tester.es .left { border-right: 0; border-bottom: 1px solid var(--border); }
 }
+/* Phone notifications: the setup dialog (phone-setup.js), over any open dialog, and the
+   "Also send to my phone" box in the alert dialogs. */
+.ph-modal { z-index: 120; }
+.ph-card { width: min(520px, 94vw); }
+.ph-card .field { display: flex; margin: 0 0 12px; font-size: 12px; }
+.ph-card .ph-row { display: flex; gap: 8px; }
+.ph-card .ph-row input { flex: 1; min-width: 0; }
+.ph-card .field input, .ph-card .field select { height: 32px; }
+.ph-card .ph-part[hidden] { display: none; }
+.ph-card .hint-text { line-height: 1.5; margin: 0 0 12px; }
+.ph-card .modal-foot .spacer { flex: 1; }
+.ph-result { min-height: 1.5em; margin: 0; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+.ph-result.ok { color: var(--up); }
+.ph-result.err { color: var(--down); }
+.ph-choice { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+#alList label.ph-opt { display: inline-block; white-space: nowrap; }
+.ph-box { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
