@@ -11,6 +11,8 @@ import { loc, locx } from "./i18n.js";
 import { sectorName, capName } from "./sector-names.js";
 import { HOME } from "./country.js";
 import { phoneChoice } from "./phone-setup.js";
+import { artBand, tiles } from "./page-art.js";
+let art = null;
 
 // The column views' names (VIEWS_BY_KIND keys), translated where shown.
 locx("Overview"); locx("Performance"); locx("Valuation"); locx("Profitability"); locx("Growth"); locx("Dividends"); locx("Balance sheet"); locx("Technicals");
@@ -338,6 +340,8 @@ function drawTable() {
     sc.dir = fallback === "rank" ? 1 : -1;
   }
   const rows = filtered();
+  art ??= artBand(document.querySelector("main .pg-head"));
+  art.draw(loc("One square for each row of the list, shaded by today's move"), tiles(rows.map((r) => r.changePct)));
   const th = (k, l, cls = "") => `<th data-k="${k}" class="${cls} ${sc.sort === k ? "sorted" : ""}" title="${esc(M[k]?.tip ? loc(M[k].tip) : loc("Sort"))}">${esc(l)}${sc.sort === k ? (sc.dir < 0 ? " ↓" : " ↑") : ""}</th>`;
   const head = th("ticker", loc("Symbol"), "l") + cols.map((k) => th(k, loc(M[k].label), M[k].fmt === "text" ? "l" : "")).join("");
   const sym = (r) => `<td class="l"><div class="sym-cell">${starButton(r.symbol)}<a class="sym" href="${pageUrl(r.symbol)}">${badge(r.symbol, r.ticker.replace(/^(NIFTY|BSE) /, ""))}<span><b>${esc(r.ticker)}</b><small>${esc([r.name, capName(r.capClass)].filter(Boolean).join(" · "))}</small></span></a></div></td>`;

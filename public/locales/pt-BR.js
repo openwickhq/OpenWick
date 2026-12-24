@@ -2990,4 +2990,9 @@ export default {
   "Quick practice": "Prática rápida",
   "Simulation": "Simulação",
   "Your score so far": "Sua pontuação até agora",
+  "{amount} growing at 6, 9 and 12% a year for 30 years": "{amount} crescendo 6, 9 e 12% ao ano por 30 anos",
+  "Your closed trades in order, each placed by its R": "Suas operações fechadas em ordem, cada uma pelo seu R",
+  "Today's moves in {list}, from the largest gain to the largest fall": "Movimentos de hoje em {list}, da maior alta à maior queda",
+  "Headlines over the last {n} hours": "Manchetes das últimas {n} horas",
+  "One square for each row of the list, shaded by today's move": "Um quadrado para cada linha da lista, sombreado pelo movimento de hoje",
 };

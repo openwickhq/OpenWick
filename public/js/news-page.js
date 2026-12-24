@@ -3,6 +3,8 @@ import { api, esc, fmtPct } from "./api.js";
 import { $, mountSite, ago, newsNote, pageUrl, cls } from "./site.js";
 import { home, countryCode } from "./country.js";
 import { loc } from "./i18n.js";
+import { artBand, timeline, newsHours } from "./page-art.js";
+let art = null;
 const C_CODE = countryCode();
 
 const H = home();
@@ -38,6 +40,8 @@ async function show(symbol, label) {
     const r = await api.get(`/api/news?symbol=${encodeURIComponent(symbol)}`);
     $("#newsNote").textContent = newsNote(r);
     const items = r.items || [];
+    art ??= artBand(document.querySelector("main .pg-head"));
+    art.draw(loc("Headlines over the last {n} hours", { n: newsHours(items.map((n) => n.time)) }), timeline(items.map((n) => n.time)));
     $("#list").innerHTML = items.length
       ? items.map((n, i) => `<a class="story ${i === 0 ? "lead" : ""}" href="${esc(n.url)}" target="_blank" rel="noopener">
           <span class="src">${esc(n.source || "")}${n.time ? ` · ${esc(ago(n.time))}` : ""}</span>

@@ -2990,4 +2990,9 @@ export default {
   "Quick practice": "快速練習",
   "Simulation": "模擬交易",
   "Your score so far": "目前得分",
+  "{amount} growing at 6, 9 and 12% a year for 30 years": "{amount} 按每年 6%、9% 和 12% 成長 30 年",
+  "Your closed trades in order, each placed by its R": "你已平倉的交易依序排列，依 R 值定位",
+  "Today's moves in {list}, from the largest gain to the largest fall": "{list} 今天的漲跌，從漲幅最大到跌幅最大",
+  "Headlines over the last {n} hours": "過去 {n} 小時的新聞標題",
+  "One square for each row of the list, shaded by today's move": "清單中每一列一個方塊，依今天的漲跌著色",
 };

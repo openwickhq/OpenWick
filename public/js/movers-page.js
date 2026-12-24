@@ -9,6 +9,8 @@ import { country, home } from "./country.js";
 import { loc, locx } from "./i18n.js";
 import { sectorName, capName } from "./sector-names.js";
 import { openDailyMoveCard } from "./move-card.js";
+import { artBand, barcode } from "./page-art.js";
+let art = null;
 
 {
   const q = new URLSearchParams(location.search);
@@ -89,6 +91,8 @@ function drawStocks() {
   if (!st.sort) (st.sort = "changePct"), (st.dir = gain ? -1 : 1);
   const getters = { ticker: (r) => r.ticker, sector: (r) => r.sector || "", price: (r) => r.price, abs: absChange, changePct: (r) => r.changePct, marketCap: (r) => r.marketCap, fromHigh: (r) => r.fromHigh, vsSma200: (r) => r.vsSma200 };
   const rows = sortRows(list, getters);
+  art ??= artBand(document.querySelector("main .pg-head"));
+  art.draw(loc("Today's moves in {list}, from the largest gain to the largest fall", { list: label }), barcode(inIndex.map((r) => r.changePct)));
   $("#table").innerHTML = `<thead><tr><th class="l">#</th>${th("ticker", loc("Stock"), "l")}${th("sector", loc("Sector"), "l opt2")}${th("price", loc("Price"))}${th("abs", loc("Change"), "opt1")}${th("changePct", loc("Change %"))}${th("marketCap", loc("Market cap"))}${th("fromHigh", loc("From 52W high"))}${th("vsSma200", loc("vs 200-day avg"))}<th class="why-h"></th></tr></thead><tbody>${rows.map((r, i) => `<tr data-href="${esc(pageUrl(r.symbol))}">
     <td class="l muted">${i + 1}</td>
     <td class="l"><div class="sym-cell">${starButton(r.symbol)}<a class="sym" href="${esc(pageUrl(r.symbol))}">${badge(r.symbol, r.ticker)}<span><b>${esc(r.ticker)}</b><small title="${esc(r.name || "")}">${esc([r.name, capName(r.capClass)].filter(Boolean).join(" · "))}</small></span></a></div></td>

@@ -2990,4 +2990,9 @@ export default {
   "Quick practice": "빠른 연습",
   "Simulation": "시뮬레이션",
   "Your score so far": "현재 점수",
+  "{amount} growing at 6, 9 and 12% a year for 30 years": "{amount}이 연 6%, 9%, 12%로 30년 동안 불어나는 모습",
+  "Your closed trades in order, each placed by its R": "청산한 거래를 순서대로, R 값에 따라 배치",
+  "Today's moves in {list}, from the largest gain to the largest fall": "오늘 {list}의 등락, 가장 큰 상승부터 가장 큰 하락까지",
+  "Headlines over the last {n} hours": "지난 {n}시간의 헤드라인",
+  "One square for each row of the list, shaded by today's move": "목록의 각 행을 한 칸으로, 오늘의 등락에 따라 색칠",
 };

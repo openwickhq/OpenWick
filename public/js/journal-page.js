@@ -15,6 +15,8 @@ import { readRowsFile } from "./holdings-import.js";
 import { localTime, countryOf, currencySign, plainTicker, exchangeOf } from "../lib/markets.js";
 import { loc, locx, lang } from "./i18n.js";
 import { openDailyMoveCard } from "./move-card.js";
+import { artBand, dots } from "./page-art.js";
+let art = null;
 // Dates in the interface language (English keeps the day-month order it has always used).
 const DATE_LANG = lang === "en" ? "en-GB" : lang;
 // Labels and keys that come from lib/journal.js (GROUPS, weekdays), shown in the interface language.
@@ -275,6 +277,9 @@ function draw() {
   $("#content").hidden = !any;
   $("#filters").hidden = !any;
   $("#exportBtn").hidden = !any;
+  art ??= artBand(document.querySelector(".jn-bar"));
+  if (!any) art.hide();
+  else art.draw(loc("Your closed trades in order, each placed by its R"), dots(shown.filter((x) => !x.trade.open && Number.isFinite(x.r)).sort((a, b) => a.trade.exitTime - b.trade.exitTime).map((x) => x.r)));
   if (!any) return drawHowTo();
   drawCards();
   drawTable();
