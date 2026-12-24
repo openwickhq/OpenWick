@@ -24,10 +24,11 @@ import * as refresh from "./lib/refresh.js";
 
 // Yahoo's index codes (^NSEI, NIFTY_FIN_SERVICE.NS…) mapped to the names people know, for the pages.
 // The other countries' indices (^GSPC -> S&P 500) are added too.
-const INDEX_NAMES_JS = `export default ${JSON.stringify(Object.fromEntries([
+const INDEX_NAMES = Object.fromEntries([
   ...INDICES.items.map((x) => [x.y, x.n]),
   ...markets.CODES.flatMap((c) => markets.list(c).indices.filter((x) => x.y).map((x) => [x.y, x.n])),
-]))};\n`;
+]);
+const INDEX_NAMES_JS = `export default ${JSON.stringify(INDEX_NAMES)};\n`;
 import * as store from "./lib/store.js";
 import * as info from "./lib/market-info.js";
 import { registerIndicator, INDICATORS } from "./public/lib/indicators.js";
@@ -53,6 +54,8 @@ import * as markets from "./lib/markets-data.js";
 import * as dividends from "./lib/dividends.js";
 import { stockId, COUNTRIES, countryOf } from "./public/lib/markets.js";
 import { screenerUniverse, pickPeers } from "./public/lib/peers.js";
+import * as phoneWifi from "./lib/phone-wifi.js";
+import { viewsFor as phoneViews } from "./lib/phone-data.js";
 
 // Every request to the internet from here on goes through the proxy set in Settings → Network.
 proxy.installProxy();
@@ -185,6 +188,37 @@ const MCP_DEPS = {
   peers: async (symbol) => { const u = screenerUniverse(symbol); return u ? pickPeers(await SCREENS[u](), symbol, 8) : null; },
   state: () => store.read("state", {}),
 };
+
+// Settings → Phone on Wi-Fi (lib/phone-wifi.js): a separate, read-only server on this computer's private
+// network address, off until it's turned on. It has its own handler; nothing of handle() below is
+// reachable from it, and allowed() is not changed by it.
+const phoneLabel = (s) => {
+  const t = String(s).split(":").pop();
+  return String(s).startsWith("YAHOO:") && INDEX_NAMES[t] ? INDEX_NAMES[t] : t.replace(/\.(NS|BO)$/, "");
+};
+const phoneName = (s) => {
+  const x = Object.values(company.describe([s]))[0];
+  return x && (x.listed || x.nifty500) ? x.name : null;
+};
+const phone = phoneWifi.createPhone({
+  load: () => store.read("phone-wifi", {}),
+  save: (c) => store.write("phone-wifi", c),
+  publicDir: PUBLIC,
+  port: process.env.OW_PHONE_PORT,
+  log: bgLog,
+  views: phoneViews({
+    state: () => store.read("state", {}),
+    portfolio: () => store.read("portfolio", { holdings: [] }),
+    alertLog: () => alerts.history(),
+    setup: () => store.read("setup", null),
+    quotes: (symbols) => data.getQuotes(symbols),
+    candles: async (symbol, tf, limit) => (await data.getCandles(symbol, tf, limit)).candles,
+    headlines: (symbol, from, to) => headlinesAround(symbol, from, to),
+    label: phoneLabel,
+    name: phoneName,
+  }),
+});
+export const phoneAccess = phone; // for test/phone-wifi.test.js
 
 // The server only answers to this machine's browser. Writes need a custom header, which a random
 // website can't add to a cross-site request, so other pages can't drive your terminal.
@@ -474,6 +508,13 @@ async function handle(req, res) {
       return send(res, 200, { results, inUse: await proxy.describe(s) });
     }
     if (await backupApi(backups, p, req, res, { readBody, send })) return;
+    // Settings → Phone on Wi-Fi: on or off, a new pairing code, forget a phone. Only from this
+    // computer itself, whatever HOST is, since the answer holds the pairing code.
+    if (p === "/api/phone-wifi" || p.startsWith("/api/phone-wifi/")) {
+      if (!phoneWifi.isLoopback(req.socket.remoteAddress)) throw httpError(403, "Only from this computer");
+      const [status, out] = await phone.localApi(req.method, p, req.method === "POST" ? await readBody(req, 1e4) : {});
+      return send(res, status, out);
+    }
     if (p === "/api/resolve") {
       return send(res, 200, await data.resolve(q.symbol));
     }
@@ -985,6 +1026,7 @@ if (isMain) {
     forgetLogos: (c) => logos.forgetCountry(c),
   });
   markets.startUpkeep((m) => console.log(`  ${m}`));
+  if (phone.enabled) phone.listen().catch((e) => bgLog(`Phone access: ${e.message}`));
   console.log(
     `\n  OpenWick ${VERSION} is running\n\n  Open:  ${url}\n  Stop:  Ctrl+C\n  Data:  ${store.DATA_DIR}\n`,
   );
