@@ -7,8 +7,6 @@ import { $, mountSite } from "./site.js";
 import { lang, loc, locx } from "./i18n.js";
 import { countryCode } from "./country.js";
 import * as calc from "../lib/calc.js";
-import { artBand, growth } from "./page-art.js";
-let art = null;
 
 // ---------- what you typed, kept ----------
 const SAVE = "ow.calculators.v3";
@@ -638,16 +636,10 @@ function showHub() {
   $("#calcMain").innerHTML = `<div class="cx-hero"><h1>${esc(loc("Calculators"))}</h1><p>${esc(loc("Plan a trade or an investment in seconds."))}</p></div>` +
     `<div class="cx-tiles">${CALCS.map((c) => `<a class="cx-tile" href="#${c.id}"><span class="cx-tic">${icon(c.id)}</span><span class="cx-tt"><b>${esc(c.title)}</b><span>${esc(c.about)}</span></span><span class="cx-go" aria-hidden="true">›</span></a>`).join("")}</div>` +
     `<p class="cx-foot">${esc(loc("Estimates from plain arithmetic. Not investment advice."))}</p>`;
-  // The band lives inside the page, so each new hub puts it back in front.
-  const hero = $("#calcMain .cx-hero");
-  if (art) hero.before(art.el);
-  else art = artBand(hero);
-  art.draw(loc("{amount} growing at 6, 9 and 12% a year for 30 years", { amount: (10000).toLocaleString(lang) }), growth());
 }
 
 function showCalc(c) {
   open = c;
-  art?.hide();
   document.title = `${c.title} · ${loc("Calculators")} · OpenWick`;
   cur = c.money ? (saved[c.id]?.$cur ?? CUR_OF[countryCode()] ?? "") : "";
   const curPick = c.money ? `<label class="cx-cur"><span>${esc(loc("Currency"))}</span><select id="cxCur"><option value="">${esc(loc("None"))}</option>${CURRENCIES.map((k) => `<option value="${k}"${k === cur ? " selected" : ""}>${k}</option>`).join("")}</select></label>` : "";
