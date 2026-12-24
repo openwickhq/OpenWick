@@ -2884,4 +2884,6 @@ export default {
   "The list starts again each day. Your overall results keep counting.": "L'elenco riparte ogni giorno. I tuoi risultati complessivi continuano a contare.",
   "Hit rate and average leave out skipped charts. Kept on this computer.": "Tasso di successo e media escludono i grafici saltati. Salvato su questo computer.",
   "Keys: ↑ up, ↓ down, S skip, Enter for the next chart.": "Tasti: ↑ su, ↓ giù, S salta, Invio per il grafico successivo.",
+  "Reset game": "Azzera il gioco",
+  "Clear your results and today's list?": "Cancellare i tuoi risultati e l'elenco di oggi?",
 };

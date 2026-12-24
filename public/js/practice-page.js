@@ -320,7 +320,7 @@ function page() {
       <p>${esc(loc("Read the chart, then say whether the price is higher or lower a few bars later. The name, the dates and the real prices stay hidden until you answer."))}</p></div>
     <div class="pg">
       <div class="pg-col"><section class="pg-play panel">
-        <div class="pg-bar"><div class="seg small" id="pgTf"></div><div class="seg small" id="pgHorizon"></div></div>
+        <div class="pg-bar"><div class="seg small" id="pgTf"></div><div class="seg small" id="pgHorizon"></div><span class="spacer"></span><div class="pg-reset" id="pgReset"></div></div>
         <div class="pg-chart" id="pgChart"><div class="pg-future" id="pgFuture" hidden><span></span></div><div class="pg-msg" id="pgMsg" hidden></div></div>
         <div class="pg-actions" id="pgActions"></div>
         <div class="pg-result" id="pgResult" hidden></div>
@@ -330,8 +330,7 @@ function page() {
         <p class="pg-small">${esc(loc("The list starts again each day. Your overall results keep counting."))}</p></section></div>
       <aside class="pg-side">
         <div class="panel"><h3>${esc(loc("Your results"))}</h3><div class="pg-stats" id="pgStats"></div>
-          <p class="pg-small">${esc(loc("Hit rate and average leave out skipped charts. Kept on this computer."))}</p>
-          <button type="button" class="pg-link" id="pgReset">${esc(loc("Reset"))}</button></div>
+          <p class="pg-small">${esc(loc("Hit rate and average leave out skipped charts. Kept on this computer."))}</p></div>
         <div class="panel"><h3>${esc(loc("Markets"))}</h3><div class="pg-markets" id="pgMarkets"></div>
           <p class="pg-small">${esc(loc("Each market picked has the same chance. Stocks come from each country's main list, coins from the top 100."))}</p></div>
         <p class="pg-small pg-keys">${esc(loc("Keys: ↑ up, ↓ down, S skip, Enter for the next chart."))}</p>
@@ -376,11 +375,33 @@ function page() {
     // The next chart follows the new choice.
     if (phase === "done" || phase === "guess") prefetch();
   };
-  $("#pgReset").onclick = () => {
-    stats = P.emptyStats();
-    writeJson(STATS, stats);
-    drawStats();
+  drawReset(false);
+  $("#pgReset").onclick = (e) => {
+    const k = e.target.closest("[data-r]")?.dataset.r;
+    if (k === "ask") return drawReset(true);
+    if (k === "no") return drawReset(false);
+    if (k !== "yes") return;
+    resetGame();
+    drawReset(false);
   };
+}
+
+// Reset game: asks once, then clears the results and today's list and starts a new chart.
+function drawReset(asking) {
+  $("#pgReset").innerHTML = asking
+    ? `<span class="muted">${esc(loc("Clear your results and today's list?"))}</span><button type="button" class="pg-rbtn pg-rbtn-yes" data-r="yes">${esc(loc("Reset"))}</button><button type="button" class="pg-rbtn" data-r="no">${esc(loc("Cancel"))}</button>`
+    : `<button type="button" class="pg-rbtn" data-r="ask">${esc(loc("Reset game"))}</button>`;
+  if (asking) $("#pgReset [data-r=no]").focus();
+}
+function resetGame() {
+  stats = P.emptyStats();
+  history = P.readHistory(null, today());
+  writeJson(STATS, stats);
+  writeJson(HIST, history);
+  drawStats();
+  drawHistory();
+  // A chart already on its way is new anyway.
+  if (LW && phase !== "loading") startRound();
 }
 
 document.addEventListener("keydown", (e) => {
