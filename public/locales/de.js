@@ -2998,4 +2998,8 @@ export default {
   "Filter stocks, indices and coins by the numbers that matter to you.": "Filtere Aktien, Indizes und Coins nach den Zahlen, die dir wichtig sind.",
   "Headlines for your market and the coins, as they come in.": "Schlagzeilen zu deinem Markt und den Coins, sobald sie kommen.",
   "Your trades and your numbers, kept on this computer.": "Deine Trades und deine Zahlen, gespeichert auf diesem Computer.",
+  "Top gainer": "Größter Gewinner",
+  "Top loser": "Größter Verlierer",
+  "Biggest company": "Größtes Unternehmen",
+  "Up and down": "Gewinner und Verlierer",
 };

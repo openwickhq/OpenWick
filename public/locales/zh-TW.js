@@ -2998,4 +2998,8 @@ export default {
   "Filter stocks, indices and coins by the numbers that matter to you.": "按你在意的數據篩選股票、指數和加密貨幣。",
   "Headlines for your market and the coins, as they come in.": "你的市場和加密貨幣的新聞標題，隨時更新。",
   "Your trades and your numbers, kept on this computer.": "你的交易和數據，儲存在這台電腦上。",
+  "Top gainer": "漲幅最大",
+  "Top loser": "跌幅最大",
+  "Biggest company": "最大公司",
+  "Up and down": "漲跌家數",
 };

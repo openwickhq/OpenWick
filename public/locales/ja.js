@@ -2998,4 +2998,8 @@ export default {
   "Filter stocks, indices and coins by the numbers that matter to you.": "大切な数字で株、指数、暗号資産を絞り込みます。",
   "Headlines for your market and the coins, as they come in.": "あなたの市場と暗号資産のヘッドラインを、届いた順に。",
   "Your trades and your numbers, kept on this computer.": "あなたのトレードと数字を、このコンピューターに保存します。",
+  "Top gainer": "値上がり率トップ",
+  "Top loser": "値下がり率トップ",
+  "Biggest company": "時価総額トップ",
+  "Up and down": "値上がり・値下がり",
 };

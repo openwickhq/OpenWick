@@ -2998,4 +2998,8 @@ export default {
   "Filter stocks, indices and coins by the numbers that matter to you.": "중요한 숫자로 주식, 지수, 코인을 걸러 보세요.",
   "Headlines for your market and the coins, as they come in.": "내 시장과 코인의 헤드라인을 들어오는 대로.",
   "Your trades and your numbers, kept on this computer.": "내 거래와 숫자를 이 컴퓨터에 보관합니다.",
+  "Top gainer": "최대 상승",
+  "Top loser": "최대 하락",
+  "Biggest company": "최대 기업",
+  "Up and down": "상승과 하락",
 };

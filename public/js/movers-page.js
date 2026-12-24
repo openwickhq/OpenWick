@@ -89,6 +89,7 @@ function drawStocks() {
   if (!st.sort) (st.sort = "changePct"), (st.dir = gain ? -1 : 1);
   const getters = { ticker: (r) => r.ticker, sector: (r) => r.sector || "", price: (r) => r.price, abs: absChange, changePct: (r) => r.changePct, marketCap: (r) => r.marketCap, fromHigh: (r) => r.fromHigh, vsSma200: (r) => r.vsSma200 };
   const rows = sortRows(list, getters);
+  drawSummary(inIndex);
   $("#table").innerHTML = `<thead><tr><th class="l">#</th>${th("ticker", loc("Stock"), "l")}${th("sector", loc("Sector"), "l opt2")}${th("price", loc("Price"))}${th("abs", loc("Change"), "opt1")}${th("changePct", loc("Change %"))}${th("marketCap", loc("Market cap"))}${th("fromHigh", loc("From 52W high"))}${th("vsSma200", loc("vs 200-day avg"))}<th class="why-h"></th></tr></thead><tbody>${rows.map((r, i) => `<tr data-href="${esc(pageUrl(r.symbol))}">
     <td class="l muted">${i + 1}</td>
     <td class="l"><div class="sym-cell">${starButton(r.symbol)}<a class="sym" href="${esc(pageUrl(r.symbol))}">${badge(r.symbol, r.ticker)}<span><b>${esc(r.ticker)}</b><small title="${esc(r.name || "")}">${esc([r.name, capName(r.capClass)].filter(Boolean).join(" · "))}</small></span></a></div></td>
@@ -111,7 +112,21 @@ function drawStocks() {
   ].filter(Boolean).join(" ");
 }
 
+// Today at a glance above the list: its top gainer and loser, its biggest company and how many rose.
+function drawSummary(rows) {
+  const box = $("#sum");
+  box.classList.toggle("hidden", !rows.length);
+  if (!rows.length) return;
+  const by = (f) => rows.reduce((a, b) => (f(b) > f(a) ? b : a));
+  const top = by((r) => r.changePct), low = by((r) => -r.changePct), big = by((r) => r.marketCap ?? -1);
+  const card = (label, r) => `<a class="mv-card" href="${esc(pageUrl(r.symbol))}"><span class="mv-lbl">${esc(label)}</span><b class="mv-tk">${esc(r.ticker)}</b><small title="${esc(r.name || "")}">${esc(r.name || "")}</small><span class="mv-chg ${Math.abs(r.changePct) < 0.005 ? "" : cls(r.changePct)}">${fmtPct(r.changePct)}</span></a>`;
+  const up = rows.filter((r) => r.changePct > 0.0001).length, down = rows.filter((r) => r.changePct < -0.0001).length;
+  box.innerHTML = card(loc("Top gainer"), top) + card(loc("Top loser"), low) + card(loc("Biggest company"), big)
+    + `<div class="mv-card"><span class="mv-lbl">${esc(loc("Up and down"))}</span><b class="mv-tk"><span class="up">${up}</span> <span class="muted">/</span> <span class="down">${down}</span></b><small>${esc(loc("{n} up", { n: up }))} · ${esc(loc("{n} down", { n: down }))} · ${esc(loc("{n} unchanged", { n: rows.length - up - down }))}</small><div class="b-ad-bar"><span class="u" style="flex:${up}"></span><span class="f" style="flex:${rows.length - up - down}"></span><span class="d" style="flex:${down}"></span></div></div>`;
+}
+
 function drawIndices() {
+  $("#sum").classList.add("hidden");
   const bySlug = new Map(members.map((m) => [slugOf(m.name), m]));
   // Other countries' sectors come from the main list; their "Indices" group is every index and fund.
   const list = !INDIA && st.group === "sector"
