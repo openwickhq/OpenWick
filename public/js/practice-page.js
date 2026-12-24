@@ -320,7 +320,7 @@ function page() {
       <p>${esc(loc("Read the chart, then say whether the price is higher or lower a few bars later. The name, the dates and the real prices stay hidden until you answer."))}</p></div>
     <div class="pg">
       <div class="pg-col"><section class="pg-play panel">
-        <div class="pg-bar"><span class="spacer"></span><div class="seg small" id="pgTf"></div><div class="seg small" id="pgHorizon"></div></div>
+        <div class="pg-bar"><div class="seg small" id="pgTf"></div><div class="seg small" id="pgHorizon"></div></div>
         <div class="pg-chart" id="pgChart"><div class="pg-future" id="pgFuture" hidden><span></span></div><div class="pg-msg" id="pgMsg" hidden></div></div>
         <div class="pg-actions" id="pgActions"></div>
         <div class="pg-result" id="pgResult" hidden></div>
