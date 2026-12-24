@@ -375,10 +375,13 @@ function fitHeader(header) {
       search.querySelector("input").focus();
     }
   });
+  // Squeezed below its full width, the search box has no room for both its text and the Ctrl K hint,
+  // which the first fold hides.
+  const squeezed = () => !header.classList.contains("f1") && search.offsetWidth < 210;
   const fit = () => {
     header.classList.remove(...FOLDS);
     for (const f of FOLDS) {
-      if (header.scrollWidth <= header.clientWidth + 1) break;
+      if (header.scrollWidth <= header.clientWidth + 1 && !squeezed()) break;
       header.classList.add(f);
     }
   };
