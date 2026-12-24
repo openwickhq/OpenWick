@@ -396,6 +396,7 @@ async function handle(req, res) {
     if (p === "/whats-new") return serveStatic(res, PUBLIC, "whats-new.html");
     if (p === "/journal") return serveStatic(res, PUBLIC, "journal.html");
     if (p === "/calculators") return serveStatic(res, PUBLIC, "calculators.html");
+    if (p === "/practice") return serveStatic(res, PUBLIC, "practice.html");
     if (p === "/chart" || p === "/chart/" || p === "/index.html")
       return serveStatic(res, PUBLIC, "index.html");
     if (p.startsWith("/custom/")) {

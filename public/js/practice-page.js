@@ -1,0 +1,367 @@
+// The Practice page (/practice): a chart-reading game. Each round shows 120 daily (or weekly) bars of
+// a random symbol from one of the six markets' main lists or the top coins, with the name, the dates
+// and the real prices hidden (rebased so the last close is 100). The player says Up, Down or Skip
+// for the next 5, 10 or 20 bars; the bars then play in, the score is the percent move in the
+// direction picked, and the symbol, market and date are shown with a link to that chart at that
+// date. Picking and scoring are public/lib/practice.js. Choices and totals stay in localStorage.
+import { api, esc, ticker } from "./api.js";
+import { $, mountSite, onThemeChange } from "./site.js";
+import { lang, loc } from "./i18n.js";
+import { countryByCode, shortName } from "../lib/markets.js";
+import SYMBOLS from "./symbol-index.js";
+import * as P from "../lib/practice.js";
+
+const LW = window.LightweightCharts;
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+// ---------- kept on this computer ----------
+const SAVE = "ow.practice", STATS = "ow.practice.stats";
+const readJson = (k) => {
+  try {
+    return JSON.parse(localStorage.getItem(k) || "null");
+  } catch {
+    return null;
+  }
+};
+const writeJson = (k, v) => {
+  try {
+    localStorage.setItem(k, JSON.stringify(v));
+  } catch {
+    /* private mode or full */
+  }
+};
+const saved = readJson(SAVE) || {};
+const opts = {
+  tf: saved.tf === "1W" ? "1W" : "1D",
+  horizon: P.HORIZONS.includes(saved.horizon) ? saved.horizon : 10,
+  markets: Array.isArray(saved.markets) ? saved.markets.filter((m) => P.MARKETS.includes(m)) : [...P.MARKETS],
+};
+if (!opts.markets.length) opts.markets = [...P.MARKETS];
+const keepOpts = () => writeJson(SAVE, opts);
+let stats = P.readStats(readJson(STATS));
+
+// ---------- numbers ----------
+const nf = (d) => new Intl.NumberFormat(lang, { minimumFractionDigits: d, maximumFractionDigits: d });
+const pct = (v) => (Number.isFinite(v) ? `${v > 0 ? "+" : ""}${nf(2).format(v).replace(/^-/, "−")}%` : "—");
+const tone = (v) => (!Number.isFinite(v) || v === 0 ? "" : v > 0 ? "up" : "down");
+const marketName = (m) => loc(shortName(countryByCode[m]));
+const dateText = (t) => new Date(t * 1000).toLocaleDateString(lang, { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" });
+
+// ---------- rounds ----------
+const POOL = P.buildPool(SYMBOLS);
+const rand = (() => {
+  const a = new Uint32Array(1);
+  crypto.getRandomValues(a);
+  return P.seeded(a[0]);
+})();
+const recent = [];
+// Daily bars: about ten years; weekly: about fifteen.
+const LIMIT = { "1D": 2500, "1W": 800 };
+
+// Finds a symbol with enough history and a bar to stop at. Tries a few symbols before giving up.
+async function makeRound(tf) {
+  let lastErr = null;
+  for (let tries = 0; tries < 6; tries++) {
+    const s = P.pickSymbol(rand, POOL, opts.markets, recent);
+    if (!s) break;
+    try {
+      const r = await api.candles(s.symbol, tf, LIMIT[tf]);
+      // The newest bar may not have closed yet.
+      const bars = P.cleanBars(r.candles).slice(0, -1);
+      const i = P.pickDecision(rand, bars.length);
+      if (i < 0) continue;
+      recent.push(s.symbol);
+      if (recent.length > 30) recent.shift();
+      return { ...s, symbol: r.symbol || s.symbol, tf, bars, i };
+    } catch (e) {
+      lastErr = e;
+    }
+  }
+  throw lastErr || new Error("no symbol");
+}
+
+let round = null, next = null, phase = "loading", choice = null, roundNo = 0, timer = 0;
+// The next round loads while this one is played, so Enter shows it straight away.
+const prefetch = () => {
+  const tf = opts.tf, key = opts.markets.join();
+  const p = makeRound(tf);
+  p.catch(() => {});
+  next = { tf, key, p };
+};
+async function startRound() {
+  clearInterval(timer);
+  phase = "loading";
+  choice = null;
+  drawActions();
+  showMsg(loc("Picking a chart…"));
+  const ready = next && next.tf === opts.tf && next.key === opts.markets.join() ? next.p : makeRound(opts.tf);
+  next = null;
+  try {
+    round = await ready;
+  } catch {
+    phase = "error";
+    showMsg(loc("No chart could be loaded just now. Check the connection and try again."), true);
+    drawActions();
+    return;
+  }
+  roundNo += 1;
+  phase = "guess";
+  drawRound();
+  drawActions();
+  prefetch();
+}
+
+// ---------- the chart ----------
+let chart = null, candles = null, vols = null, view = null;
+function makeChart() {
+  const el = $("#pgChart");
+  chart?.remove?.();
+  el.querySelector(".pg-canvas")?.remove();
+  const box = document.createElement("div");
+  box.className = "pg-canvas";
+  el.prepend(box);
+  const line = { color: css("--chart-crosshair"), labelBackgroundColor: css("--chart-crosshair-label") };
+  chart = LW.createChart(box, {
+    autoSize: true,
+    layout: { background: { type: "solid", color: css("--chart-bg") }, textColor: css("--chart-text"), fontSize: 11, attributionLogo: false },
+    grid: { vertLines: { visible: false }, horzLines: { color: css("--chart-grid") } },
+    rightPriceScale: { borderVisible: false, scaleMargins: { top: 0.08, bottom: 0.22 } },
+    timeScale: { visible: false, borderVisible: false },
+    crosshair: { mode: LW.CrosshairMode.Normal, vertLine: { ...line, labelVisible: false }, horzLine: line },
+    localization: { priceFormatter: (v) => nf(2).format(v) },
+    handleScroll: false,
+    handleScale: false,
+  });
+  candles = chart.addSeries(LW.CandlestickSeries, { upColor: css("--candle-up"), downColor: css("--candle-down"), borderVisible: false, wickUpColor: css("--wick-up"), wickDownColor: css("--wick-down"), priceLineVisible: false, lastValueVisible: false });
+  vols = chart.addSeries(LW.HistogramSeries, { priceScaleId: "vol", priceLineVisible: false, lastValueVisible: false, priceFormat: { type: "volume" } });
+  chart.priceScale("vol").applyOptions({ scaleMargins: { top: 0.82, bottom: 0 }, visible: false });
+  candles.createPriceLine({ price: 100, color: css("--muted"), lineWidth: 1, lineStyle: LW.LineStyle.Dashed, axisLabelVisible: true, title: "" });
+  chart.timeScale().subscribeVisibleLogicalRangeChange(placeBox);
+  chart.timeScale().subscribeSizeChange(placeBox);
+}
+// "#18a57b" or "rgb(24, 165, 123)" -> "rgba(24, 165, 123, a)": the chart draws on a canvas, which needs plain colours.
+const tint = (c, a) => {
+  const h = /^#([0-9a-f]{3,8})$/i.exec(c)?.[1];
+  const hex = h?.length === 3 || h?.length === 4 ? [...h.slice(0, 3)].map((x) => x + x).join("") : h?.length >= 6 ? h.slice(0, 6) : null;
+  const n = hex ? parseInt(hex, 16) : null;
+  const rgb = n != null ? [(n >> 16) & 255, (n >> 8) & 255, n & 255] : /rgba?\(([^)]+)\)/.exec(c)?.[1].split(",").slice(0, 3).map(Number);
+  return rgb?.length === 3 && rgb.every(Number.isFinite) ? `rgba(${rgb.join(", ")}, ${a})` : c;
+};
+const volBar = (b) => ({ time: b.time, value: b.volume ?? 0, color: tint(css(b.close >= b.open ? "--candle-up" : "--candle-down"), 0.35) });
+// The bars shown so far: the round's past, plus the future ones played in.
+function setBars(n = 0) {
+  const shown = [...view.past, ...view.future.slice(0, n)];
+  candles.setData(shown.map(({ time, open, high, low, close }) => ({ time, open, high, low, close })));
+  vols.setData(view.past[0].volume == null ? [] : shown.map(volBar));
+  fitRange();
+}
+const fitRange = () => {
+  chart.timeScale().setVisibleLogicalRange({ from: -1, to: view.past.length + opts.horizon + 1.5 });
+  requestAnimationFrame(placeBox);
+};
+// The space for the bars still to come: a dashed line after the last bar, with how many there are.
+function placeBox() {
+  const fut = $("#pgFuture");
+  if (!fut || !view || !chart) return;
+  const ts = chart.timeScale();
+  // Halfway between two bars (the library places whole bars only).
+  const mid = (i) => {
+    const a = ts.logicalToCoordinate(i - 1), b = ts.logicalToCoordinate(i);
+    return a == null || b == null ? null : (a + b) / 2;
+  };
+  const x0 = mid(view.past.length), x1 = mid(view.past.length + opts.horizon);
+  if (x0 == null || x1 == null) return (fut.hidden = true);
+  fut.hidden = false;
+  fut.style.left = `${x0}px`;
+  fut.style.width = `${Math.max(0, x1 - x0)}px`;
+  const label = fut.querySelector("span");
+  label.textContent = loc("Next {n} bars", { n: opts.horizon });
+  // On a narrow chart the space is too small for its label.
+  label.hidden = false;
+  label.hidden = label.offsetWidth + 12 > x1 - x0;
+}
+
+function showMsg(text, retry = false) {
+  const m = $("#pgMsg");
+  m.hidden = false;
+  m.innerHTML = `<p>${esc(text)}</p>${retry ? `<button type="button" class="pg-btn" id="pgRetry">${esc(loc("Try again"))}</button>` : ""}`;
+  if (retry) $("#pgRetry").onclick = () => startRound();
+  $("#pgResult").hidden = true;
+}
+
+function drawRound() {
+  $("#pgMsg").hidden = true;
+  $("#pgResult").hidden = true;
+  $("#pgResult").innerHTML = "";
+  view = P.roundView(round.bars, round.i, { horizon: opts.horizon });
+  if (!chart) makeChart();
+  setBars(0);
+  $("#pgRound").textContent = loc("Round {n}", { n: roundNo });
+}
+
+// ---------- playing a round ----------
+function answer(c) {
+  if (phase !== "guess") return;
+  choice = c;
+  phase = "playing";
+  drawActions();
+  // The horizon picked now is the one scored.
+  view = P.roundView(round.bars, round.i, { horizon: opts.horizon });
+  let n = 0;
+  const step = Math.max(40, Math.round(900 / opts.horizon));
+  timer = setInterval(() => {
+    n += 1;
+    setBars(n);
+    if (n >= view.future.length) {
+      clearInterval(timer);
+      finish();
+    }
+  }, step);
+}
+
+function finish() {
+  const move = P.moveOf(round.bars, round.i, opts.horizon);
+  const score = P.scoreOf(choice, move);
+  stats = P.addResult(stats, choice, score);
+  writeJson(STATS, stats);
+  phase = "done";
+  drawStats();
+  drawActions();
+  const t = round.bars[round.i].time;
+  const when = round.tf === "1W" ? loc("Week of {date}", { date: dateText(t) }) : dateText(t);
+  const href = `/chart?symbol=${encodeURIComponent(round.symbol)}&tf=${round.tf}&date=${t}`;
+  const head = choice === "skip"
+    ? `<div class="pg-score"><b>${esc(loc("Skipped"))}</b><span>${esc(loc("Not counted in your results."))}</span></div>`
+    : `<div class="pg-score"><b class="${tone(score)}">${pct(score)}</b><span>${esc(choice === "up" ? loc("You picked Up.") : loc("You picked Down."))} ${esc(loc("Your score is the move in that direction."))}</span></div>`;
+  const r = $("#pgResult");
+  r.hidden = false;
+  r.innerHTML = `<div class="pg-res">${head}
+      <p class="pg-moved">${esc(loc("The price moved {move} over the next {n} bars.", { move: pct(move), n: opts.horizon }))}</p>
+      <div class="pg-reveal"><b>${esc(round.name)}</b> <span class="muted">${esc(ticker(round.symbol))}</span><div class="muted">${esc(marketName(round.market))} · ${esc(when)}</div></div></div>
+    <div class="pg-go"><button type="button" class="pg-btn pg-next" data-a="next">${esc(loc("Next round"))}<kbd>Enter</kbd></button>
+      <a class="go" href="${esc(href)}"><span>${esc(loc("Open this chart at that date"))}</span><svg class="go-ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M12.5 6.5 18 12l-5.5 5.5" /></svg></a></div>`;
+  r.querySelector(".pg-next").onclick = () => act("next");
+}
+
+// ---------- the page ----------
+const ARROW_UP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" /></svg>';
+const ARROW_DOWN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6" /></svg>';
+function drawActions() {
+  const a = $("#pgActions");
+  // After a round, its result holds the Next round button.
+  a.hidden = phase === "done" || phase === "error";
+  if (a.hidden) return (a.innerHTML = "");
+  const off = phase !== "guess" ? " disabled" : "";
+  a.innerHTML = `<button type="button" class="pg-btn pg-up${choice === "up" ? " on" : ""}" data-a="up"${off}>${ARROW_UP}${esc(loc("Up"))}<kbd>↑</kbd></button>
+    <button type="button" class="pg-btn pg-down${choice === "down" ? " on" : ""}" data-a="down"${off}>${ARROW_DOWN}${esc(loc("Down"))}<kbd>↓</kbd></button>
+    <button type="button" class="pg-btn pg-skip${choice === "skip" ? " on" : ""}" data-a="skip"${off}>${esc(loc("Skip"))}<kbd>S</kbd></button>`;
+}
+const act = (k) => (k === "next" ? phase === "done" && startRound() : answer(k));
+
+function drawStats() {
+  const s = P.summary(stats);
+  const cell = (label, value, cls = "") => `<div><span class="muted">${esc(label)}</span><b class="${cls}">${value}</b></div>`;
+  $("#pgStats").innerHTML = cell(loc("Rounds"), nf(0).format(s.rounds)) +
+    cell(loc("Hit rate"), s.hitRate == null ? "—" : `${nf(0).format(s.hitRate)}%`) +
+    cell(loc("Average"), pct(s.average), tone(s.average)) +
+    cell(loc("Streak"), nf(0).format(s.streak)) +
+    cell(loc("Best streak"), nf(0).format(s.best)) +
+    cell(loc("Skipped"), nf(0).format(s.skips));
+}
+
+function drawOptions() {
+  const seg = (id, items, cur) => ($(id).innerHTML = items.map(([k, l]) => `<button type="button" data-k="${k}" class="${String(k) === String(cur) ? "active" : ""}">${esc(l)}</button>`).join(""));
+  seg("#pgTf", [["1D", loc("Daily bars")], ["1W", loc("Weekly bars")]], opts.tf);
+  seg("#pgHorizon", P.HORIZONS.map((n) => [n, loc("{n} bars", { n })]), opts.horizon);
+  $("#pgMarkets").innerHTML = P.MARKETS.filter((m) => POOL[m].length).map((m) => `<button type="button" class="chip${opts.markets.includes(m) ? " active" : ""}" data-m="${m}" aria-pressed="${opts.markets.includes(m)}">${esc(marketName(m))}</button>`).join("");
+}
+
+function page() {
+  $("#pgMain").innerHTML = `
+    <div class="pg-hero"><h1>${esc(loc("Practice"))}</h1>
+      <p>${esc(loc("Read the chart, then say whether the price is higher or lower a few bars later. The name, the dates and the real prices stay hidden until you answer."))}</p></div>
+    <div class="pg">
+      <section class="pg-play panel">
+        <div class="pg-bar"><b id="pgRound"></b><span class="spacer"></span><div class="seg small" id="pgTf"></div><div class="seg small" id="pgHorizon"></div></div>
+        <div class="pg-chart" id="pgChart"><div class="pg-future" id="pgFuture" hidden><span></span></div><div class="pg-msg" id="pgMsg" hidden></div></div>
+        <div class="pg-actions" id="pgActions"></div>
+        <div class="pg-result" id="pgResult" hidden></div>
+      </section>
+      <aside class="pg-side">
+        <div class="panel"><h3>${esc(loc("Your results"))}</h3><div class="pg-stats" id="pgStats"></div>
+          <p class="pg-small">${esc(loc("Hit rate and average leave out skipped rounds. Kept on this computer."))}</p>
+          <button type="button" class="pg-link" id="pgReset">${esc(loc("Reset"))}</button></div>
+        <div class="panel"><h3>${esc(loc("Markets"))}</h3><div class="pg-markets" id="pgMarkets"></div>
+          <p class="pg-small">${esc(loc("Each market picked has the same chance. Stocks come from each country's main list, coins from the top 100."))}</p></div>
+        <p class="pg-small pg-keys">${esc(loc("Keys: ↑ up, ↓ down, S skip, Enter for the next round."))}</p>
+      </aside>
+    </div>
+    <p class="pg-note">${esc(loc("This is practice for reading charts, not a way to predict prices."))}</p>`;
+  drawOptions();
+  drawStats();
+  drawActions();
+
+  $("#pgActions").onclick = (e) => {
+    const k = e.target.closest("[data-a]")?.dataset.a;
+    if (k) act(k);
+  };
+  $("#pgTf").onclick = (e) => {
+    const k = e.target.closest("[data-k]")?.dataset.k;
+    if (!k || k === opts.tf || phase === "playing") return;
+    opts.tf = k;
+    keepOpts();
+    drawOptions();
+    // A new interval is a new round (an unanswered one isn't counted).
+    startRound();
+  };
+  $("#pgHorizon").onclick = (e) => {
+    const k = Number(e.target.closest("[data-k]")?.dataset.k);
+    if (!k || k === opts.horizon || phase === "playing") return;
+    opts.horizon = k;
+    keepOpts();
+    drawOptions();
+    if (view && phase === "guess") fitRange();
+  };
+  $("#pgMarkets").onclick = (e) => {
+    const m = e.target.closest("[data-m]")?.dataset.m;
+    if (!m) return;
+    const on = opts.markets.includes(m);
+    // At least one market stays picked.
+    if (on && opts.markets.length === 1) return;
+    opts.markets = on ? opts.markets.filter((x) => x !== m) : P.MARKETS.filter((x) => x === m || opts.markets.includes(x));
+    keepOpts();
+    drawOptions();
+    // The next round follows the new choice.
+    if (phase === "done" || phase === "guess") prefetch();
+  };
+  $("#pgReset").onclick = () => {
+    stats = P.emptyStats();
+    writeJson(STATS, stats);
+    drawStats();
+  };
+}
+
+document.addEventListener("keydown", (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) || document.querySelector("dialog[open], .dd-menu")) return;
+  const k = e.key === "ArrowUp" ? "up" : e.key === "ArrowDown" ? "down" : e.key === "s" || e.key === "S" ? "skip" : e.key === "Enter" ? "next" : null;
+  if (!k) return;
+  // Enter on a focused button or link does its own thing.
+  if (k === "next" && document.activeElement?.closest?.("a, button:not([data-a])")) return;
+  e.preventDefault();
+  act(k);
+});
+
+await mountSite("practice");
+page();
+if (!LW) {
+  phase = "error";
+  showMsg(loc("The chart library didn't load. An ad blocker is the usual cause."));
+  drawActions();
+} else {
+  onThemeChange(() => {
+    if (!view) return;
+    makeChart();
+    setBars(phase === "guess" || phase === "loading" ? 0 : view.future.length);
+  });
+  startRound();
+}

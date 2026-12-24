@@ -282,7 +282,7 @@ function openLangMenu(btn) {
   wireMenu(m, btn);
 }
 
-// The site menu (☰, before the brand): Portfolio, Notes, the language and Settings, and on a narrow
+// The site menu (☰, before the brand): Portfolio, Notes, Practice, the language and Settings, and on a narrow
 // window the page links too. The language row opens the list of languages in the same panel, with a
 // way back; Settings opens the chart's Settings window.
 const MM = {
@@ -296,6 +296,7 @@ const MM = {
   notes: '<path d="M14 4H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9zM14 4v5h5M8.5 13h7M8.5 16.5h4.5" />',
   networth: '<path d="M4 19.5h16M6 16.5v-4M10 16.5V9M14 16.5v-5.5M18 16.5V6" /><path d="M5.5 9.5 10 5.5l4 3 4.5-4" />',
   review: '<rect x="4" y="5.5" width="16" height="14" rx="2" /><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4M8 14.5l2.5 2 5-4.5" />',
+  practice: '<circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="4" /><path d="M12 12h.01" />',
   lang: '<path d="M4 5.5h9M8.5 3.5v2M11 5.5c-.6 3.4-2.8 6.4-6.5 8.5M6.5 9c1.2 2.2 3 3.8 5.2 4.8M12.5 20.5l4-9 4 9M14 17.5h5" />',
   settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
   next: '<path d="M9.5 6.5 15 12l-5.5 5.5" />',
@@ -310,7 +311,7 @@ function menuMain(active, header) {
   const hidden = (sel) => { const el = header.querySelector(sel); return !el || !el.offsetParent; };
   const pages = hidden(".h-links") ? [...LINKS, ...(hidden(".h-btn") ? [["chart", "/chart", loc("Charts")]] : [])] : [];
   return (pages.length ? pages.map(link).join("") + '<div class="mm-sep"></div>' : "") +
-    [["portfolio", "/portfolio", loc("Portfolio")], ["networth", "/net-worth", loc("Net worth")], ["notes", "/notes", loc("Notes")], ["review", "/review", loc("Weekly review")]].map(link).join("") +
+    [["portfolio", "/portfolio", loc("Portfolio")], ["networth", "/net-worth", loc("Net worth")], ["notes", "/notes", loc("Notes")], ["review", "/review", loc("Weekly review")], ["practice", "/practice", loc("Practice")]].map(link).join("") +
     '<div class="mm-sep"></div>' +
     `<button role="menuitem" class="mm-row" data-lang>${mmIcon("lang")}<span class="mm-name">${loc("Language")}</span><span class="mm-val">${esc(langName())}</span>${mmIcon("next", "mm-go")}</button>` +
     `<button role="menuitem" class="mm-row" data-href="/chart#settings/appearance">${mmIcon("settings")}<span class="mm-name">${loc("Settings")}</span></button>`;
@@ -390,7 +391,7 @@ export async function mountSite(active) {
   await firstRun();
   const header = $("header.h-nav");
   const mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
-  header.innerHTML = `<button class="h-icon h-menu${["portfolio", "networth", "notes", "review"].includes(active) ? " active" : ""}" id="menuBtn" title="${loc("Menu")}" aria-label="${loc("Menu")}" aria-haspopup="menu" aria-expanded="false">${MENU_ICON}</button>
+  header.innerHTML = `<button class="h-icon h-menu${["portfolio", "networth", "notes", "review", "practice"].includes(active) ? " active" : ""}" id="menuBtn" title="${loc("Menu")}" aria-label="${loc("Menu")}" aria-haspopup="menu" aria-expanded="false">${MENU_ICON}</button>
     <a class="h-brand" href="/">${LOGO}<span>OpenWick</span></a>
     <nav class="h-links">${LINKS.map(([k, href, label]) => `<a href="${href}" class="${k === active ? "active" : ""}"${k === active ? ' aria-current="page"' : ""}>${label}</a>`).join("")}</nav>
     <span class="spacer"></span>

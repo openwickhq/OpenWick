@@ -747,7 +747,7 @@ class App {
       this.syncToolbar();
       this.panels?.onActiveChange?.();
       if (this.pendingReplay && (!this.pendingReplay.tf || this.pendingReplay.tf === pane.cfg.tf)) this.replayFromJournal(pane);
-      if (this.pendingDate?.symbol === pane.cfg.symbol && (!this.pendingDate.tf || this.pendingDate.tf === pane.cfg.tf)) this.showDate(pane);
+      if (this.pendingDate?.symbol === pane.cfg.symbol && (!this.pendingDate.tf || this.pendingDate.tf === pane.cfg.tf)) this.showPendingDate(pane);
     }
   }
   async replayFromJournal(pane) {
@@ -761,7 +761,7 @@ class App {
     this.toast(loc("Replaying from 30 bars before your entry. Press play, or step forward bar by bar."));
   }
 
-  async showDate(pane) {
+  async showPendingDate(pane) {
     const { t } = this.pendingDate;
     this.pendingDate = null;
     await null; // the background history load starts just after onPaneLoaded
