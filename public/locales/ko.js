@@ -3002,4 +3002,8 @@ export default {
   "Top loser": "최대 하락",
   "Biggest company": "최대 기업",
   "Up and down": "상승과 하락",
+  "Your holdings, what they're worth and how they move together.": "보유 종목, 그 가치, 그리고 함께 움직이는 방식.",
+  "What you own, what you owe, and how it changes month by month.": "가진 것과 빚진 것, 그리고 매달 어떻게 바뀌는지.",
+  "Trade plans, ideas and lessons, tagged and kept on this computer.": "매매 계획, 아이디어, 교훈을 태그와 함께 이 컴퓨터에 보관합니다.",
+  "Your week in one place: markets, holdings, trades and notes.": "한 주를 한곳에서: 시장, 보유 종목, 거래, 노트.",
 };

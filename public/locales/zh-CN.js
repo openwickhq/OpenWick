@@ -3002,4 +3002,8 @@ export default {
   "Top loser": "跌幅最大",
   "Biggest company": "最大公司",
   "Up and down": "涨跌家数",
+  "Your holdings, what they're worth and how they move together.": "你的持仓、市值以及它们如何联动。",
+  "What you own, what you owe, and how it changes month by month.": "你拥有什么、欠了什么，以及它每月如何变化。",
+  "Trade plans, ideas and lessons, tagged and kept on this computer.": "交易计划、想法和心得，加上标签保存在这台电脑上。",
+  "Your week in one place: markets, holdings, trades and notes.": "一周尽在一处：市场、持仓、交易和笔记。",
 };

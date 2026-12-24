@@ -3002,4 +3002,8 @@ export default {
   "Top loser": "Maior queda",
   "Biggest company": "Maior empresa",
   "Up and down": "Altas e baixas",
+  "Your holdings, what they're worth and how they move together.": "Seus ativos, quanto valem e como se movem juntos.",
+  "What you own, what you owe, and how it changes month by month.": "O que você tem, o que deve e como isso muda mês a mês.",
+  "Trade plans, ideas and lessons, tagged and kept on this computer.": "Planos de operação, ideias e lições, com tags e guardados neste computador.",
+  "Your week in one place: markets, holdings, trades and notes.": "Sua semana em um só lugar: mercados, ativos, operações e notas.",
 };

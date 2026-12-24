@@ -426,6 +426,10 @@ export async function mountSite(active) {
     screener: ["main .pg-head", loc("Screener"), loc("Filter stocks, indices and coins by the numbers that matter to you."), "funnel"],
     news: ["main .pg-head", loc("News"), loc("Headlines for your market and the coins, as they come in."), "paper"],
     journal: [".jn-bar", loc("Journal"), loc("Your trades and your numbers, kept on this computer."), "notebook"],
+    portfolio: ["main.pf .pg-head", loc("Portfolio"), loc("Your holdings, what they're worth and how they move together."), "ring"],
+    networth: ["#nwHeroAt", loc("Net worth"), loc("What you own, what you owe, and how it changes month by month."), "stacks"],
+    notes: ["main .pg-head", loc("Notes"), loc("Trade plans, ideas and lessons, tagged and kept on this computer."), "cards"],
+    review: ["main.wr .pg-head", loc("Weekly review"), loc("Your week in one place: markets, holdings, trades and notes."), "week"],
   }[active];
   const heroAt = hero && document.querySelector(hero[0]);
   if (heroAt) import("./page-hero.js").then((m) => m.mountHero(heroAt, hero[1], hero[2], hero[3]));

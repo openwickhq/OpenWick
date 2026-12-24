@@ -8,7 +8,8 @@ import { esc } from "./api.js";
 import { lang } from "./i18n.js";
 
 const W = 360, H = 120;
-const VIEW = { globe: [178, 0, 144, 120], funnel: [164, 0, 172, 120], paper: [170, 2, 192, 116], notebook: [180, 0, 182, 120], keypad: [184, 0, 178, 120] };
+const VIEW = { globe: [178, 0, 144, 120], funnel: [164, 0, 172, 120], paper: [170, 2, 192, 116], notebook: [180, 0, 182, 120], keypad: [184, 0, 178, 120],
+  ring: [176, 0, 180, 120], stacks: [176, 0, 180, 120], cards: [178, 0, 180, 120], week: [174, 4, 184, 112] };
 const ms = (v) => `style="--d:${Math.round(v)}ms"`;
 
 // The header goes in front of `before`; the page's own title there is then hidden (.has-ph).
@@ -21,7 +22,7 @@ export function mountHero(before, title, text, kind) {
   drawArt(box.querySelector(".ph-art"), kind);
 }
 export function drawArt(fig, kind) {
-  const scene = { globe, funnel, paper, notebook, keypad }[kind];
+  const scene = { globe, funnel, paper, notebook, keypad, ring, stacks, cards, week }[kind];
   if (!scene) return (fig.hidden = true);
   // Each scene is drawn on the right of a 360 by 120 sheet; the view crops to it so it fills its space.
   const [x, y, w, h] = VIEW[kind];
@@ -105,4 +106,72 @@ function keypad() {
     out += `<g class="ph-key${k === "=" ? " eq" : ""}${at ? " hit" : ""}"${at ? ` ${ms(200 + at[0] * 150)}` : ""}><rect x="${kx}" y="${ky}" width="38" height="15" rx="4" /><text x="${kx + 19}" y="${ky + 11}" text-anchor="middle">${esc(k)}</text></g>`;
   });
   return out;
+}
+
+// Portfolio: a ring of holdings drawing in slice by slice and turning slowly, beside its legend.
+function ring() {
+  const cx = 304, cy = 60, r = 42, share = [34, 24, 18, 14, 10], tone = ["up", "t1", "t2", "t3", "t4"];
+  let at = 0, out = `<g class="ph-spin">`;
+  share.forEach((v, i) => {
+    out += `<circle class="ph-seg ${tone[i]}" pathLength="100" cx="${cx}" cy="${cy}" r="${r}" style="stroke-dasharray:${v - 1.5} 100; stroke-dashoffset:${-at}; --d:${200 + i * 260}ms" />`;
+    at += v;
+  });
+  out += `</g><circle class="ph-dot" cx="${cx}" cy="${cy}" r="3" /><circle class="ph-ping" ${ms(1700)} cx="${cx}" cy="${cy}" r="9" />`;
+  share.forEach((v, i) => {
+    const y = 22 + i * 18;
+    out += `<rect class="ph-key-sw ${tone[i]}" ${ms(200 + i * 260)} x="182" y="${y}" width="8" height="8" rx="2" /><rect class="ph-write" ${ms(260 + i * 260)} x="196" y="${y + 2}" width="${v * 1.4}" height="4" rx="2" />`;
+  });
+  return out;
+}
+
+// Net worth: stacks of coins growing left to right, a line tracing over their tops.
+function stacks() {
+  const n = [2, 3, 3, 5, 6, 8], x0 = 186, gap = 28, base = 108, ch = 9;
+  let out = `<line class="ph-ln" x1="${x0 - 6}" x2="${x0 + gap * 5 + 30}" y1="${base + 1}" y2="${base + 1}" />`, t = 150, tops = [];
+  n.forEach((c, i) => {
+    for (let k = 0; k < c; k++) {
+      const top = k === c - 1 && i === n.length - 1;
+      out += `<rect class="ph-coin${top ? " up" : ""}" ${ms(t)} x="${x0 + i * gap}" y="${base - (k + 1) * ch}" width="22" height="${ch - 2}" rx="3.5" />`;
+      t += 70;
+    }
+    tops.push([x0 + i * gap + 11, base - c * ch - 8]);
+  });
+  out += `<path class="ph-arc" pathLength="1" ${ms(t + 100)} d="M${tops.map(([x, y]) => `${x} ${y}`).join(" L")}" />`;
+  const [lx, ly] = tops[tops.length - 1];
+  return out + `<circle class="ph-dot ph-late" ${ms(t + 900)} cx="${lx}" cy="${ly}" r="3" /><circle class="ph-ping" ${ms(t + 1200)} cx="${lx}" cy="${ly}" r="8" />`;
+}
+
+// Notes: index cards land on a pile; the top one is written on, then tagged and pinned.
+function cards() {
+  const x = 214, y = 14, w = 128, h = 90;
+  let out = "";
+  [[-7, -10, 6], [5, 8, 2], [0, 0, 0]].forEach(([rot, dx, dy], i) => {
+    out += `<rect class="ph-icard" x="${x + dx}" y="${y + dy}" width="${w}" height="${h}" rx="6" style="--r:${rot}deg; --d:${150 + i * 280}ms" />`;
+  });
+  [0, 1, 2].forEach((k) => {
+    const ly = y + 28 + k * 16, len = [92, 78, 54][k];
+    let d = `M${x + 14} ${ly}`;
+    for (let s = 0; s < len; s += 10) d += ` q2.5 ${s % 20 ? 3.5 : -3.5} 5 0 t5 0`;
+    out += `<path class="ph-pen" pathLength="1" ${ms(1100 + k * 520)} d="${d}" />`;
+  });
+  out += `<g class="ph-tag" ${ms(2800)}><rect x="${x + 14}" y="${y + h - 20}" width="40" height="13" rx="6.5" /><text x="${x + 34}" y="${y + h - 10.5}" text-anchor="middle">#</text></g>`;
+  return out + `<circle class="ph-pin" ${ms(3100)} cx="${x + w - 14}" cy="${y + 12}" r="4.5" />`;
+}
+
+// Weekly review: seven day boxes fill with the day's move, then the week is underlined to a dot.
+function week() {
+  const x0 = 180, bw = 22, gap = 3.5, top = 16, bh = 70, move = [0.5, -0.3, 0.8, 0.35, -0.6, 0, 0];
+  let out = "";
+  move.forEach((m, i) => {
+    const bx = x0 + i * (bw + gap), off = i > 4, t = 150 + i * 220;
+    out += `<rect class="ph-day${off ? " off" : ""}" ${ms(t)} x="${bx}" y="${top}" width="${bw}" height="${bh}" rx="5" />`;
+    if (m) {
+      const hh = Math.abs(m) * 34, mid = top + bh / 2;
+      out += `<rect class="ph-bar ${m > 0 ? "up" : "down"}" x="${bx + 6}" y="${m > 0 ? mid - hh : mid}" width="${bw - 12}" height="${hh}" rx="2" style="transform-origin: center ${mid}px; --d:${t + 160}ms" />`;
+    }
+  });
+  const end = x0 + 7 * (bw + gap) - gap;
+  out += `<line class="ph-ln" x1="${x0}" x2="${end}" y1="${top + bh / 2}" y2="${top + bh / 2}" />`;
+  out += `<path class="ph-arc" pathLength="1" ${ms(1900)} d="M${x0} ${top + bh + 14} L${end} ${top + bh + 14}" />`;
+  return out + `<circle class="ph-dot ph-late" ${ms(2700)} cx="${end}" cy="${top + bh + 14}" r="3" /><circle class="ph-ping" ${ms(3000)} cx="${end}" cy="${top + bh + 14}" r="8" />`;
 }

@@ -1496,6 +1496,35 @@ body.pz-full #pgMain { max-width: 1680px; padding: 0 20px 32px; }
 .ph-key text { fill: var(--muted); font-size: 10px; font-weight: 600; }
 .ph-key.hit rect { animation: ph-press 360ms ease-out both; animation-delay: var(--d); }
 .ph-key.eq.hit rect { animation-name: ph-press-eq; animation-fill-mode: forwards; }
+/* Portfolio: the ring */
+.ph-spin { transform-box: view-box; transform-origin: 304px 60px; animation: ph-spin 60s linear infinite; }
+.ph-art .ph-seg { fill: none; stroke-width: 14; stroke-linecap: butt; animation: ph-seg 700ms ease-out both; animation-delay: var(--d); }
+.ph-art .ph-seg { stroke: var(--text); }
+.ph-art .ph-seg.up { stroke: var(--up); }
+.ph-key-sw.up { fill: var(--up); }
+.ph-art .ph-seg.t1 { stroke-opacity: 0.8; } .ph-art .ph-seg.t2 { stroke-opacity: 0.55; } .ph-art .ph-seg.t3 { stroke-opacity: 0.35; } .ph-art .ph-seg.t4 { stroke-opacity: 0.2; }
+.ph-key-sw { fill: var(--text); opacity: 0; animation: ph-fade 300ms ease-out forwards; animation-delay: var(--d); }
+.ph-key-sw.t1 { fill-opacity: 0.8; } .ph-key-sw.t2 { fill-opacity: 0.55; } .ph-key-sw.t3 { fill-opacity: 0.35; } .ph-key-sw.t4 { fill-opacity: 0.2; }
+/* Net worth: the coins */
+.ph-coin { fill: none; stroke: var(--text) !important; stroke-width: 1.2 !important; stroke-opacity: 0.55; opacity: 0; animation: ph-drop-in 380ms ease-out forwards; animation-delay: var(--d); }
+.ph-coin.up { fill: var(--up); fill-opacity: 0.25; stroke: var(--up) !important; stroke-opacity: 1; }
+.ph-late { opacity: 0; animation: ph-fade 300ms ease-out forwards; animation-delay: var(--d); }
+/* Notes: the cards */
+.ph-icard { fill: var(--bg); stroke: var(--card-border) !important; stroke-width: 1.5 !important; transform-box: fill-box; transform-origin: center; opacity: 0; animation: ph-icard 500ms ease-out forwards; animation-delay: var(--d); }
+.ph-tag { opacity: 0; animation: ph-fade 300ms ease-out forwards; animation-delay: var(--d); }
+.ph-tag rect { fill: var(--up); fill-opacity: 0.15; }
+.ph-tag text { fill: var(--up); font-size: 10px; font-weight: 700; }
+.ph-pin { fill: var(--down); opacity: 0; animation: ph-fade 250ms ease-out forwards; animation-delay: var(--d); }
+/* Weekly review: the days */
+.ph-day { fill: none; stroke: var(--card-border) !important; stroke-width: 1.5 !important; opacity: 0; animation: ph-fade 300ms ease-out forwards; animation-delay: var(--d); }
+.ph-day.off { stroke-dasharray: 3 3; }
+.ph-bar { transform-box: view-box; transform: scaleY(0); animation: ph-grow-y 420ms ease-out forwards; animation-delay: var(--d); }
+.ph-bar.up { fill: var(--up); } .ph-bar.down { fill: var(--down); }
+@keyframes ph-spin { to { transform: rotate(360deg); } }
+@keyframes ph-seg { from { stroke-dasharray: 0 100; } }
+@keyframes ph-drop-in { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: none; } }
+@keyframes ph-icard { from { opacity: 0; transform: translateY(-10px) rotate(0deg); } to { opacity: 1; transform: rotate(var(--r)); } }
+@keyframes ph-grow-y { to { transform: scaleY(1); } }
 @keyframes ph-turn { 0% { transform: scaleX(1); } 50% { transform: scaleX(-1); } 100% { transform: scaleX(1); } }
 @keyframes ph-draw { to { stroke-dashoffset: 0; } }
 @keyframes ph-fade { to { opacity: 1; } }
@@ -1511,7 +1540,9 @@ body.pz-full #pgMain { max-width: 1680px; padding: 0 20px 32px; }
 @media (prefers-reduced-motion: reduce) {
   .ph-art * { animation: none !important; }
   .ph-arc, .ph-pen, .ph-mark { stroke-dashoffset: 0; }
-  .ph-city, .ph-pick, .ph-ch, .ph-ans { opacity: 1; }
+  .ph-city, .ph-pick, .ph-ch, .ph-ans, .ph-key-sw, .ph-coin, .ph-late, .ph-tag, .ph-pin, .ph-day { opacity: 1; }
+  .ph-icard { opacity: 1; transform: rotate(var(--r)); }
+  .ph-bar { transform: none; }
   .ph-write { transform: none; }
   .ph-pass { opacity: 1; transform: translate(var(--x1), 100px); }
 }
@@ -1544,3 +1575,5 @@ body.pz-full #pgMain { max-width: 1680px; padding: 0 20px 32px; }
 .sc-panel .scan > summary { display: none; }
 .sc-panel .scan-body { padding: 14px 16px; }
 @media (max-width: 760px) { .sc-frow { flex-direction: column; } }
+.wrap.nw-top { padding-bottom: 0; }
+.wrap.nw-top:not(:has(.ph)) { display: none; }

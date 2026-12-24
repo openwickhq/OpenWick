@@ -3002,4 +3002,8 @@ export default {
   "Top loser": "値下がり率トップ",
   "Biggest company": "時価総額トップ",
   "Up and down": "値上がり・値下がり",
+  "Your holdings, what they're worth and how they move together.": "保有銘柄、その評価額、そして連動の仕方。",
+  "What you own, what you owe, and how it changes month by month.": "資産と負債、そして毎月の変化。",
+  "Trade plans, ideas and lessons, tagged and kept on this computer.": "売買計画、アイデア、教訓を、タグを付けてこのコンピューターに保存。",
+  "Your week in one place: markets, holdings, trades and notes.": "1週間をひと目で：市場、保有銘柄、取引、ノート。",
 };
