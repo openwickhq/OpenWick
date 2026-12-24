@@ -8,4 +8,6 @@ contextBridge.exposeInMainWorld("openwickDesktop", {
   openDataFolder: () => ipcRenderer.invoke("ow:data-folder"),
   getZoom: () => ipcRenderer.invoke("ow:get-zoom"),
   setZoom: (v) => ipcRenderer.invoke("ow:set-zoom", v),
+  // Settings → Backup: the system's folder picker. Gives the chosen path, or null.
+  pickFolder: (start) => ipcRenderer.invoke("ow:pick-folder", start),
 });

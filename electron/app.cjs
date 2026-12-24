@@ -405,6 +405,11 @@ if (!app.requestSingleInstanceLock()) {
   ipcMain.handle("ow:set-zoom", (_e, v) => setZoom(v));
   ipcMain.handle("ow:updates", () => checkForUpdates(false));
   ipcMain.handle("ow:data-folder", () => shell.openPath(user));
+  ipcMain.handle("ow:pick-folder", async (_e, start) => {
+    const opts = { title: "Backup folder", properties: ["openDirectory", "createDirectory"], ...(typeof start === "string" && path.isAbsolute(start) ? { defaultPath: start } : {}) };
+    const r = win ? await dialog.showOpenDialog(win, opts) : await dialog.showOpenDialog(opts);
+    return r.canceled ? null : r.filePaths[0] || null;
+  });
 
   app.on("second-instance", () => {
     if (!win) return createWindow();

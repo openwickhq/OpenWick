@@ -35,6 +35,7 @@ import { initTopbarFit } from "./topbar-fit.js";
 import { homePicture, setHomePicture, clearHomePicture } from "./home-picture.js";
 import { trackVisit } from "./last-visit.js";
 import { openShareCard } from "./share-card.js";
+import { backupSettings, reloadWithoutSaving } from "./backup-settings.js";
 
 trackVisit(); // for "Since you were last here" on the home page
 
@@ -1609,9 +1610,12 @@ class App {
       ["canvas", loc("Canvas"), '<rect x="4" y="5" width="16" height="14" rx="1.5"/><path d="M4 12h16M12 5v14"/>'],
       ["events", loc("Events"), '<rect x="4" y="5.5" width="16" height="14" rx="1.5"/><path d="M8 3.5v4M16 3.5v4M4 10h16"/>'],
       ["network", loc("Network"), '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.5 3.6 5.3 3.6 8.5s-1.2 6-3.6 8.5c-2.4-2.5-3.6-5.3-3.6-8.5s1.2-6 3.6-8.5z"/>'],
+      ["backup", loc("Backup"), '<path d="M4 7.5h16v11a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5z"/><path d="M3 4.5h18v3H3zM10 11.5h4"/>'],
       ["general", loc("General"), '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>'],
     ];
     let page = (this._settingsPage = at || this._settingsPage || "symbol");
+    // Backup (backup-settings.js): saved by the server as it changes, apart from OK and Cancel.
+    const bk = backupSettings(this);
     // The interface language is kept on this computer (i18n.js), not with the charts; Ok applies it.
     let pickedLang = savedLang();
     const langSelect = () => `<select class="st-select" data-lang>${[["auto", loc("Same as the system")], ...LANGS].map(([code, name]) => `<option value="${code}" ${code === pickedLang ? "selected" : ""}>${esc(name)}</option>`).join("")}</select>`;
@@ -1721,6 +1725,7 @@ class App {
         row(check("journalMarks", loc("My trades from the Journal")), "") +
         note(esc(loc("An arrow where each trade you imported on the Journal page opened, and a dot with its result where it closed."))),
       network: pxBody(),
+      backup: bk.body(),
       general: head(loc("Language")) + row(span(loc("Interface language")), langSelect()) +
         head(loc("Data")) + row(span(loc("Bars to load per chart")), `<input class="st-input" type="number" data-k="bars" min="200" max="20000" step="100" value="${Number(v.bars) || 3000}">`) +
         head(loc("Drawing")) + row(span(loc("After placing a drawing")), select("stayInDrawMode", [["false", loc("Back to cursor")], ["true", loc("Keep the tool")]])) +
@@ -1738,6 +1743,7 @@ class App {
       { wide: true, foot: `<button class="btn st-reset" data-reset>${loc("Reset to defaults")}</button><span class="spacer"></span><button class="btn" data-cancel>${loc("Cancel")}</button><button class="btn primary" data-ok>${loc("OK")}</button>` },
     );
     card.classList.add("st-card");
+    bk.wire(card);
     const read = () => {
       for (const el of card.querySelectorAll("[data-k]")) {
         const k = el.dataset.k;
@@ -2233,6 +2239,8 @@ class App {
         /* next change will try again */
       }
     });
+    // A backup was restored (here or in another tab): load again without saving over it.
+    es.addEventListener("restored", () => reloadWithoutSaving(this));
     es.addEventListener("alert", (m) => {
       const e = JSON.parse(m.data);
       const marketData = alertMarketDataText(e.marketData);
