@@ -216,7 +216,7 @@ window.addEventListener("ow:recents", drawRecent);
 
 // ---------- lists ----------
 const listRow = (sym, title, sub, price, pct) =>
-  `<a href="${pageUrl(sym)}"><span class="s"><b>${esc(title)}</b><span>${esc(sub || "")}</span></span><span class="p">${fmtPriceOf(sym, price)}</span><span class="c ${cls(pct)}">${fmtPct(pct)}</span></a>`;
+  `<a href="${pageUrl(sym)}">${badge(sym, title)}<span class="s"><b>${esc(title)}</b><span>${esc(sub || "")}</span></span><span class="p">${fmtPriceOf(sym, price)}</span><span class="c ${cls(pct)}">${fmtPct(pct)}</span></a>`;
 const empty = (msg) => `<div class="empty">${esc(msg)}</div>`;
 const skeleton = (ids) => ids.forEach((id) => ($(id).innerHTML = '<div class="skeleton"></div>'));
 
@@ -326,8 +326,9 @@ async function loadCrypto() {
 async function loadNews(box, symbol) {
   try {
     const r = await api.get(`/api/news?symbol=${encodeURIComponent(symbol)}`);
-    $(box).innerHTML = (r.items || []).slice(0, 7).map((n) =>
-      `<a href="${esc(n.url)}" target="_blank" rel="noopener"><b>${esc(n.title)}</b><span>${esc(n.source || "")}${n.time ? ` · ${esc(ago(n.time))}` : ""}</span></a>`,
+    // The latest headline leads, with its summary; the rest follow as a list.
+    $(box).innerHTML = (r.items || []).slice(0, 7).map((n, i) =>
+      `<a href="${esc(n.url)}" target="_blank" rel="noopener" class="${i ? "" : "lead"}"><span>${esc(n.source || "")}${n.time ? ` · ${esc(ago(n.time))}` : ""}</span><b>${esc(n.title)}</b>${!i && n.summary ? `<p>${esc(n.summary)}</p>` : ""}</a>`,
     ).join("") || empty(loc("No headlines right now."));
   } catch (e) {
     $(box).innerHTML = empty(loc("News isn't loading right now ({error}).", { error: e.message }));
@@ -339,10 +340,15 @@ async function loadCalendar() {
     const rows = (await api.get(INDIA ? "/api/calendar" : `/api/calendar?country=${countryCode()}`)).filter((r) => r.impact === "High" && Date.parse(r.date) > Date.now() - 6 * 3600e3);
     const BANK = { US: "Fed", GB: "BoE", DE: "ECB", JP: "BoJ", HK: loc("Rates") };
     const KIND = { rbi: "RBI", data: loc("Data"), expiry: INDIA ? "F&O" : loc("Expiry"), market: "NSE", budget: loc("Budget"), bank: BANK[countryCode()] || loc("Rates") };
+    // Each event: its date as a small block, what it is, its time and how far off, and its kind.
+    const soon = new Intl.RelativeTimeFormat(lang, { numeric: "auto" });
+    const today = new Date().setHours(0, 0, 0, 0);
     $("#calendar").innerHTML = rows.slice(0, 9).map((r) => {
       const d = new Date(r.date);
-      const when = d.toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-      return `<div class="ev"><span class="when">${esc(when)}</span><span class="cc">${esc(KIND[r.kind] || r.country)}</span><span>${esc(r.title.replace(/: NIFTY, BANKNIFTY.*/, " (NSE)"))}</span></div>`;
+      const days = Math.round((new Date(d).setHours(0, 0, 0, 0) - today) / 864e5);
+      const time = d.toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit" });
+      const big = ["rbi", "bank", "budget"].includes(r.kind);
+      return `<div class="ev"><span class="dt"><b>${d.toLocaleDateString(lang, { day: "numeric" })}</b><small>${esc(d.toLocaleDateString(lang, { month: "short" }))}</small></span><span class="what"><b>${esc(r.title.replace(/: NIFTY, BANKNIFTY.*/, " (NSE)"))}</b><small>${esc(time)} · ${esc(soon.format(days, "day"))}</small></span><span class="cc${big ? " big" : ""}">${esc(KIND[r.kind] || r.country)}</span></div>`;
     }).join("") || empty(loc("No key events coming up."));
   } catch (e) {
     $("#calendar").innerHTML = empty(/429/.test(e.message) ? loc("The calendar source is busy. It comes back on its own within a few minutes.") : loc("The calendar isn't loading right now ({error}).", { error: e.message }));
