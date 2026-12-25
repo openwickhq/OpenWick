@@ -3062,4 +3062,12 @@ export default {
   "the next {n} of {of}": "i prossimi {n} di {of}",
   "next {n} days": "prossimi {n} giorni",
   "Coming up": "In arrivo",
+  "once per report": "una volta per trimestrale",
+  "On the day of each earnings report": "Il giorno di ogni trimestrale",
+  "{n} days before each earnings report": "{n} giorni prima di ogni trimestrale",
+  "Alert on": "Avvisa su",
+  "Price or an indicator": "Il prezzo o un indicatore",
+  "A coming earnings report": "Una trimestrale in arrivo",
+  "Days before the report": "Giorni prima della trimestrale",
+  "Fires once for each report, when it is this many days away or fewer. Stocks only; the dates come from Yahoo, and an expected date can still move.": "Scatta una volta per trimestrale, quando mancano questi giorni o meno. Solo azioni; le date vengono da Yahoo e una data prevista può ancora cambiare.",
 };

@@ -3062,4 +3062,12 @@ export default {
   "the next {n} of {of}": "los próximos {n} de {of}",
   "next {n} days": "próximos {n} días",
   "Coming up": "Próximamente",
+  "once per report": "una vez por informe",
+  "On the day of each earnings report": "El día de cada informe de resultados",
+  "{n} days before each earnings report": "{n} días antes de cada informe de resultados",
+  "Alert on": "Alertar sobre",
+  "Price or an indicator": "El precio o un indicador",
+  "A coming earnings report": "Un próximo informe de resultados",
+  "Days before the report": "Días antes del informe",
+  "Fires once for each report, when it is this many days away or fewer. Stocks only; the dates come from Yahoo, and an expected date can still move.": "Avisa una vez por informe, cuando falten estos días o menos. Solo acciones; las fechas vienen de Yahoo y una fecha prevista aún puede cambiar.",
 };

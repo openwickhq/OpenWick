@@ -3062,4 +3062,12 @@ export default {
   "the next {n} of {of}": "{of} 件中の直近 {n} 件",
   "next {n} days": "今後 {n} 日",
   "Coming up": "今後の予定",
+  "once per report": "決算ごとに 1 回",
+  "On the day of each earnings report": "各決算発表の当日",
+  "{n} days before each earnings report": "各決算発表の {n} 日前",
+  "Alert on": "アラートの対象",
+  "Price or an indicator": "価格またはインジケーター",
+  "A coming earnings report": "今後の決算発表",
+  "Days before the report": "決算発表の何日前",
+  "Fires once for each report, when it is this many days away or fewer. Stocks only; the dates come from Yahoo, and an expected date can still move.": "決算ごとに 1 回、発表まで設定した日数以内になると通知します。株式のみ。日付は Yahoo のもので、予想日は変わることがあります。",
 };

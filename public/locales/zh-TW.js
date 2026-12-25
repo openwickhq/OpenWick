@@ -3062,4 +3062,12 @@ export default {
   "the next {n} of {of}": "{of} 項中的前 {n} 項",
   "next {n} days": "未來 {n} 天",
   "Coming up": "即將到來",
+  "once per report": "每份財報一次",
+  "On the day of each earnings report": "每份財報發布當天",
+  "{n} days before each earnings report": "每份財報發布前 {n} 天",
+  "Alert on": "提醒條件",
+  "Price or an indicator": "價格或指標",
+  "A coming earnings report": "即將發布的財報",
+  "Days before the report": "財報發布前天數",
+  "Fires once for each report, when it is this many days away or fewer. Stocks only; the dates come from Yahoo, and an expected date can still move.": "每份財報只提醒一次：距發布日不超過所設天數時觸發。僅限股票；日期來自 Yahoo，預計日期仍可能變動。",
 };

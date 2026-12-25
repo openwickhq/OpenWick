@@ -3062,4 +3062,12 @@ export default {
   "the next {n} of {of}": "{of}건 중 다음 {n}건",
   "next {n} days": "앞으로 {n}일",
   "Coming up": "다가오는 일정",
+  "once per report": "실적 발표마다 1회",
+  "On the day of each earnings report": "각 실적 발표 당일",
+  "{n} days before each earnings report": "각 실적 발표 {n}일 전",
+  "Alert on": "알림 대상",
+  "Price or an indicator": "가격 또는 지표",
+  "A coming earnings report": "다가오는 실적 발표",
+  "Days before the report": "실적 발표 며칠 전",
+  "Fires once for each report, when it is this many days away or fewer. Stocks only; the dates come from Yahoo, and an expected date can still move.": "실적 발표마다 한 번, 발표일까지 설정한 일수 이하로 남으면 알립니다. 주식만 해당하며, 날짜는 Yahoo 기준이고 예상일은 바뀔 수 있습니다.",
 };

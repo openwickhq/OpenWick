@@ -645,7 +645,7 @@ export function initPanels(app) {
       list
         .map(
           (a) =>
-            `<div class="card" data-id="${a.id}"><div class="top"><div><b>${a.watchlist ? loc("Watchlist: {name}", { name: esc(a.watchlist) }) : esc(ticker(a.symbol))}</b> <span class="muted">${esc(a.tf)}</span><div>${esc(describeAlert(a))}</div><div class="sub">${a.active ? loc("Active") : loc("Stopped")} · ${{ once: loc("only once"), oncePerBar: loc("once per bar"), oncePerBarClose: loc("once per bar close") }[a.trigger] || a.trigger}${a.webhook ? ` · ${loc("webhook")}` : ""}${a.fired ? ` · ${loc("fired {n}x", { n: a.fired })}` : ""}</div><label class="sub"><input type="checkbox" data-skip-stale ${a.skipStale ? "checked" : ""}> ${loc("Skip stale quotes")}</label> <label class="sub ph-opt"><input type="checkbox" data-phone ${a.phone ? "checked" : ""}> ${loc("Send to my phone")}</label></div><div class="row-flex" style="flex-wrap:nowrap"><button class="btn small" data-act="toggle">${a.active ? loc("Stop") : loc("Restart")}</button><button class="btn small danger" data-act="del">${loc("Delete")}</button></div></div></div>`,
+            `<div class="card" data-id="${a.id}"><div class="top"><div><b>${a.watchlist ? loc("Watchlist: {name}", { name: esc(a.watchlist) }) : esc(ticker(a.symbol))}</b> ${a.tf ? `<span class="muted">${esc(a.tf)}</span>` : ""}<div>${esc(describeAlert(a))}</div><div class="sub">${a.active ? loc("Active") : loc("Stopped")} · ${a.kind === "earnings" ? loc("once per report") : { once: loc("only once"), oncePerBar: loc("once per bar"), oncePerBarClose: loc("once per bar close") }[a.trigger] || a.trigger}${a.webhook ? ` · ${loc("webhook")}` : ""}${a.fired ? ` · ${loc("fired {n}x", { n: a.fired })}` : ""}</div>${a.kind === "earnings" ? "" : `<label class="sub"><input type="checkbox" data-skip-stale ${a.skipStale ? "checked" : ""}> ${loc("Skip stale quotes")}</label> `}<label class="sub ph-opt"><input type="checkbox" data-phone ${a.phone ? "checked" : ""}> ${loc("Send to my phone")}</label></div><div class="row-flex" style="flex-wrap:nowrap"><button class="btn small" data-act="toggle">${a.active ? loc("Stop") : loc("Restart")}</button><button class="btn small danger" data-act="del">${loc("Delete")}</button></div></div></div>`,
         )
         .join("") ||
       `<div class="pad hint-text">${loc("No alerts yet. They run inside the app, so they keep firing with this tab closed as long as the app is running.")}</div>`;
@@ -730,6 +730,10 @@ export function initPanels(app) {
   }
 
   function describeAlert(a) {
+    if (a.kind === "earnings") {
+      const what = a.daysBefore === 0 ? loc("On the day of each earnings report") : loc("{n} days before each earnings report", { n: a.daysBefore });
+      return a.message ? `${what} · ${a.message}` : what;
+    }
     if (a.message) return a.message;
     // Alert prices are in the symbol's own currency; say which (one symbol only: a watchlist mixes).
     const code = (!a.watchlist && currencyOf(a.symbol)) || "";
@@ -762,12 +766,13 @@ export function initPanels(app) {
     }];
     const card = app.modal(
       loc("Create alert"),
-      `<div class="form-grid"><label class="field">${loc("Symbol")}<input id="aSym" value="${esc(preset.symbol || p?.cfg.symbol || "")}"></label><label class="field">${loc("Check")}<select id="aScope"><option value="">${loc("Just this symbol")}</option>${Object.keys(app.state.watchlists || {}).map((n) => `<option value="${esc(n)}">${loc("Every symbol on {list}", { list: esc(n) })}</option>`).join("")}</select></label><label class="field">${loc("Timeframe")}<input id="aTf" value="${esc(p?.cfg.tf || "1h")}"></label></div>
-      <h4>${loc("Conditions")}</h4>${curNote ? `<p class="hint-text">${esc(curNote)}</p>` : ""}<div class="rules" id="aRule">${rules.map(ruleHtml).join("")}</div>
-      <div class="row-flex"><button class="btn small" id="aAdd">${loc("+ Condition")}</button><label class="field" style="flex-direction:row;align-items:center;gap:6px">${loc("Fire when")}<select id="aMatch"><option value="all">${loc("all are true")}</option><option value="any">${loc("any is true")}</option></select></label><span class="hint-text">${loc("Up to 5.")}</span></div>
-      <div class="form-grid"><label class="field">${loc("Trigger")}<select id="aTrig"><option value="once">${loc("Only once")}</option><option value="oncePerBar">${loc("Once per bar")}</option><option value="oncePerBarClose">${loc("Once per bar close")}</option></select></label><label class="field">${loc("Message (optional)")}<input id="aMsg" placeholder="${loc("BTC broke out")}"></label></div>
-      <label class="hint-text"><input type="checkbox" id="aSkipStale"> ${loc("Skip stale quotes")}</label>
-      <p class="hint-text">${loc("Delayed feeds and feeds without a quote time are still checked unless marked stale.")}</p>
+      `<div class="form-grid"><label class="field">${loc("Symbol")}<input id="aSym" value="${esc(preset.symbol || p?.cfg.symbol || "")}"></label><label class="field">${loc("Check")}<select id="aScope"><option value="">${loc("Just this symbol")}</option>${Object.keys(app.state.watchlists || {}).map((n) => `<option value="${esc(n)}">${loc("Every symbol on {list}", { list: esc(n) })}</option>`).join("")}</select></label><label class="field">${loc("Alert on")}<select id="aKind"><option value="">${loc("Price or an indicator")}</option><option value="earnings">${loc("A coming earnings report")}</option></select></label><label class="field" id="aTfF">${loc("Timeframe")}<input id="aTf" value="${esc(p?.cfg.tf || "1h")}"></label><label class="field" id="aDaysF" hidden>${loc("Days before the report")}<input id="aDays" type="number" min="0" max="30" step="1" value="${preset.daysBefore ?? 3}"></label></div>
+      <p class="hint-text" id="aEarnNote" hidden>${loc("Fires once for each report, when it is this many days away or fewer. Stocks only; the dates come from Yahoo, and an expected date can still move.")}</p>
+      <div id="aPriceBits"><h4>${loc("Conditions")}</h4>${curNote ? `<p class="hint-text">${esc(curNote)}</p>` : ""}<div class="rules" id="aRule">${rules.map(ruleHtml).join("")}</div>
+      <div class="row-flex"><button class="btn small" id="aAdd">${loc("+ Condition")}</button><label class="field" style="flex-direction:row;align-items:center;gap:6px">${loc("Fire when")}<select id="aMatch"><option value="all">${loc("all are true")}</option><option value="any">${loc("any is true")}</option></select></label><span class="hint-text">${loc("Up to 5.")}</span></div></div>
+      <div class="form-grid"><label class="field" id="aTrigF">${loc("Trigger")}<select id="aTrig"><option value="once">${loc("Only once")}</option><option value="oncePerBar">${loc("Once per bar")}</option><option value="oncePerBarClose">${loc("Once per bar close")}</option></select></label><label class="field">${loc("Message (optional)")}<input id="aMsg" placeholder="${loc("BTC broke out")}"></label></div>
+      <div id="aStaleBits"><label class="hint-text"><input type="checkbox" id="aSkipStale"> ${loc("Skip stale quotes")}</label>
+      <p class="hint-text">${loc("Delayed feeds and feeds without a quote time are still checked unless marked stale.")}</p></div>
       <h4>${loc("Also send to (optional)")}</h4><div class="ph-box" id="aPhone"></div><div class="row-flex"><input class="in" id="aHook" placeholder="${loc("Discord, Slack or Telegram webhook URL")}" style="flex:1"><button class="btn" id="aTest">${loc("Test")}</button></div>
       <p class="hint-text">Telegram: https://api.telegram.org/bot&lt;token&gt;/sendMessage?chat_id=&lt;your id&gt;. ${loc("Alerts are checked every 15 seconds while the app runs.")}</p>`,
       {
@@ -777,6 +782,16 @@ export function initPanels(app) {
     );
     bindRules(card.querySelector("#aRule"));
     phoneChoice(card.querySelector("#aPhone"));
+    // An earnings reminder needs no timeframe, conditions or trigger.
+    const kindSel = card.querySelector("#aKind");
+    const showKind = () => {
+      const earn = kindSel.value === "earnings";
+      for (const id of ["#aTfF", "#aPriceBits", "#aTrigF", "#aStaleBits"]) card.querySelector(id).hidden = earn;
+      for (const id of ["#aDaysF", "#aEarnNote"]) card.querySelector(id).hidden = !earn;
+    };
+    kindSel.value = preset.kind === "earnings" ? "earnings" : "";
+    kindSel.onchange = showKind;
+    showKind();
     card.querySelector("#aAdd").onclick = () => {
       const box = card.querySelector("#aRule");
       if (box.querySelectorAll(".rule").length >= 5) return app.toast(loc("An alert can have up to 5 conditions."));
@@ -796,6 +811,25 @@ export function initPanels(app) {
       }
     };
     card.querySelector("#aOk").onclick = async () => {
+      if (kindSel.value === "earnings") {
+        try {
+          await api.post("/api/alerts", {
+            kind: "earnings",
+            symbol: card.querySelector("#aSym").value.trim(),
+            watchlist: card.querySelector("#aScope").value || undefined,
+            daysBefore: Math.round(Number(card.querySelector("#aDays").value)),
+            message: card.querySelector("#aMsg").value.trim(),
+            webhook: card.querySelector("#aHook").value.trim(),
+            phone: !!card.querySelector("#aPhone input")?.checked,
+          });
+          app.closeModal();
+          app.toast(loc("Alert created."));
+          showSide("alerts");
+        } catch (e) {
+          app.toast(e.message, "err");
+        }
+        return;
+      }
       const rs = readRules(card.querySelector("#aRule"));
       if (!rs.length) return app.toast(loc("Add a condition."), "err");
       const c = compileRules({ rules: rs });

@@ -581,6 +581,7 @@ body.resizing-x, body.resizing-x * { cursor: col-resize !important; user-select:
   font-size: 11px;
   color: var(--muted);
 }
+.field[hidden] { display: none; }
 .field > input,
 .field > select {
   min-width: 70px;

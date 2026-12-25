@@ -3062,4 +3062,12 @@ export default {
   "the next {n} of {of}": "{of} 项中的前 {n} 项",
   "next {n} days": "未来 {n} 天",
   "Coming up": "即将到来",
+  "once per report": "每份财报一次",
+  "On the day of each earnings report": "每份财报发布当天",
+  "{n} days before each earnings report": "每份财报发布前 {n} 天",
+  "Alert on": "提醒条件",
+  "Price or an indicator": "价格或指标",
+  "A coming earnings report": "即将发布的财报",
+  "Days before the report": "财报发布前天数",
+  "Fires once for each report, when it is this many days away or fewer. Stocks only; the dates come from Yahoo, and an expected date can still move.": "每份财报只提醒一次：距发布日不超过所设天数时触发。仅限股票；日期来自 Yahoo，预计日期仍可能变动。",
 };
