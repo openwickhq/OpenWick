@@ -9,6 +9,7 @@ import { loc, locx } from "./i18n.js";
 import { recentList } from "./fav-tools.js";
 import { ask } from "./dialog.js";
 import { LIB_TABS, loadLibrary, libraryHtml, libraryRows, detailHtml, loadDetail, fillPreview, installScript, useScript, removeScript } from "./community-library.js";
+import { makeItMine } from "./community-publish.js";
 
 const PROFILES = new Set(["vpvr", "svp"]);
 const NOT_TECHNICAL = new Set(["Patterns", "Fundamentals", "Custom", "Community"]);
@@ -177,7 +178,8 @@ export function openIndicatorPicker(app) {
     list.scrollTop = 0;
   };
   q.oninput = draw;
-  // One community script's page, in place of the list.
+  // One community script's page, in place of the list (`shown`: its details, with the code).
+  let shown = null;
   async function openDetail(id) {
     view.libDetail = id;
     view.sec = "lib";
@@ -193,15 +195,16 @@ export function openIndicatorPicker(app) {
     }
     if (view.libDetail !== id || !card.isConnected) return;
     if (!d || d.error) return (list.innerHTML = `<button class="ipc-back" data-lib-back><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg><span>${loc("Community")}</span></button>${empty(esc(d?.error ? loc(d.error) : loc("That script isn't in the community library")))}`);
+    shown = d;
     list.innerHTML = detailHtml(app, d);
     const pv = list.querySelector("[data-lib-preview]");
     if (d.code) fillPreview(app, d, pv);
     else pv.remove();
   }
   async function libAction(e) {
-    const b = e.target.closest("[data-lib-open],[data-lib-back],[data-lib-install],[data-lib-add],[data-lib-remove],[data-lib-refresh]");
+    const b = e.target.closest("[data-lib-open],[data-lib-back],[data-lib-install],[data-lib-add],[data-lib-remove],[data-lib-refresh],[data-lib-mine]");
     if (!b) return false;
-    const { libOpen, libInstall, libAdd, libRemove } = b.dataset;
+    const { libOpen, libInstall, libAdd, libRemove, libMine } = b.dataset;
     if (libOpen) return openDetail(libOpen), true;
     if ("libBack" in b.dataset) {
       view.libDetail = null;
@@ -221,6 +224,9 @@ export function openIndicatorPicker(app) {
         const entry = await installScript(app, libInstall);
         if (had) app.toast(loc("Updated {name} to version {n}", { name: esc(entry.name), n: entry.version }));
         else useScript(app, libInstall);
+      } else if (libMine) {
+        if (!(await makeItMine(app, shown))) return (b.disabled = false), true;
+        return true;
       } else if (libAdd) useScript(app, libAdd);
       else if (libRemove && !(await removeScript(app, libRemove))) return (b.disabled = false), true;
     } catch (err) {

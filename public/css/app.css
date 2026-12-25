@@ -1882,7 +1882,16 @@ kbd, .sc-keys kbd { display: inline-block; min-width: 20px; padding: 2px 6px; bo
 .ipc-tags span { padding: 1px 8px; border: 1px solid var(--border); border-radius: 9px; font-size: 11.5px; color: var(--muted); }
 .ipc-desc { margin: 12px 0 0; font-size: 13.5px; line-height: 1.55; white-space: pre-line; }
 .ipc-acts { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
-.ipc-acts a.ip-act { text-decoration: none; }
+.ipc-links { display: flex; gap: 16px; margin: -4px 0 14px; font-size: 12.5px; }
+.ipc-links a { color: var(--muted); text-decoration: underline; text-underline-offset: 2px; }
+.ipc-links a:hover { color: var(--text); }
+/* Dialogs opened from the full-screen Script editor show above it. */
+body.sx-open .modal { z-index: 80; }
+.pub .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+.pub .field input, .pub textarea { width: 100%; box-sizing: border-box; font-size: 13px; }
+.pub textarea { resize: vertical; font-family: inherit; padding: 8px 10px; line-height: 1.45; }
+.pub-ok { margin: 0 0 12px; padding-left: 10px; border-left: 3px solid var(--up); font-size: 13px; }
+.pub-err { margin: 6px 0 10px; padding: 10px 12px; border: 1px solid var(--border); border-left: 3px solid var(--down); border-radius: 6px; white-space: pre-wrap; font-size: 12.5px; }
 .ip-act.primary { background: var(--btn-primary-bg); border-color: var(--btn-primary-bg); color: var(--btn-primary-fg); font-weight: 600; }
 .ip-act.primary:hover { background: var(--btn-primary-bg); }
 .ip-act:disabled { opacity: 0.55; cursor: default; }

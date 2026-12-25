@@ -177,3 +177,22 @@ test("an update's changes are shown line by line", async () => {
   assert.deepEqual(h.map((x) => (x.t === "…" ? `…${x.n}` : x.t)), ["…18", " ", " ", "-", "+", " ", " ", "…17"]);
   assert.deepEqual(lineDiff("same", "same"), [{ t: " ", s: "same" }]);
 });
+
+test("publishing fills GitHub's form, and long code goes on the clipboard instead", async () => {
+  const { publishUrl, leadingComment, freeFile, likeUrl, reportUrl, LIB_REPO } = await import("../public/lib/community-links.js");
+  const short = publishUrl({ name: "Momentum", description: "Line one\nLine two", tags: "trend", code: GOOD });
+  const u = new URL(short.url);
+  assert.equal(short.codeIncluded, true);
+  assert.equal(`${u.origin}${u.pathname}`, `${LIB_REPO}/issues/new`);
+  assert.deepEqual(Object.fromEntries(u.searchParams), { template: "publish.yml", title: "Publish Momentum", name: "Momentum", description: "Line one\nLine two", tags: "trend", code: GOOD });
+  const long = publishUrl({ name: "Big", description: "", tags: "", code: GOOD + "//".padEnd(9000, "x") });
+  assert.equal(long.codeIncluded, false);
+  assert.ok(long.url.length < 7000 && !new URL(long.url).searchParams.has("code"));
+  assert.equal(leadingComment("// One\n//  Two\nexport default {}"), "One\n Two");
+  assert.equal(leadingComment("export default {} // not this"), "");
+  assert.equal(freeFile("mom", ["other.js"]), "mom.js");
+  assert.equal(freeFile("mom", ["mom.js", "mom-2.js"]), "mom-3.js");
+  assert.equal(likeUrl(15), `${LIB_REPO}/issues/15`);
+  assert.equal(likeUrl(null), null);
+  assert.deepEqual(Object.fromEntries(new URL(reportUrl("mom")).searchParams), { template: "report.yml", title: "Report mom", script: "mom" });
+});

@@ -41,4 +41,27 @@ sandbox, while the same probe in a plain worker reaches 24.
 ## What a sandboxed script can't do
 
 Because it never runs on the server, a community script can't be used in alerts, which are checked on
-the server while the app runs.
+the server while the app runs. Make it yours (below) to use it there.
+
+## Making a script your own
+
+**Make it mine** on a script's page copies its code into your custom folder, with a comment saying
+where it came from, and opens it in the Script editor. From then on it is one of your scripts: it
+runs with their full access, works in alerts and can be changed, and the library's updates leave it
+as it is. OpenWick asks first, because that access is the point: read the code before you agree.
+
+## Publishing yours
+
+**Publish** in the Script editor first checks the script the way the library will: the format rules
+above (one `export default`, no `import`), then a run in the sandbox on the active chart. When it
+passes, you give it a name, a description and tags, and GitHub opens in your browser with the
+library's form filled in (a long script is put on the clipboard to paste instead). You need a GitHub
+account; you look the form over and submit it there. OpenWick itself sends nothing.
+
+Scripts are published under the MIT License, with your GitHub name as the author. The library checks
+each one again before listing it.
+
+## Likes and reports
+
+A like is a thumbs-up reaction on the script's issue on GitHub, and the library's list counts them.
+**Report a problem** opens the library's report form for that script.

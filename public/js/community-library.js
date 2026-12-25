@@ -11,8 +11,8 @@ import { SandboxedScript } from "./sandbox.js";
 import { highlight, signalRules } from "./script-editor.js";
 import { lineDiff, diffHunks } from "../lib/line-diff.js";
 import { ask } from "./dialog.js";
+import { likeUrl, reportUrl } from "./community-publish.js";
 
-const ISSUES = "https://github.com/openwickhq/community-scripts/issues";
 // What the server (lib/community.js) can answer, listed here so it's translated where it's shown.
 export const SERVER_TEXT = [
   locx("The script's code doesn't match the library's fingerprint, so it wasn't used"),
@@ -101,8 +101,13 @@ export function detailHtml(app, d) {
     mine ? `<button class="ip-act primary" data-lib-add="${esc(d.id)}"><span>${strategy ? loc("Open in the Strategy tester") : loc("Add to chart")}</span></button>` : `<button class="ip-act primary" data-lib-install="${esc(d.id)}"><span>${strategy ? loc("Add and test it") : loc("Add to chart")}</span></button>`,
     update ? `<button class="ip-act" data-lib-install="${esc(d.id)}"><span>${loc("Update to version {n}", { n: d.lib.version })}</span></button>` : "",
     mine ? `<button class="ip-act" data-lib-remove="${esc(d.id)}"><span>${loc("Remove")}</span></button>` : "",
-    d.issue ? `<a class="ip-act" href="${ISSUES}/${d.issue}" target="_blank" rel="noopener noreferrer"><span>${loc("Open on GitHub")}</span></a>` : "",
+    d.code ? `<button class="ip-act" data-lib-mine="${esc(d.id)}" title="${esc(loc("Copy it into your own scripts, where you can change it and use it in alerts"))}"><span>${loc("Make it mine")}</span></button>` : "",
   ].join("");
+  // Likes and reports are on GitHub, in the browser.
+  const links = d.lib ? [
+    likeUrl(d.lib.issue) ? `<a href="${likeUrl(d.lib.issue)}" target="_blank" rel="noopener noreferrer" title="${esc(loc("A like is a thumbs-up on the script's page on GitHub"))}">${loc("Like it on GitHub")}</a>` : "",
+    `<a href="${reportUrl(d.id)}" target="_blank" rel="noopener noreferrer">${loc("Report a problem")}</a>`,
+  ].filter(Boolean).join("") : "";
   const lines = d.code ? d.code.split("\n").length : d.lines;
   return `<div class="ipc-detail">
     <button class="ipc-back" data-lib-back><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg><span>${loc("Community library")}</span></button>
@@ -111,6 +116,7 @@ export function detailHtml(app, d) {
     ${d.tags?.length ? `<div class="ipc-tags">${d.tags.map((t) => `<span>${esc(t)}</span>`).join("")}</div>` : ""}
     ${d.description ? `<p class="ipc-desc">${esc(d.description)}</p>` : ""}
     <div class="ipc-acts">${acts}</div>
+    ${links ? `<div class="ipc-links">${links}</div>` : ""}
     <div class="ipc-preview" data-lib-preview><div class="ipc-h">${strategy ? loc("On this chart") : loc("Preview on this chart")}</div><div class="ipc-pv-body"><span class="muted">${loc("Running it in the sandbox…")}</span></div></div>
     ${strategy && d.lib?.stats ? `<div class="ipc-stats"><div class="ipc-h">${esc(loc("On the library's test data ({data})", { data: d.lib.stats.data || "" }))}</div><div class="ipc-grid">${statsRows(d.lib.stats)}</div></div>` : ""}
     ${safety()}

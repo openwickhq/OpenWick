@@ -15,6 +15,7 @@ release on GitHub.
 - **Earnings reminders.** A new kind of alert reminds you a chosen number of days before each earnings report of a stock, or of every stock on a watchlist.
 - **Drawing on indicator panes.** Trend lines, levels, channels, shapes, text and the brush work on the RSI, the MACD and any indicator with a pane of its own, in its values. An alert can follow a line drawn there, such as the RSI crossing a trend line.
 - **Community scripts.** Indicators → Community lists indicators and strategies other people published, sorted by likes, newest or recently updated and included in search. Each has a page with a preview on your chart, a strategy's results, the code and, for an update, what changed since your version. Added scripts run sealed off from your data and the internet, and a strategy opens in the Strategy tester.
+- **Sharing scripts.** Publish in the Script editor checks a script and opens GitHub with the community library's form filled in. Make it mine copies a library script into your own scripts, where it can be changed and used in alerts.
 
 ### Fixed
 

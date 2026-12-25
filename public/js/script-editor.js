@@ -12,6 +12,7 @@ import { previewIndicator, forgetPreview, BY_ID, ta as TA } from "../lib/indicat
 import { backtest } from "../lib/backtest.js";
 import { ask } from "./dialog.js";
 import { loc, locx } from "./i18n.js";
+import { publishScript } from "./community-publish.js";
 
 const LW = window.LightweightCharts;
 const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
@@ -227,6 +228,7 @@ const ICON = {
   ok: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   err: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/>',
   x: '<path d="M6 6l12 12M18 6L6 18"/>',
+  publish: '<path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M5 14v5h14v-5"/>',
   help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.7M12 17v.01"/>',
 };
 const svg = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
@@ -258,6 +260,7 @@ export async function openScriptEditor(app, { fresh = false, file = null, templa
       <button class="sx-btn icon" data-a="help" title="${loc("How scripts work")}" aria-label="${loc("How scripts work")}">${svg("help")}</button>
       <button class="sx-btn icon" data-a="pane" id="sxPaneBtn" title="${loc("Show or hide the preview")}" aria-label="${loc("Show or hide the preview")}" aria-pressed="true">${svg("panel")}</button>
       <button class="sx-btn" data-a="run" title="${loc("Run the preview (Ctrl+Enter)")}">${svg("run")}<span>${loc("Run")}</span></button>
+      <button class="sx-btn" data-a="publish" title="${loc("Share it in the community library, through GitHub")}">${svg("publish")}<span>${loc("Publish")}</span></button>
       <button class="sx-btn" data-a="save" title="${loc("Save to your custom folder (Ctrl+S)")}">${svg("save")}<span>${loc("Save")}</span></button>
       <button class="sx-btn primary" data-a="use" id="sxUse"></button>
     </header>
@@ -750,6 +753,7 @@ export async function openScriptEditor(app, { fresh = false, file = null, templa
     if (a === "pane") return setPaneShown(main.classList.contains("no-prev"));
     if (a === "run") return run();
     if (a === "save") return save();
+    if (a === "publish") return publishScript(app, ta.value);
     if (a === "use") return use();
     if (a === "goto" && errLine) return gotoLine(errLine);
     if (a === "errx") return clearError();
