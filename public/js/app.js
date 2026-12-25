@@ -136,7 +136,6 @@ class App {
           indicators: [
             volumeIndicator(),
             { uid: newUid(), id: "ema", params: { length: 21 } },
-            { uid: newUid(), id: "rsi", params: {} },
           ],
         },
       ],

@@ -22,6 +22,7 @@ release on GitHub.
 ### Changed
 
 - **Light mode by default.** OpenWick now starts in the Chalk theme until you pick another, instead of following the computer's light or dark setting. A theme you already picked stays as it is, and Settings → Appearance or the moon button in the top bar switch to Dark or any other theme.
+- **A simpler first chart.** A new install's first chart opens with Volume and a 21-period EMA, without the RSI pane. Indicators adds it back.
 
 ### Fixed
 
