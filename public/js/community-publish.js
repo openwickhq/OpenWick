@@ -49,7 +49,7 @@ export async function publishScript(app, code) {
     `<div class="pad pub">
       <p class="pub-ok">${esc(loc("It passed the library's format check and ran in the sandbox on {chart}.", { chart: where }))}</p>
       <label class="field">${loc("Name")}<input id="pubName" maxlength="60" value="${esc(cleanText(meta.name, 60))}"></label>
-      <label class="field">${loc("Description")}<textarea id="pubDesc" rows="4" maxlength="600" placeholder="${loc("What it shows or trades, and how to read it")}">${esc(cleanText(leadingComment(code), 600, { lines: true }))}</textarea></label>
+      <label class="field">${loc("Description")}<textarea id="pubDesc" rows="4" maxlength="600" placeholder="${loc("What it shows or trades, and how to read it")}">${esc(cleanText(withoutCopyNote(leadingComment(code)), 600, { lines: true }))}</textarea></label>
       <label class="field">${loc("Tags")}<input id="pubTags" maxlength="120" placeholder="${loc("Up to 6, such as trend, momentum")}"></label>
       <p class="hint-text">${loc("GitHub opens in your browser with this form filled in. You need a GitHub account: look it over and submit it. The script is published under the MIT License with your GitHub name as its author, and the library checks it again before listing it. OpenWick sends nothing itself.")}</p>
     </div>`,
@@ -73,6 +73,15 @@ export async function publishScript(app, code) {
     app.toast(codeIncluded ? loc("GitHub opened with the form filled in. Submit it there.") : loc("GitHub opened. The code is too long to fill in, so it's on your clipboard: paste it into the Code box."));
   };
 }
+
+// The two lines "Make it mine" puts at the top of a copy say where it came from; they aren't a
+// description of what it does.
+const withoutCopyNote = (text) =>
+  String(text || "")
+    .split("\n")
+    .filter((l) => !/^\s*(From the OpenWick community library: |Copied on \d{4}-\d{2}-\d{2}\. It runs with full access now)/.test(l))
+    .join("\n")
+    .trim();
 
 export async function makeItMine(app, d) {
   let files = [];
