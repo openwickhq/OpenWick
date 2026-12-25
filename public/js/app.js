@@ -2257,16 +2257,18 @@ class App {
   lineOperandFor(d, pane = this.active) {
     if (pane?.ownCopy && !d?.pane && d?.points?.length) d = pane.ownCopy(d);
     const [a, b] = d.points;
+    // A level on an indicator's pane needs fewer digits than a price: 63.814, not 63.814035.
+    const digits = d.pane ? 5 : 8;
     const line = (extend, label) => ({ kind: "line", label, line: { t1: a.time, p1: a.price, t2: b.time, p2: b.price, extend } });
     switch (d.type) {
-      case "hline": return { kind: "value", v: Number(a.price.toPrecision(8)) };
+      case "hline": return { kind: "value", v: Number(a.price.toPrecision(digits)) };
       case "hray": return { kind: "line", label: "Horizontal ray", line: { t1: a.time, p1: a.price, t2: a.time + 1, p2: a.price, extend: "right" } };
       case "trend": return line("none", "Trend line (between its two points)");
       case "ray": return line("right", "Ray");
       case "extended": return line("both", "Extended line");
       case "channel": return line("none", "Channel's first line");
       case "arrow": return line("none", "Arrow (between its two points)");
-      case "crossline": return { kind: "value", v: Number(a.price.toPrecision(8)) };
+      case "crossline": return { kind: "value", v: Number(a.price.toPrecision(digits)) };
       default: return null;
     }
   }
