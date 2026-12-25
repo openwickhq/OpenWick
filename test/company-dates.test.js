@@ -151,3 +151,25 @@ test("the reports due this week, soonest first, from a set of answers", async ()
   assert.equal(due[1].eps, 2.1);
   assert.deepEqual(reportsWithin({}, 7), []);
 });
+
+test("coming up: each holding's next report and ex-dividend date within 90 days, soonest first", async () => {
+  const { comingUp } = await import("../public/js/company-dates.js");
+  const ans = (from, ex, extra = {}) => ({ status: "ok", earnings: from ? { from, to: from, estimate: true, eps: 2 } : null, exDividend: ex, ...extra });
+  const c = comingUp({
+    "YAHOO:7203.T": ans("2027-02-04", "2027-03-30"),
+    "US:AAPL": ans("2027-01-28", "2026-11-12"), // the ex-dividend date has passed
+    "YAHOO:SHEL.L": ans("2027-04-30", "2027-02-04"), // the report is past 90 days
+    "NSE:TCS": ans(null, "2027-02-04"),
+    "BINANCE:BTCUSDT": { status: "none" },
+  }, 90, "2026-12-25");
+  assert.deepEqual(c.map((e) => [e.symbol, e.kind, e.date]), [
+    ["US:AAPL", "earnings", "2027-01-28"],
+    ["YAHOO:7203.T", "earnings", "2027-02-04"],
+    ["NSE:TCS", "exdiv", "2027-02-04"],
+    ["YAHOO:SHEL.L", "exdiv", "2027-02-04"],
+  ]);
+  assert.deepEqual([c[0].days, c[0].estimate, c[0].eps], [34, true, 2]);
+  // Toyota's ex-dividend date is 95 days off: in a wider window only.
+  assert.ok(comingUp({ "YAHOO:7203.T": ans(null, "2027-03-30") }, 100, "2026-12-25").length === 1);
+  assert.equal(comingUp({ "YAHOO:7203.T": ans(null, "2027-03-30") }, 90, "2026-12-25").length, 0);
+});

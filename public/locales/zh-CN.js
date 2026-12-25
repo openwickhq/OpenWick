@@ -3058,4 +3058,8 @@ export default {
   "{n} reports": "{n} 份财报",
   "EPS estimate {eps}": "每股收益预估 {eps}",
   "Earnings this week": "本周财报",
+  "Ex-dividend": "除息",
+  "the next {n} of {of}": "{of} 项中的前 {n} 项",
+  "next {n} days": "未来 {n} 天",
+  "Coming up": "即将到来",
 };

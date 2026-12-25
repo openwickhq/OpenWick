@@ -29,3 +29,18 @@ export function reportsWithin(bySymbol, days = 7, today = todayYmd()) {
   }
   return out.sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : a.symbol < b.symbol ? -1 : 1));
 }
+
+// The coming earnings reports and ex-dividend dates within `days` days among { [symbol]: answer },
+// soonest first (a report before an ex-dividend date on the same day):
+// [{ symbol, kind: "earnings" | "exdiv", date, days, estimate?, eps? }]. For the portfolio page.
+export function comingUp(bySymbol, days = 90, today = todayYmd()) {
+  const out = [];
+  for (const [symbol, d] of Object.entries(bySymbol || {})) {
+    const n = nextEarnings(d, today);
+    if (n && n.days < days) out.push({ symbol, kind: "earnings", date: n.from, days: n.days, estimate: n.estimate, eps: n.eps });
+    const x = exDividend(d, today);
+    if (x?.upcoming && x.days < days) out.push({ symbol, kind: "exdiv", date: x.date, days: x.days });
+  }
+  const rank = { earnings: 0, exdiv: 1 };
+  return out.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : rank[a.kind] - rank[b.kind] || (a.symbol < b.symbol ? -1 : 1)));
+}

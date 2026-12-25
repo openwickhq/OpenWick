@@ -3058,4 +3058,8 @@ export default {
   "{n} reports": "決算 {n} 件",
   "EPS estimate {eps}": "EPS 予想 {eps}",
   "Earnings this week": "今週の決算",
+  "Ex-dividend": "権利落ち",
+  "the next {n} of {of}": "{of} 件中の直近 {n} 件",
+  "next {n} days": "今後 {n} 日",
+  "Coming up": "今後の予定",
 };

@@ -13,6 +13,7 @@ import { ask, notice } from "./dialog.js";
 import { loc, locx } from "./i18n.js";
 import { sectorName } from "./sector-names.js";
 import { createDividends } from "./portfolio-dividends.js";
+import { createComing } from "./portfolio-coming.js";
 import { fiatOf } from "./fx.js";
 import { mountLedger } from "./ledger-view.js";
 import { drawWhy } from "./portfolio-why.js";
@@ -49,6 +50,7 @@ async function loadFx(extra = []) {
   } catch { /* converted once the rate loads */ }
 }
 // Dividends of the last 12 months (portfolio-dividends.js), drawn with the holdings.
+const coming = createComing({ box: $("#comingBlock"), yahoo });
 const dividends = createDividends({ box: $("#divBlock"), base: BASE, money, yahoo, ensureFx: async (curs) => { const n = Object.keys(fx).length; await loadFx(curs); if (Object.keys(fx).length > n) draw(); } });
 const label = (s) => (s.includes(":") ? s.split(":")[1].replace(/\.(L|T|DE|HK)$/, "") : s);
 // Symbols without their exchange, typed in the Add box or in a file, go to the market picked in the
@@ -261,6 +263,7 @@ function draw() {
   }));
   $("#table").querySelectorAll("[data-edit]").forEach((b) => (b.onclick = () => editDialog(pf.holdings.find((h) => h.symbol === b.dataset.edit))));
   drawSectors(R, total);
+  coming.update(R);
   dividends.update(R, fx);
   // Why did it move today: the day's change split into market, sector, own and currency parts.
   drawWhy($("#why"), R.map((r) => ({ symbol: yahoo(r.symbol), label: r.label, name: r.name, value: r.value })), { base: BASE, signed });

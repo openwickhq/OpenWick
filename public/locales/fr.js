@@ -3058,4 +3058,8 @@ export default {
   "{n} reports": "{n} publications",
   "EPS estimate {eps}": "BPA estimé {eps}",
   "Earnings this week": "Résultats de la semaine",
+  "Ex-dividend": "Détachement",
+  "the next {n} of {of}": "les {n} prochains sur {of}",
+  "next {n} days": "{n} prochains jours",
+  "Coming up": "À venir",
 };

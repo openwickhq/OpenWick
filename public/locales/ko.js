@@ -3058,4 +3058,8 @@ export default {
   "{n} reports": "실적 {n}건",
   "EPS estimate {eps}": "EPS 예상치 {eps}",
   "Earnings this week": "이번 주 실적",
+  "Ex-dividend": "배당락",
+  "the next {n} of {of}": "{of}건 중 다음 {n}건",
+  "next {n} days": "앞으로 {n}일",
+  "Coming up": "다가오는 일정",
 };

@@ -11,6 +11,7 @@ release on GitHub.
 - **Earnings on the chart.** Daily, weekly and monthly stock charts mark the last four quarterly reports with an E, green when earnings per share beat the analysts' estimate and red when they fell short, and show the next report's date after the last bar. Turn it off under Settings, Events.
 - **Earnings in the screener and the watchlist.** The screener has an Earnings view with each stock's next report date, the analysts' EPS estimate, the last EPS and its surprise, and Next earnings works as a filter, such as 0 to 7 days. In the watchlist, a stock reporting within 14 days shows E and the date before its name.
 - **Earnings this week on the home page.** Under your watchlist, the reports due in the next 7 days among the stocks in all your watchlists and your holdings, soonest first.
+- **Coming up on the portfolio page.** Each holding's next earnings report and next ex-dividend date within 90 days, in one list, soonest first.
 
 ### Fixed
 

@@ -3058,4 +3058,8 @@ export default {
   "{n} reports": "{n} trimestrali",
   "EPS estimate {eps}": "EPS stimato {eps}",
   "Earnings this week": "Risultati della settimana",
+  "Ex-dividend": "Stacco dividendo",
+  "the next {n} of {of}": "i prossimi {n} di {of}",
+  "next {n} days": "prossimi {n} giorni",
+  "Coming up": "In arrivo",
 };
