@@ -2165,6 +2165,9 @@ body.sx-open .modal { z-index: 80; }
    (settings and hide on hover). */
 /* The divider between the price chart and each pane under it (chart.js placePaneDividers): a thin
    band of the page's gutter colour, edged with lines, so each pane reads as its own panel. */
+/* The chart library puts its pane resize strip at z-index 50, above dialogs (40). Its own stacking layer
+   keeps the strip inside the chart, under Settings and every other dialog. */
+.tv-lightweight-charts { isolation: isolate; }
 .pane-divider { position: absolute; left: 0; right: 0; height: 6px; z-index: 2; pointer-events: none; background: var(--gutter); border-top: 1px solid var(--chart-pane-sep); border-bottom: 1px solid var(--chart-pane-sep); box-sizing: border-box; }
 .pane-divider[hidden] { display: none; }
 .legend.pane-legend { overflow: hidden; z-index: 3; }
