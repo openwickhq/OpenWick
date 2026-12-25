@@ -53,6 +53,7 @@ import * as mcp from "./lib/mcp.js";
 import * as markets from "./lib/markets-data.js";
 import * as dividends from "./lib/dividends.js";
 import * as companyDates from "./lib/company-dates.js";
+import * as options from "./lib/options.js";
 import * as community from "./lib/community.js";
 import { stockId, COUNTRIES, countryOf } from "./public/lib/markets.js";
 import { screenerUniverse, pickPeers } from "./public/lib/peers.js";
@@ -897,6 +898,7 @@ async function handle(req, res) {
     if (p === "/api/phone/telegram-chat" && req.method === "POST")
       return send(res, 200, await phone.telegramChat(await readBody(req)));
     // Community scripts you added (lib/community.js): kept as data, run only in the app's sandbox.
+    if (p === "/api/options") return send(res, 200, await options.chain(String(q.symbol || ""), q.expiry || null));
     if (p === "/api/community" && req.method === "GET") return send(res, 200, community.list());
     if (p === "/api/community" && req.method === "POST") return send(res, 200, await community.install(String((await readBody(req, 1e4)).id || "")));
     if (p === "/api/community/library" && req.method === "GET") return send(res, 200, await community.library({ force: q.refresh === "1" }));
