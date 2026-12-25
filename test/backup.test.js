@@ -1,5 +1,5 @@
 // Backups to a folder you choose, and restoring one (lib/backup.js).
-import { test } from "node:test";
+import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
@@ -8,7 +8,11 @@ import zlib from "node:zlib";
 import crypto from "node:crypto";
 import { allowedName, cleanBrowser, makeBundle, readBundle, applyBundle, userFiles, prune, writeBackup, checkFolder, listBackups, createBackups, stamp } from "../lib/backup.js";
 
-const tmp = (p) => fs.mkdtempSync(path.join(os.tmpdir(), `ow-backup-${p}-`));
+// macOS keeps its temp folder in /private/var, which checkFolder rightly refuses, so the folders
+// there go under the home folder. All of them are removed at the end.
+const ROOT = fs.mkdtempSync(path.join(process.platform === "darwin" ? os.homedir() : os.tmpdir(), ".ow-backup-test-"));
+after(() => fs.rmSync(ROOT, { recursive: true, force: true }));
+const tmp = (p) => fs.mkdtempSync(path.join(ROOT, `${p}-`));
 const put = (dir, name, text) => {
   fs.mkdirSync(path.dirname(path.join(dir, name)), { recursive: true });
   fs.writeFileSync(path.join(dir, name), text);
