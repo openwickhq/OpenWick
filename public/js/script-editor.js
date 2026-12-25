@@ -194,7 +194,7 @@ export default {
 
 // ---------- highlighting ----------
 const KW = new Set("const let var function return if else for while do of in new true false null undefined NaN Infinity export default this break continue switch case typeof instanceof async await class extends try catch finally throw".split(" "));
-function highlight(src) {
+export function highlight(src) {
   const re = /(\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$))|("(?:[^"\\\n]|\\.)*"?|'(?:[^'\\\n]|\\.)*'?|`(?:[^`\\]|\\.)*`?)|(\b\d+(?:\.\d+)?(?:e[+-]?\d+)?\b)|([A-Za-z_$][\w$]*)(\s*:(?!:))?|([\s\S])/g;
   let out = "", m, prevDot = false;
   while ((m = re.exec(src))) {

@@ -170,6 +170,16 @@ export class SandboxedScript {
     for (const w of [...this.waiters]) w();
     this.onResult();
   }
+  // Resolves at the next answer (or stop).
+  whenChanged() {
+    return new Promise((res) => {
+      const w = () => {
+        this.waiters.delete(w);
+        res();
+      };
+      this.waiters.add(w);
+    });
+  }
 
   // Starts the worker and resolves with the script's cleaned description (or rejects).
   start() {

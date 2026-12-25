@@ -109,19 +109,19 @@ body.sx-open { overflow: hidden; }
   background: transparent; color: transparent; caret-color: var(--text);
 }
 .sx-area textarea::selection { background: rgba(229, 164, 58, .3); color: transparent; }
-.sx-hl i { font-style: normal; }
-.sx-hl .c { color: var(--muted); font-style: italic; }
-.sx-hl .s { color: #8fc58a; }
-.sx-hl .n { color: #e5a43a; }
-.sx-hl .k { color: #e8846b; }
-.sx-hl .t, .sx-hl .p { color: #e0c46c; }
-.sx-hl .t { font-weight: 600; }
-.sx-hl .y { color: #c9c9c9; }
-[data-theme="light"] .sx-hl .s { color: #3f7d3a; }
-[data-theme="light"] .sx-hl .n { color: #a8650b; }
-[data-theme="light"] .sx-hl .k { color: #b3442b; }
-[data-theme="light"] .sx-hl .t, [data-theme="light"] .sx-hl .p { color: #8a6a00; }
-[data-theme="light"] .sx-hl .y { color: #3a3a3a; }
+:is(.sx-hl, .ipc-src) i { font-style: normal; }
+:is(.sx-hl, .ipc-src) .c { color: var(--muted); font-style: italic; }
+:is(.sx-hl, .ipc-src) .s { color: #8fc58a; }
+:is(.sx-hl, .ipc-src) .n { color: #e5a43a; }
+:is(.sx-hl, .ipc-src) .k { color: #e8846b; }
+:is(.sx-hl, .ipc-src) .t, :is(.sx-hl, .ipc-src) .p { color: #e0c46c; }
+:is(.sx-hl, .ipc-src) .t { font-weight: 600; }
+:is(.sx-hl, .ipc-src) .y { color: #c9c9c9; }
+[data-theme="light"] :is(.sx-hl, .ipc-src) .s { color: #3f7d3a; }
+[data-theme="light"] :is(.sx-hl, .ipc-src) .n { color: #a8650b; }
+[data-theme="light"] :is(.sx-hl, .ipc-src) .k { color: #b3442b; }
+[data-theme="light"] :is(.sx-hl, .ipc-src) .t, [data-theme="light"] :is(.sx-hl, .ipc-src) .p { color: #8a6a00; }
+[data-theme="light"] :is(.sx-hl, .ipc-src) .y { color: #3a3a3a; }
 
 /* The error box, between the code and the status line. */
 .sx-err { flex: none; max-height: 34%; overflow: auto; border-top: 1px solid var(--down); background: color-mix(in srgb, var(--down) 9%, var(--panel)); }

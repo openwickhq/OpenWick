@@ -31,7 +31,11 @@ export const outputsOf = (def) => [
 const mainInput = (def) =>
   (def.inputs || []).find((i) => i.type === "int" || i.type === "float");
 
-function operandHtml(o) {
+// The Strategy tester's rules may use community scripts: it runs in the app and waits for their
+// answers (app.warmCommunity). Rules checked on the server (alerts, the screener) can't, as the server
+// never runs them. Pass LOCAL to ruleHtml for the tester, and mark its rules with data-local-rules.
+export const LOCAL = { local: true };
+function operandHtml(o, local = false) {
   const val =
     o.kind === "line"
       ? "l"
@@ -44,7 +48,7 @@ function operandHtml(o) {
     o.kind === "line" ? `<option value="l" selected>${esc(o.label && o.label !== "Drawn line" ? o.label : loc("Drawn line"))}</option>` : "",
     `<optgroup label="${loc("Price")}">${PRICE.map((f) => `<option value="p:${f}" ${val === `p:${f}` ? "selected" : ""}>${f === "close" ? loc("Price (close)") : f}</option>`).join("")}</optgroup>`,
     `<option value="v" ${val === "v" ? "selected" : ""}>${loc("Value")}</option>`,
-    `<optgroup label="${loc("Indicators")}">${INDICATORS.filter((d) => d.outputs.length && !d.chartOnly && !d.sandboxed)
+    `<optgroup label="${loc("Indicators")}">${INDICATORS.filter((d) => d.outputs.length && !d.chartOnly && (local || !d.sandboxed))
       .map(
         (d) =>
           `<option value="i:${esc(d.id)}" ${val === `i:${d.id}` ? "selected" : ""}>${esc(d.name)}</option>`,
@@ -91,8 +95,9 @@ function readOperand(span) {
   };
 }
 
-export function ruleHtml(r) {
-  return `<div class="rule">${operandHtml(r.left)}<select data-op>${OPS.map((o) => `<option value="${o}" ${o === r.op ? "selected" : ""}>${loc(OP_LABEL[o])}</option>`).join("")}</select>${operandHtml(r.right)}<button class="x" title="${loc("Remove")}">&times;</button></div>`;
+export function ruleHtml(r, opts) {
+  const local = opts?.local === true;
+  return `<div class="rule">${operandHtml(r.left, local)}<select data-op>${OPS.map((o) => `<option value="${o}" ${o === r.op ? "selected" : ""}>${loc(OP_LABEL[o])}</option>`).join("")}</select>${operandHtml(r.right, local)}<button class="x" title="${loc("Remove")}">&times;</button></div>`;
 }
 
 export function bindRules(container, onChange = () => {}) {
@@ -111,7 +116,7 @@ export function bindRules(container, onChange = () => {}) {
                 params: {},
                 output: outputsOf(BY_ID[k.slice(2)])[0],
               };
-      span.outerHTML = operandHtml(o);
+      span.outerHTML = operandHtml(o, !!span.closest("[data-local-rules]"));
     }
     onChange();
   });

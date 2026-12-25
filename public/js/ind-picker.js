@@ -8,6 +8,7 @@ import { FUND_CATEGORIES } from "../lib/fund-metrics.js";
 import { loc, locx } from "./i18n.js";
 import { recentList } from "./fav-tools.js";
 import { ask } from "./dialog.js";
+import { LIB_TABS, loadLibrary, libraryHtml, libraryRows, detailHtml, loadDetail, fillPreview, installScript, useScript, removeScript } from "./community-library.js";
 
 const PROFILES = new Set(["vpvr", "svp"]);
 const NOT_TECHNICAL = new Set(["Patterns", "Fundamentals", "Custom", "Community"]);
@@ -20,10 +21,13 @@ const NAV = [
   ["h", locx("Built-in")],
   ["tech", locx("Technicals"), '<svg viewBox="0 0 24 24"><path d="M3 17l5-6 4 3 6-8 3 3"/></svg>'],
   ["fund", locx("Fundamentals"), '<svg viewBox="0 0 24 24"><path d="M5 20V10M10 20V4M15 20v-7M20 20V8"/></svg>'],
+  ["h", locx("Shared")],
+  ["lib", locx("Community"), '<svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="3"/><circle cx="17" cy="10" r="2.5"/><path d="M3.5 19c.6-3 2.8-5 5.5-5s4.9 2 5.5 5M14.5 15.2c.8-.6 1.6-.9 2.5-.9 2 0 3.6 1.6 4 4.7"/></svg>'],
 ];
 const TABS = {
   tech: [locx("Indicators"), locx("Strategies"), locx("Profiles"), locx("Patterns")],
   fund: ["All", ...FUND_CATEGORIES],
+  lib: LIB_TABS,
 };
 
 // Every row the picker can show: { key, name, meta, run }.
@@ -68,6 +72,15 @@ export function openIndicatorPicker(app) {
   const recent = () => (Array.isArray(app.state.pickerRecent) ? app.state.pickerRecent : []);
   // The first time it opens, the picker starts on Recently used when there's something in it.
   const view = (app.pickerView ||= { sec: recent().length ? "recent" : "tech", tab: { tech: "Indicators", fund: "All" } });
+  view.tab.lib ||= "Indicators";
+  view.libDetail = null;
+  const col = card.querySelector(".ip-col");
+  // The library is read once the picker opens (the server keeps it for an hour), so search can include it.
+  const libReady = () => {
+    if (app.communityLib?.data) return true;
+    loadLibrary(app).then(() => card.isConnected && !view.libDetail && draw());
+    return false;
+  };
   const favs = () => new Set(app.state.pickerFavorites || []);
   let items = allItems(app);
 
@@ -100,10 +113,23 @@ export function openIndicatorPicker(app) {
     tabsEl.innerHTML = tabs.map((t) => `<button data-tab="${esc(t)}" class="${view.tab[view.sec] === t ? "on" : ""}">${esc(loc(t))}</button>`).join("");
     tabsEl.classList.toggle("hidden", !tabs.length);
     note.innerHTML = "";
+    col.hidden = false;
     if (term) {
-      // Search: everything, grouped as in the sections
+      // Search: everything, grouped as in the sections, then the community library's scripts.
+      view.libDetail = null;
       const hits = [...flat().values()].filter((it) => `${it.name} ${it.meta} ${it.key} ${it.d?.search || ""}`.toLowerCase().includes(term));
-      list.innerHTML = hits.length ? hits.map((it) => row(it, fav)).join("") : empty(loc("Nothing called “{q}”.", { q: esc(q.value.trim()) }));
+      const shared = libReady() ? libraryRows(app, { tab: "Indicators", sort: "likes", term }).concat(libraryRows(app, { tab: "Strategies", sort: "likes", term })) : [];
+      list.innerHTML = hits.length || shared.length
+        ? hits.map((it) => row(it, fav)).join("") + (shared.length ? `<div class="ip-h ipc-sep">${loc("Community")}</div>${shared.map((r) => r.html).join("")}` : "")
+        : empty(loc("Nothing called “{q}”.", { q: esc(q.value.trim()) }));
+      return;
+    }
+    if (view.sec === "lib") {
+      col.hidden = true;
+      if (view.libDetail) return tabsEl.classList.add("hidden");
+      libReady();
+      if (view.tab.lib === "Strategies") note.innerHTML = esc(loc("Open in the Strategy tester and run on this chart."));
+      list.innerHTML = libraryHtml(app, view);
       return;
     }
     let rows = [];
@@ -137,6 +163,7 @@ export function openIndicatorPicker(app) {
     const b = e.target.closest("[data-sec]");
     if (!b) return;
     view.sec = b.dataset.sec;
+    view.libDetail = null;
     q.value = "";
     draw();
     list.scrollTop = 0;
@@ -145,11 +172,73 @@ export function openIndicatorPicker(app) {
     const b = e.target.closest("[data-tab]");
     if (!b) return;
     view.tab[view.sec] = b.dataset.tab;
+    view.libDetail = null;
     draw();
     list.scrollTop = 0;
   };
   q.oninput = draw;
-  list.onclick = (e) => {
+  // One community script's page, in place of the list.
+  async function openDetail(id) {
+    view.libDetail = id;
+    view.sec = "lib";
+    q.value = "";
+    draw();
+    list.innerHTML = empty(loc("Loading…"));
+    list.scrollTop = 0;
+    let d;
+    try {
+      d = await loadDetail(app, id);
+    } catch (e) {
+      d = { error: e.message };
+    }
+    if (view.libDetail !== id || !card.isConnected) return;
+    if (!d || d.error) return (list.innerHTML = `<button class="ipc-back" data-lib-back><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg><span>${loc("Community")}</span></button>${empty(esc(d?.error ? loc(d.error) : loc("That script isn't in the community library")))}`);
+    list.innerHTML = detailHtml(app, d);
+    const pv = list.querySelector("[data-lib-preview]");
+    if (d.code) fillPreview(app, d, pv);
+    else pv.remove();
+  }
+  async function libAction(e) {
+    const b = e.target.closest("[data-lib-open],[data-lib-back],[data-lib-install],[data-lib-add],[data-lib-remove],[data-lib-refresh]");
+    if (!b) return false;
+    const { libOpen, libInstall, libAdd, libRemove } = b.dataset;
+    if (libOpen) return openDetail(libOpen), true;
+    if ("libBack" in b.dataset) {
+      view.libDetail = null;
+      draw();
+      return true;
+    }
+    if ("libRefresh" in b.dataset) {
+      b.disabled = true;
+      await loadLibrary(app, true);
+      draw();
+      return true;
+    }
+    b.disabled = true;
+    try {
+      if (libInstall) {
+        const had = app.communityList?.some((c) => c.id === libInstall);
+        const entry = await installScript(app, libInstall);
+        if (had) app.toast(loc("Updated {name} to version {n}", { name: esc(entry.name), n: entry.version }));
+        else useScript(app, libInstall);
+      } else if (libAdd) useScript(app, libAdd);
+      else if (libRemove && !(await removeScript(app, libRemove))) return (b.disabled = false), true;
+    } catch (err) {
+      app.toast(esc(loc(err.message)), "err");
+      b.disabled = false;
+      return true;
+    }
+    if (card.isConnected && view.libDetail) openDetail(view.libDetail);
+    return true;
+  }
+  list.onchange = (e) => {
+    const s = e.target.closest("[data-lib-sort]");
+    if (!s) return;
+    view.lib.sort = s.value;
+    draw();
+  };
+  list.onclick = async (e) => {
+    if (await libAction(e)) return;
     const ed = e.target.closest("[data-editor]");
     if (ed) {
       app.closeModal();

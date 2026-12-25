@@ -3504,6 +3504,12 @@ export function previewIndicator(def) {
   BY_ID[full.id] = full;
   return full;
 }
+// A community script you removed: gone from the lists and from compute().
+export function unregisterIndicator(id) {
+  const i = INDICATORS.findIndex((d) => d.id === id);
+  if (i >= 0) INDICATORS.splice(i, 1);
+  delete BY_ID[id];
+}
 export const forgetPreview = (id) => { if (!INDICATORS.some((d) => d.id === id)) delete BY_ID[id]; };
 
 // Custom indicators (files in /custom) register here. calc(bars, params, ta) gets the helpers.

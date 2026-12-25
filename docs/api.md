@@ -81,7 +81,12 @@ Scripts added from the community library are kept as data (`data/community.json`
 | Request | Does |
 |---|---|
 | `GET /api/community` | The scripts you added: `[{ id, name, kind, author, version, sha256, description, code, addedAt, updatedAt }]` |
+| `POST /api/community` | Body `{ id }`: adds a library script, or updates the one you have, with the code the library lists |
 | `DELETE /api/community/<id>` | Removes one |
+| `GET /api/community/library` | The library's list: `{ scripts, fetchedAt, stale?, error? }`, kept for an hour; `?refresh=1` asks again. While the library can't be reached, the last copy (up to a week old) comes back with `stale` |
+| `GET /api/community/library/<id>` | One library script with its `code`, refused when the code doesn't match the list's SHA-256 |
+
+The library is read from `raw.githubusercontent.com`. `OW_COMMUNITY_URL` points the server at another copy laid out the same way (`index.json` and `scripts/<id>.js`): an address on an approved host, or a folder on this computer.
 
 Requests for `/api/...` made as a script or worker load (`Sec-Fetch-Dest: script`, `worker`, `sharedworker` or `serviceworker`) are refused with 403.
 

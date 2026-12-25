@@ -898,6 +898,12 @@ async function handle(req, res) {
       return send(res, 200, await phone.telegramChat(await readBody(req)));
     // Community scripts you added (lib/community.js): kept as data, run only in the app's sandbox.
     if (p === "/api/community" && req.method === "GET") return send(res, 200, community.list());
+    if (p === "/api/community" && req.method === "POST") return send(res, 200, await community.install(String((await readBody(req, 1e4)).id || "")));
+    if (p === "/api/community/library" && req.method === "GET") return send(res, 200, await community.library({ force: q.refresh === "1" }));
+    if (p.startsWith("/api/community/library/") && req.method === "GET") {
+      const { entry, code } = await community.libraryCode(decodeURIComponent(p.slice("/api/community/library/".length)));
+      return send(res, 200, { ...entry, code });
+    }
     if (p.startsWith("/api/community/") && req.method === "DELETE") {
       if (!community.remove(decodeURIComponent(p.slice("/api/community/".length)))) throw httpError(404, "No such community script");
       return send(res, 200, { ok: true });

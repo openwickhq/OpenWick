@@ -38,7 +38,7 @@ import {
 } from "../lib/backtest.js";
 import { placePaperOrder, matchReplayOrders } from "../lib/paper-orders.js";
 import { parseTf, isIntraday } from "../lib/series.js";
-import { PRICE, OP_LABEL, outputsOf, ruleHtml, bindRules, readRules, compileRules, toOperand, defaultRule } from "./rules.js";
+import { PRICE, OP_LABEL, outputsOf, ruleHtml, bindRules, readRules, compileRules, toOperand, defaultRule, LOCAL } from "./rules.js";
 import { ask, askText } from "./dialog.js";
 import { initEventStudy } from "./event-study-panel.js";
 
@@ -1005,11 +1005,12 @@ export function initPanels(app) {
 
   function renderTester() {
     const group = (k, title) =>
-      `<h4>${title}</h4><div class="rules" data-g="${k}">${(tState.groups[k] || []).map(ruleHtml).join("")}</div><button class="btn small" data-add="${k}">${loc("+ Condition")}</button>`;
+      `<h4>${title}</h4><div class="rules" data-g="${k}" data-local-rules>${(tState.groups[k] || []).map((r) => ruleHtml(r, LOCAL)).join("")}</div><button class="btn small" data-add="${k}">${loc("+ Condition")}</button>`;
     const num = (k, label, step = "any") =>
       `<label class="field">${label}<input data-s="${k}" type="number" step="${step}" value="${tState.settings[k]}"></label>`;
     const saved = Object.keys(app.state.strategies || {});
     const coded = INDICATORS.filter((d) => d.strategy && d.id.startsWith("custom:"));
+    const shared = INDICATORS.filter((d) => d.strategy && d.sandboxed);
     bottom.innerHTML = `<div class="tester"><div class="left">
       <div class="row-flex"><select class="in" id="tPreset"><option value="">${loc("Load a strategy…")}</option><optgroup label="${loc("Examples")}">${Object.keys(
         EXAMPLE_STRATEGIES,
@@ -1017,7 +1018,7 @@ export function initPanels(app) {
         .map((n) => `<option value="ex:${esc(n)}">${esc(n)}</option>`)
         .join(
           "",
-        )}</optgroup>${saved.length ? `<optgroup label="${loc("Saved")}">${saved.map((n) => `<option value="sv:${esc(n)}">${esc(n)}</option>`).join("")}</optgroup>` : ""}${coded.length ? `<optgroup label="${loc("Written in code")}">${coded.map((d) => `<option value="cs:${esc(d.id)}">${esc(d.name)}</option>`).join("")}</optgroup>` : ""}</select><button class="btn primary" id="tRun">${loc("Run on chart")}</button><button class="btn" id="tCode" title="${loc("Write a strategy in JavaScript, in the full-screen script editor")}">${loc("Write in code")}</button></div>
+        )}</optgroup>${saved.length ? `<optgroup label="${loc("Saved")}">${saved.map((n) => `<option value="sv:${esc(n)}">${esc(n)}</option>`).join("")}</optgroup>` : ""}${coded.length ? `<optgroup label="${loc("Written in code")}">${coded.map((d) => `<option value="cs:${esc(d.id)}">${esc(d.name)}</option>`).join("")}</optgroup>` : ""}${shared.length ? `<optgroup label="${loc("Community")}">${shared.map((d) => `<option value="cs:${esc(d.id)}">${esc(d.name)}</option>`).join("")}</optgroup>` : ""}</select><button class="btn primary" id="tRun">${loc("Run on chart")}</button><button class="btn" id="tCode" title="${loc("Write a strategy in JavaScript, in the full-screen script editor")}">${loc("Write in code")}</button></div>
       <p class="hint-text">${loc("Entry conditions must all be true. Exits can need all of theirs or just one. Leave a section empty to skip it. Signals use the bar's close and fill at the next bar's open.")}</p>
       ${group("entryLong", loc("Buy (enter long) when"))}${group("exitLong", loc("Sell (exit long) when"))}${group("entryShort", loc("Enter short when"))}${group("exitShort", loc("Exit short when"))}
       <h4>${loc("Exits")}</h4><div class="row-flex"><label class="field">${loc("Exit when")}<select class="in" data-s="exitMatch"><option value="all"${tState.settings.exitMatch === "any" ? "" : " selected"}>${loc("all exit conditions are true")}</option><option value="any"${tState.settings.exitMatch === "any" ? " selected" : ""}>${loc("any one exit condition is true")}</option></select></label>${num("maxBarsInTrade", loc("Exit after this many bars (0 = off)"), 1)}</div>
@@ -1040,7 +1041,7 @@ export function initPanels(app) {
       b.onclick = () => {
         bottom
           .querySelector(`[data-g="${b.dataset.add}"]`)
-          .insertAdjacentHTML("beforeend", ruleHtml(defaultRule()));
+          .insertAdjacentHTML("beforeend", ruleHtml(defaultRule(), LOCAL));
       };
     });
     $("#tCode").onclick = () => openScriptEditor(app, { template: "strat-ema" });
@@ -1185,6 +1186,7 @@ export function initPanels(app) {
           subBars = r.candles.filter((c) => c.time >= bars[0].time && c.time < bars.at(-1).time + sec);
         }
       }
+      await app.warmCommunity(strat, bars);
       const r = backtest(bars, strat, { subBars });
       lastResult = { ...r, symbol: p.cfg.symbol, tf: p.cfg.tf, bars, strat, subBars };
       p.extraMarkers = r.trades.flatMap((t) => [

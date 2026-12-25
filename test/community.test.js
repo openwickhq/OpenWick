@@ -119,3 +119,61 @@ test("a question's key changes with the last bar and the inputs, not with other 
   assert.notEqual(k, questionKey([bars[0], { ...bars[1], close: 1.6 }], { length: 3 }));
   assert.notEqual(k, questionKey(bars, { length: 4 }));
 });
+
+test("the library's list is cleaned, kept for an hour and shown stale when it can't be reached", async () => {
+  const sha = community.sha256(GOOD);
+  let calls = 0, fail = false;
+  const index = { scripts: [
+    { id: "momentum", name: "<b>Momentum</b>", kind: "indicator", author: "a b!", version: 2, sha256: sha, likes: 5, tags: ["Trend", "<x>"], created: "2026-12-01", updated: "not a date", stats: { netPct: 12.345, trades: 3, evil: () => 1 } },
+    { id: "momentum", name: "dupe", sha256: sha },
+    { id: "../x", sha256: sha },
+    { id: "no-sha" },
+  ] };
+  const fetcher = async (url) => {
+    calls++;
+    if (fail) throw new Error("offline");
+    assert.match(url, /\/index\.json$/);
+    return JSON.stringify(index);
+  };
+  const t0 = Date.parse("2030-01-01");
+  const a = await community.library({ fetcher, now: t0 });
+  assert.equal(a.scripts.length, 1);
+  const e = a.scripts[0];
+  assert.deepEqual([e.name, e.author, e.version, e.likes, e.created, e.updated], ["Momentum", "ab", 2, 5, "2026-12-01", null]);
+  assert.deepEqual(e.tags, ["trend"]);
+  assert.deepEqual(e.stats, { data: "", netPct: 12.35, trades: 3, winPct: null, maxDrawdownPct: null, profitFactor: null });
+  await community.library({ fetcher, now: t0 + 30 * 60e3 });
+  assert.equal(calls, 1, "kept for an hour");
+  fail = true;
+  const b = await community.library({ fetcher, now: t0 + 2 * 3600e3 });
+  assert.deepEqual([b.stale, b.error, b.scripts.length], [true, "offline", 1]);
+  const c = await community.library({ fetcher, now: t0 + 8 * 86400e3 });
+  assert.deepEqual([c.stale, c.error, c.scripts.length], [undefined, "offline", 0]);
+});
+
+test("a library script is used only when its code matches the index", async () => {
+  const good = GOOD.replace("Momentum", "Momentum two");
+  const lib = { scripts: [community.cleanEntry({ id: "two", name: "Two", sha256: community.sha256(good) }), community.cleanEntry({ id: "bad", sha256: community.sha256("x") })] };
+  const files = { "two.js": good, "bad.js": GOOD };
+  const fetcher = async (url) => files[url.split("/").pop()];
+  const { code } = await community.libraryCode("two", { fetcher, lib });
+  assert.equal(code, good);
+  await assert.rejects(community.libraryCode("bad", { fetcher, lib }), /fingerprint/);
+  await assert.rejects(community.libraryCode("nope", { fetcher, lib }), /isn't in the community library/);
+  const added = await community.install("two", { fetcher, lib });
+  assert.equal(added.sha256, community.sha256(good));
+  assert.ok(community.list().some((x) => x.id === "two"));
+  community.remove("two");
+});
+
+test("an update's changes are shown line by line", async () => {
+  const { lineDiff, diffHunks } = await import("../public/lib/line-diff.js");
+  const d = lineDiff("a\nb\nc\nd", "a\nB\nc\nd\ne");
+  assert.deepEqual(d.map((x) => x.t + x.s), [" a", "-b", "+B", " c", " d", "+e"]);
+  const long = Array.from({ length: 40 }, (_, i) => `line ${i}`);
+  const changed = long.slice();
+  changed[20] = "changed";
+  const h = diffHunks(lineDiff(long.join("\n"), changed.join("\n")), 2);
+  assert.deepEqual(h.map((x) => (x.t === "…" ? `…${x.n}` : x.t)), ["…18", " ", " ", "-", "+", " ", " ", "…17"]);
+  assert.deepEqual(lineDiff("same", "same"), [{ t: " ", s: "same" }]);
+});

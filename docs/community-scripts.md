@@ -30,8 +30,9 @@ script is someone else's code, so it takes a different path.
   worker thrown away. The rest of the app carries on; the indicator shows why it stopped.
 - **What comes back is checked.** Only the outputs the script declared are kept, as numbers, with
   markers and colours in a plain form. Names, labels and descriptions are cleaned of markup.
-- **A fingerprint.** Each script is stored with the SHA-256 of its code. Code that doesn't match the
-  library's fingerprint isn't added.
+- **A fingerprint.** The library's list gives the SHA-256 of each script's code. The server checks the
+  code it downloads against it, and code that doesn't match is neither shown nor added. Only the
+  server talks to the library, and only to `raw.githubusercontent.com`.
 
 The test suite checks these rules (`test/community.test.js`), and a probe script that tries every way
 out (network, storage, workers, prototypes, `eval`, WebAssembly) reaches none of them inside the

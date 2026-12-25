@@ -16,6 +16,7 @@ import {
   INDICATORS,
   BY_ID,
   registerIndicator,
+  unregisterIndicator,
   compute,
 } from "../lib/indicators.js";
 import { parseTf, toCsv } from "../lib/series.js";
@@ -684,6 +685,7 @@ class App {
     }
     this.communityBoxes ||= new Map();
     this.communityErrors = {};
+    this.communityList = list;
     const libUrl = new URL("/lib/indicators.js", location.href).href;
     await Promise.all(list.map((c) => this.startCommunity(c, libUrl)));
   }
@@ -701,6 +703,34 @@ class App {
     }
     this.redrawCommunity(id);
     return box;
+  }
+  // Removes a community script: from the sandbox, the lists and every chart that shows it.
+  async removeCommunity(id) {
+    await api.del(`/api/community/${encodeURIComponent(id)}`);
+    const full = `community:${id}`;
+    this.communityBoxes.get(full)?.stop("Removed.");
+    this.communityBoxes.delete(full);
+    this.communityList = (this.communityList || []).filter((c) => c.id !== id);
+    unregisterIndicator(full);
+    for (const p of this.panes || [])
+      if (p.cfg.indicators.some((x) => x.id === full)) {
+        p.cfg.indicators = p.cfg.indicators.filter((x) => x.id !== full);
+        p.render(false);
+      }
+    this.persist();
+  }
+  // Before a backtest: waits until every community script the strategy uses has answered for these
+  // bars, so the synchronous backtest finds the answers ready.
+  async warmCommunity(strat, bars) {
+    for (const spec of Object.values(strat?.indicators || {})) {
+      const box = BY_ID[spec?.id]?.sandboxed && this.communityBoxes?.get(spec.id);
+      if (!box) continue;
+      for (;;) {
+        const r = compute(spec.id, bars, spec.params || {});
+        if (!r?.pending) break;
+        await box.whenChanged();
+      }
+    }
   }
   // Charts that show a community script draw again (once per frame) when its answer comes in.
   redrawCommunity(id) {
