@@ -7,13 +7,14 @@ import { ruleHtml, bindRules, readRules, compileRules } from "./rules.js";
 import { ask, notice } from "./dialog.js";
 import { country, home } from "./country.js";
 import { bigMoney, bigUnit, countryByCode, STOCK_COUNTRIES } from "../lib/markets.js";
-import { loc, locx } from "./i18n.js";
+import { loc, locx, lang } from "./i18n.js";
+import { nextEarnings } from "./company-dates.js";
 import { sectorName, capName } from "./sector-names.js";
 import { HOME } from "./country.js";
 import { phoneChoice } from "./phone-setup.js";
 
 // The column views' names (VIEWS_BY_KIND keys), translated where shown.
-locx("Overview"); locx("Performance"); locx("Valuation"); locx("Profitability"); locx("Growth"); locx("Dividends"); locx("Balance sheet"); locx("Technicals");
+locx("Overview"); locx("Performance"); locx("Valuation"); locx("Profitability"); locx("Growth"); locx("Dividends"); locx("Balance sheet"); locx("Technicals"); locx("Earnings");
 
 // The picked country's stock list and indices (nse / indices for India, us / us-indices…), and crypto.
 const C = country(), H = home();
@@ -77,7 +78,13 @@ const M = {
   rank: { label: locx("Rank"), fmt: "int" },
   volume: { label: locx("Volume (24h)"), fmt: "num" },
   members: { label: locx("Companies"), fmt: "int" },
+  // From /api/company-dates, loaded when the Earnings view or one of these filters is in use.
+  earnIn: { label: locx("Next earnings"), fmt: "earn", unit: locx("days"), tip: locx("Days until the next earnings report; the date is shown, in grey while it's only expected") },
+  epsEst: { label: locx("EPS estimate"), fmt: "x", tip: locx("Analysts' average estimate for the next report, in the currency the company reports in") },
+  lastEps: { label: locx("Last EPS"), fmt: "x", tip: locx("Earnings per share in the last quarterly report, in the currency the company reports in") },
+  surprise: { label: locx("Last surprise"), fmt: "chg", unit: "%", tip: locx("Last reported EPS against the analysts' average estimate before it") },
 };
+const DATE_KEYS = ["earnIn", "epsEst", "lastEps", "surprise"];
 const VIEWS_BY_KIND = {
   nse: {
     Overview: ["price", "changePct", "marketCap", "pe", "eps", "roe", "divYield", "revGrowth", "sector"],
@@ -88,6 +95,7 @@ const VIEWS_BY_KIND = {
     Dividends: ["price", "divYield", "payout", "eps", "pe", "fcfYield"],
     "Balance sheet": ["marketCap", "de", "currentRatio", "bvps", "pb", "roe"],
     Technicals: ["price", "changePct", "rsi", "vsSma50", "vsSma200", "fromHigh", "fromLow", "high52", "low52", "volatility"],
+    Earnings: ["price", "changePct", "marketCap", "earnIn", "epsEst", "lastEps", "surprise"],
   },
   indices: {
     Overview: ["price", "changePct", "change", "marketCap", "members", "sector"],
@@ -185,13 +193,59 @@ function cell(k, r) {
     case "rsi": return `<td class="${v < 30 ? "up" : v > 70 ? "down" : ""}">${v.toFixed(1)}</td>`;
     case "int": return `<td>${Math.round(v)}</td>`;
     case "num": return `<td>${fmtNum(v, 0)}</td>`;
+    case "earn": return `<td class="${r.earnEst ? "muted" : ""}" title="${esc(loc("In {n} days", { n: v }))}">${esc(earnDate(r.earnDate))}</td>`;
     default: return `<td class="l muted${k === "sector" ? " wrap" : ""}">${esc(k === "sector" ? sectorName(v) : k === "capClass" ? capName(v) : v)}</td>`;
   }
 }
 const withChange = (r) => ({
   ...r,
   change: r.price != null && r.changePct != null ? r.price - r.price / (1 + r.changePct / 100) : null,
+  ...earnBy.get(r.symbol),
 });
+
+// ---------- earnings dates (lib/company-dates.js) ----------
+// Asked for only when the Earnings view or one of its filters is in use: in batches, largest
+// companies first, drawn as they come. The server keeps each answer for 12 hours.
+const earnBy = new Map(); // symbol -> { earnIn, earnDate, earnEst, epsEst, lastEps, surprise }
+let earnLoading = null, earnDone = 0, earnOf = 0;
+const earnDate = (d) => new Date(`${d}T12:00:00Z`).toLocaleDateString(lang, { day: "numeric", month: "short", year: d.slice(0, 4) === String(new Date().getFullYear()) ? undefined : "numeric", timeZone: "UTC" });
+const needDates = () => kind(sc.universe) === "nse" && (sc.view === "Earnings" || DATE_KEYS.some((k) => k in sc.metrics));
+function datesFields(d) {
+  const n = nextEarnings(d);
+  const last = d?.status === "ok" ? d.reports?.at(-1) : null;
+  return {
+    earnIn: n ? n.days : null, earnDate: n?.from || null, earnEst: !!n?.estimate, epsEst: n?.eps ?? null,
+    lastEps: last?.eps ?? null,
+    surprise: last?.eps != null && last.estimate ? ((last.eps - last.estimate) / Math.abs(last.estimate)) * 100 : null,
+  };
+}
+async function loadEarnings() {
+  if (!needDates() || earnLoading) return;
+  const u = sc.universe;
+  const todo = sc.rows.filter((r) => !earnBy.has(r.symbol)).sort((a, b) => (b.marketCap || 0) - (a.marketCap || 0)).map((r) => r.symbol);
+  if (!todo.length) return;
+  earnDone = 0;
+  earnOf = todo.length;
+  earnLoading = (async () => {
+    for (let i = 0; i < todo.length && sc.universe === u && needDates(); i += 40) {
+      const part = todo.slice(i, i + 40);
+      try {
+        const res = await api.get(`/api/company-dates?symbols=${encodeURIComponent(part.join(","))}`);
+        for (const sym of part) earnBy.set(sym, datesFields(res[sym]));
+      } catch {
+        for (const sym of part) earnBy.set(sym, datesFields(null));
+      }
+      earnDone = Math.min(todo.length, i + 40);
+      if (sc.universe !== u) break;
+      sc.rows = sc.rows.map(withChange);
+      drawTable();
+    }
+  })().finally(() => {
+    earnLoading = null;
+    earnOf = 0;
+    if (sc.universe === u) drawTable();
+  });
+}
 
 // ---------- filtering and sorting ----------
 function filtered() {
@@ -238,7 +292,7 @@ function drawFilters() {
     .map(([k, [min, max]]) => {
       const m = M[k];
       const unit = unitOf(k, sc.universe);
-      return `<span class="pill fp" data-k="${k}" title="${esc(m.tip ? loc(m.tip) : "")}"><b>${esc(loc(m.label))}</b><input data-min type="number" step="any" placeholder="${loc("min")}" value="${min ?? ""}">–<input data-max type="number" step="any" placeholder="${loc("max")}" value="${max ?? ""}">${unit ? `<span class="muted">${esc(unit)}</span>` : ""}<button class="fx" title="${loc("Remove filter")}">×</button></span>`;
+      return `<span class="pill fp" data-k="${k}" title="${esc(m.tip ? loc(m.tip) : "")}"><b>${esc(loc(m.label))}</b><input data-min type="number" step="any" placeholder="${loc("min")}" value="${min ?? ""}">–<input data-max type="number" step="any" placeholder="${loc("max")}" value="${max ?? ""}">${unit ? `<span class="muted">${esc(loc(unit))}</span>` : ""}<button class="fx" title="${loc("Remove filter")}">×</button></span>`;
     })
     .join("");
   $("#filters").innerHTML = `
@@ -345,7 +399,8 @@ function drawTable() {
     rows.map((r) => `<tr data-s="${esc(r.symbol)}">${sym(r)}${cols.map((k) => cell(k, r)).join("")}</tr>`).join("") ||
     `<tr><td class="l muted" colspan="${cols.length + 1}">${loc("Nothing matches these filters.")}</td></tr>`
   }</tbody>`;
-  $("#count").textContent = loc("{n} of {of}", { n: rows.length, of: sc.rows.length });
+  $("#count").textContent = loc("{n} of {of}", { n: rows.length, of: sc.rows.length }) + (earnOf ? ` · ${loc("earnings dates {n} of {of}", { n: earnDone, of: earnOf })}` : "");
+  loadEarnings();
   $("#note").textContent = NOTES[sc.universe] || "";
 }
 
@@ -353,7 +408,7 @@ function drawTable() {
 $("#table").onclick = (e) => {
   const k = e.target.closest("th")?.dataset.k;
   if (k) {
-    sc.dir = sc.sort === k ? -sc.dir : M[k]?.fmt === "text" || k === "ticker" || k === "rank" ? 1 : -1;
+    sc.dir = sc.sort === k ? -sc.dir : M[k]?.fmt === "text" || k === "ticker" || k === "rank" || k === "earnIn" ? 1 : -1; // soonest report first
     sc.sort = k;
     save();
     return drawTable();
@@ -410,7 +465,7 @@ const MARKET_NAME = {
 };
 function screenRules() {
   return Object.entries(sc.metrics)
-    .filter(([k, [min, max]]) => M[k] && (min != null || max != null))
+    .filter(([k, [min, max]]) => M[k] && !DATE_KEYS.includes(k) && (min != null || max != null)) // the server has no earnings dates
     .map(([k, [min, max]]) => ({ key: k, min: min == null ? null : min * scaleOf(k), max: max == null ? null : max * scaleOf(k) }));
 }
 function describeScreen(a) {
@@ -455,7 +510,7 @@ $("#screenAlert").onclick = () => {
   // What matches now on the saved filters alone (the same test the server runs).
   const rows = sc.rows.filter((r) => (!draft.sector || r.sector === draft.sector) && (!draft.capClass || r.capClass === draft.capClass) &&
     rules.every(({ key, min, max }) => r[key] != null && (min == null || r[key] >= min) && (max == null || r[key] <= max)));
-  const extra = [sc.q ? loc("the name search") : "", sc.scan ? loc("the custom technical rule") : ""].filter(Boolean);
+  const extra = [sc.q ? loc("the name search") : "", sc.scan ? loc("the custom technical rule") : "", DATE_KEYS.some((k) => sc.metrics[k]?.some((v) => v != null)) ? loc("the earnings filters") : ""].filter(Boolean);
   document.querySelector(".pf-modal")?.remove();
   const m = document.createElement("div");
   m.className = "pf-modal";
@@ -492,7 +547,7 @@ $("#csv").onclick = () => {
   const cols = viewCols();
   const q = (v) => (v == null ? "" : /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v));
   const lines = [["Symbol", "Name", ...cols.map((k) => M[k].label)].map(q).join(",")];
-  for (const r of filtered()) lines.push([r.ticker, r.name, ...cols.map((k) => r[k])].map(q).join(","));
+  for (const r of filtered()) lines.push([r.ticker, r.name, ...cols.map((k) => (k === "earnIn" ? r.earnDate : r[k]))].map(q).join(","));
   download(`screener-${sc.universe}-${sc.view.toLowerCase().replace(/\s+/g, "-")}.csv`, lines.join("\n"));
 };
 

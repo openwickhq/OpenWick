@@ -24,6 +24,7 @@ import { marketStatus as sharedStatus } from "./market-status.js";
 import { initViews } from "./views.js";
 import { loadStockCard, stockCardHtml, cardInfo } from "./stock-card.js";
 import { openDailyMoveCard } from "./move-card.js";
+import { nextEarnings } from "./company-dates.js";
 import { openPhoneSetup, phoneChoice } from "./phone-setup.js";
 import { objectsPanel } from "./objects.js";
 import { isSection, sectionName, symbolsOf, exportList, importList, moveEntry, sectionsOf } from "./watchlist-io.js";
@@ -464,6 +465,34 @@ export function initPanels(app) {
     drawRows();
   }
 
+  // A report within 14 days: a small "E Jan 15" at the start of the row's second line. The dates
+  // (lib/company-dates.js) are asked for when the list's symbols change, and again every 3 hours.
+  const EARN_DAYS = 14;
+  let wlDates = {}, wlDatesKey = "", wlDatesAt = 0, wlDatesBusy = false;
+  function loadWlDates(syms) {
+    const key = [...syms].sort().join(",");
+    if (wlDatesBusy || !syms.length || (key === wlDatesKey && Date.now() - wlDatesAt < 3 * 3600e3)) return;
+    wlDatesBusy = true;
+    api.get(`/api/company-dates?symbols=${encodeURIComponent(syms.slice(0, 300).join(","))}`)
+      .then((r) => {
+        wlDates = r || {};
+        wlDatesKey = key;
+        wlDatesAt = Date.now();
+        drawRows();
+      })
+      .catch(() => {
+        wlDatesKey = key; // try again in 3 hours, not on every redraw
+        wlDatesAt = Date.now();
+      })
+      .finally(() => (wlDatesBusy = false));
+  }
+  function earnTag(s) {
+    const n = nextEarnings(wlDates[s]);
+    if (!n || n.days > EARN_DAYS) return "";
+    const day = new Date(`${n.from}T12:00:00Z`).toLocaleDateString(lang, { day: "numeric", month: "short", timeZone: "UTC" });
+    const tip = n.days === 0 ? loc("Earnings report today") : loc("Next earnings report in {n} days", { n: n.days });
+    return `<i class="wl-earn" title="${esc(tip + (n.estimate ? ` (${loc("expected")})` : ""))}">E ${esc(day)}</i>`;
+  }
   // The second line of a watchlist row: the company or index name, else its market.
   function subFor(s, q) {
     const t = q.title && q.title !== labelFor(s) ? q.title : "";
@@ -484,7 +513,7 @@ export function initPanels(app) {
       const abs = absChange(live, pct);
       const cls = pct == null ? "" : pct >= 0 ? "up" : "down";
       const f = flagOf(s);
-      return `<div class="wl-row ${s === cur ? "current" : ""} ${f ? "flagged" : ""}" data-sym="${esc(s)}" title="${esc(q.title || s)}" ${canDrag ? 'draggable="true"' : ""}><button class="flag" title="${loc("Flag")}" ${f ? `style="--fc:${FLAGS[f]?.[1]}"` : ""}><svg viewBox="0 0 24 24"><path d="M6 21V4h11l-2 4 2 4H6"/></svg></button><span class="sym"><b>${esc(labelFor(s))}</b><small>${esc(subFor(s, q))}</small></span><span class="px">${fmtPriceOf(s, live)}<small class="${cls}">${abs == null ? "" : (abs >= 0 ? "+" : "") + fmtPrice(abs)}</small></span><span class="pill ${cls}">${pct == null ? "—" : fmtPct(pct)}</span><button class="x" title="${loc("Remove")}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;
+      return `<div class="wl-row ${s === cur ? "current" : ""} ${f ? "flagged" : ""}" data-sym="${esc(s)}" title="${esc(q.title || s)}" ${canDrag ? 'draggable="true"' : ""}><button class="flag" title="${loc("Flag")}" ${f ? `style="--fc:${FLAGS[f]?.[1]}"` : ""}><svg viewBox="0 0 24 24"><path d="M6 21V4h11l-2 4 2 4H6"/></svg></button><span class="sym"><b>${esc(labelFor(s))}</b><small>${earnTag(s)}${esc(subFor(s, q))}</small></span><span class="px">${fmtPriceOf(s, live)}<small class="${cls}">${abs == null ? "" : (abs >= 0 ? "+" : "") + fmtPrice(abs)}</small></span><span class="pill ${cls}">${pct == null ? "—" : fmtPct(pct)}</span><button class="x" title="${loc("Remove")}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;
     };
     // Your own sections when the list has any; otherwise grouped by kind (indices, stocks, crypto…).
     let groups;
@@ -497,6 +526,7 @@ export function initPanels(app) {
       groups = present.length < 2 ? [{ key: null, items: raw }] : present.map(([k, title]) => ({ key: k, title, items: byKind[k] }));
     }
     const shown = symbolsOf(raw).filter(keep).length;
+    loadWlDates(symbolsOf(raw));
     box.innerHTML = !raw.length
       ? `<div class="wl-empty">${loc("Empty list. Press + to add a symbol.")}</div>`
       : !shown && onlyFlagged
