@@ -1,0 +1,20 @@
+// What a company's coming dates (lib/company-dates.js, /api/company-dates) mean on a given day. Dates are
+// YYYY-MM-DD strings, as Yahoo gives them for where the company is; "today" is the reader's own date.
+
+export const todayYmd = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+export const daysBetween = (a, b) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86400e3);
+
+// The next earnings report, or null when there's none still to come. Yahoo keeps the last date for a
+// while after a report, before it knows the next one: a date that has passed counts as unknown.
+export function nextEarnings(d, today = todayYmd()) {
+  const e = d?.status === "ok" ? d.earnings : null;
+  if (!e?.from || (e.to || e.from) < today) return null;
+  return { ...e, days: Math.max(0, daysBetween(today, e.from)) };
+}
+
+// The ex-dividend date Yahoo knows (the next one, or else the last one), or null.
+export function exDividend(d, today = todayYmd()) {
+  const x = d?.status === "ok" ? d.exDividend : null;
+  if (!x) return null;
+  return { date: x, upcoming: x >= today, days: daysBetween(today, x) };
+}

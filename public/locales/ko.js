@@ -3028,4 +3028,12 @@ export default {
   "Import from a file…": "파일에서 가져오기…",
   "Practice progress, theme, language and page choices": "연습 진행 상황, 테마, 언어, 페이지 선택",
   "An exported file also holds your practice progress, theme, language and page choices, which this browser keeps and the folder backups leave out.": "내보낸 파일에는 연습 진행 상황, 테마, 언어, 페이지 선택도 들어 있습니다. 이는 이 브라우저가 보관하며 폴더 백업에는 포함되지 않습니다.",
+  "Next earnings": "다음 실적 발표",
+  "expected": "예상",
+  "Yahoo's expected date; the company hasn't confirmed it yet.": "Yahoo의 예상 날짜이며 회사가 아직 확정하지 않았습니다.",
+  "Date confirmed by the company.": "회사가 확정한 날짜입니다.",
+  "Analysts' average EPS estimate: {eps}": "애널리스트 평균 EPS 예상치: {eps}",
+  "Next ex-dividend": "다음 배당락일",
+  "Last ex-dividend": "지난 배당락일",
+  "Shares bought on or after this date don't get that dividend.": "이 날짜 또는 그 이후에 산 주식은 그 배당을 받지 못합니다.",
 };

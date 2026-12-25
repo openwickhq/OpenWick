@@ -3028,4 +3028,12 @@ export default {
   "Import from a file…": "ファイルからインポート…",
   "Practice progress, theme, language and page choices": "練習の進み具合、テーマ、言語、ページの選択",
   "An exported file also holds your practice progress, theme, language and page choices, which this browser keeps and the folder backups leave out.": "エクスポートしたファイルには、練習の進み具合、テーマ、言語、ページの選択も含まれます。これらはこのブラウザーが保存しており、フォルダーへのバックアップには含まれません。",
+  "Next earnings": "次回決算",
+  "expected": "予定",
+  "Yahoo's expected date; the company hasn't confirmed it yet.": "Yahoo による予定日です。会社はまだ確定していません。",
+  "Date confirmed by the company.": "会社が確定した日付です。",
+  "Analysts' average EPS estimate: {eps}": "アナリストの平均 EPS 予想：{eps}",
+  "Next ex-dividend": "次回権利落ち日",
+  "Last ex-dividend": "前回権利落ち日",
+  "Shares bought on or after this date don't get that dividend.": "この日以降に買った株は、その配当を受け取れません。",
 };

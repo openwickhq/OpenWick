@@ -5,6 +5,10 @@ release on GitHub.
 
 ## Unreleased
 
+### Added
+
+- **Earnings and dividend dates on stock pages.** A stock's page shows its next earnings date, marked expected until the company confirms it, and its next or last ex-dividend date, for all six markets.
+
 ### Fixed
 
 - **The chart after a share card.** Making a share card left the chart at the card's height, empty below it, until the window was resized, and a window made bigger later could cut the chart off. The chart now keeps its size.

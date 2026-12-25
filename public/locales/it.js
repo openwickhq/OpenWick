@@ -3028,4 +3028,12 @@ export default {
   "Import from a file…": "Importa da un file…",
   "Practice progress, theme, language and page choices": "Progressi di pratica, tema, lingua e scelte delle pagine",
   "An exported file also holds your practice progress, theme, language and page choices, which this browser keeps and the folder backups leave out.": "Un file esportato contiene anche i progressi di pratica, il tema, la lingua e le scelte delle pagine, che questo browser conserva e che i backup nella cartella non includono.",
+  "Next earnings": "Prossimi risultati",
+  "expected": "previsto",
+  "Yahoo's expected date; the company hasn't confirmed it yet.": "Data prevista da Yahoo; la società non l'ha ancora confermata.",
+  "Date confirmed by the company.": "Data confermata dalla società.",
+  "Analysts' average EPS estimate: {eps}": "Stima media dell'EPS degli analisti: {eps}",
+  "Next ex-dividend": "Prossima data ex-dividendo",
+  "Last ex-dividend": "Ultima data ex-dividendo",
+  "Shares bought on or after this date don't get that dividend.": "Le azioni acquistate in questa data o dopo non ricevono quel dividendo.",
 };

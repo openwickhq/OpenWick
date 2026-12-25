@@ -3028,4 +3028,12 @@ export default {
   "Import from a file…": "从文件导入…",
   "Practice progress, theme, language and page choices": "练习进度、主题、语言和页面选择",
   "An exported file also holds your practice progress, theme, language and page choices, which this browser keeps and the folder backups leave out.": "导出的文件还包含你的练习进度、主题、语言和页面选择。这些由此浏览器保存，文件夹备份不包含它们。",
+  "Next earnings": "下次财报",
+  "expected": "预计",
+  "Yahoo's expected date; the company hasn't confirmed it yet.": "Yahoo 的预计日期，公司尚未确认。",
+  "Date confirmed by the company.": "日期已由公司确认。",
+  "Analysts' average EPS estimate: {eps}": "分析师平均每股收益预估：{eps}",
+  "Next ex-dividend": "下一个除息日",
+  "Last ex-dividend": "上一个除息日",
+  "Shares bought on or after this date don't get that dividend.": "在此日期当天或之后买入的股票不能获得该笔股息。",
 };

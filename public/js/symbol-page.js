@@ -6,9 +6,10 @@ import { renderFinancials } from "./financials-view.js";
 import { drawTechnicals } from "./technicals-view.js";
 import { renderSeasonals } from "./research.js";
 import { currencySign, countryByCode } from "../lib/markets.js";
-import { loc, locx } from "./i18n.js";
+import { loc, locx, lang } from "./i18n.js";
 import { sectorName, capName } from "./sector-names.js";
 import { rememberSymbol } from "./sym-search.js";
+import { nextEarnings, exDividend } from "./company-dates.js";
 
 await mountSite("");
 const id = decodeURIComponent(location.pathname.replace(/^\/symbol\/?/, "")) || new URLSearchParams(location.search).get("id") || "";
@@ -139,6 +140,8 @@ function drawStats(s) {
         kv(loc("Dividend yield"), pctOr(s.divYield)),
         kv(loc("Debt / equity"), num(s.de, 2)),
         kv(loc("RSI (14)"), num(s.rsi, 0)),
+        `<div id="spEarn" hidden><span class="muted">${loc("Next earnings")}</span><b></b></div>`,
+        `<div id="spExDiv" hidden><span class="muted"></span><b></b></div>`,
         `<div class="wide"><span class="muted">${loc("52-week range")}</span><b>${rangeBar(s.low52, s.high52, s.price)}</b></div>`,
       ]
     : [
@@ -153,8 +156,34 @@ function drawStats(s) {
         `<div class="wide"><span class="muted">${loc("52-week range")}</span><b>${rangeBar(s.low52, s.high52, s.price)}</b></div>`,
       ];
   $("#stats").innerHTML = rows.join("");
+  if (isStock) drawDates();
   const P = [["1W", s.perfW], ["1M", s.perfM], ["3M", s.perf3M], ["6M", s.perf6M], ["YTD", s.perfYTD], ["1Y", s.perfY]];
   $("#perf").innerHTML = P.map(([l, v]) => `<div class="${cls(v)}"><span>${l}</span><b>${pctOr(v)}</b></div>`).join("");
+}
+
+// ---------- next earnings and ex-dividend dates (lib/company-dates.js) ----------
+const dateText = (d) => new Date(`${d}T12:00:00Z`).toLocaleDateString(lang, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+// Asked for at once, beside the slower live figures; drawn whenever the stats are.
+const datesReady = isStock ? api.get(`/api/company-dates?symbols=${encodeURIComponent(info.symbol)}`).then((r) => r[info.symbol]).catch(() => null) : Promise.resolve(null);
+async function drawDates() {
+  const d = await datesReady;
+  const earn = nextEarnings(d), ex = exDividend(d);
+  const box = $("#spEarn");
+  if (earn && box) {
+    const when = earn.to !== earn.from ? `${dateText(earn.from)} – ${dateText(earn.to)}` : dateText(earn.from);
+    box.querySelector("b").innerHTML = `${esc(when)}${earn.estimate ? ` <small class="muted">${loc("expected")}</small>` : ""}`;
+    const tip = [earn.estimate ? loc("Yahoo's expected date; the company hasn't confirmed it yet.") : loc("Date confirmed by the company.")];
+    if (earn.eps != null) tip.push(loc("Analysts' average EPS estimate: {eps}", { eps: `${pxSign}${num(earn.eps)}${pxUnit}` }));
+    box.title = tip.join("\n");
+    box.hidden = false;
+  }
+  const xb = $("#spExDiv");
+  if (ex && xb) {
+    xb.querySelector("span").textContent = ex.upcoming ? loc("Next ex-dividend") : loc("Last ex-dividend");
+    xb.querySelector("b").textContent = dateText(ex.date);
+    xb.title = loc("Shares bought on or after this date don't get that dividend.");
+    xb.hidden = false;
+  }
 }
 
 // ---------- tables ----------
