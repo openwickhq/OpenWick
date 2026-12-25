@@ -26,8 +26,10 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node }}
+      # The tests take under a minute; a hanging one fails here instead of using up the job.
       - name: Offline tests
         run: npm test
+        timeout-minutes: 10
       - name: Doctor (which free data sources this runner can reach)
         run: npm run doctor
       - name: Smoke test (real server, real data)

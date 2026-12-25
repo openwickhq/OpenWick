@@ -21,6 +21,7 @@ jobs:
         run: test "v$(node -p 'require("./package.json").version')" = "$GITHUB_REF_NAME"
       - name: Offline tests
         run: npm test
+        timeout-minutes: 10
       - name: Build the downloads
         run: node scripts/package.js
       - name: Release notes from CHANGELOG.md
