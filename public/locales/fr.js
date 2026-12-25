@@ -3175,7 +3175,6 @@ export default {
   "Open interest": "Intérêt ouvert",
   "{c} calls · {p} puts": "{c} calls · {p} puts",
   "Prices in dollars at the expiry's futures price; open interest and volume in coins. Greeks from Deribit's mark volatility. Not advice.": "Prix en dollars au prix du future de l'échéance ; intérêt ouvert et volume en coins. Grecs issus de la volatilité de marque de Deribit. Pas un conseil.",
-  "Volatility and Greeks worked out from the bid/ask middle (Black-Scholes, 4% interest, no dividends). Theta per day, vega per volatility point. Not advice.": "Volatilité et grecs calculés à partir du milieu acheteur/vendeur (Black-Scholes, taux de 4 %, sans dividendes). Thêta par jour, véga par point de volatilité. Pas un conseil.",
   "{strike} calls: {n}": "{strike} calls : {n}",
   "{strike} puts: {n}": "{strike} puts : {n}",
   "Call open interest": "Intérêt ouvert des calls",
@@ -3201,7 +3200,6 @@ export default {
   "NSE, updated every few minutes": "NSE, mis à jour toutes les quelques minutes",
   "Volatility smile": "Smile de volatilité",
   "Payoff": "Gain/perte",
-  "Open interest and volume in contracts. Volatility as NSE gives it; Greeks worked out from it (Black-Scholes, 6.5% interest, no dividends). Theta per day, vega per volatility point. Not advice.": "Intérêt ouvert et volume en contrats. Volatilité telle que donnée par NSE ; grecs calculés à partir d'elle (Black-Scholes, taux de 6,5 %, sans dividendes). Thêta par jour, véga par point de volatilité. Pas un conseil.",
   "At {price}: {pl}": "À {price} : {pl}",
   "Not enough volatility figures for this expiry.": "Pas assez de données de volatilité pour cette échéance.",
   "Out of the money": "Hors de la monnaie",
@@ -3220,4 +3218,7 @@ export default {
   "Chg OI": "Var. IO",
   "Buy at the ask: add to the payoff": "Acheter au prix vendeur : ajouter au graphique",
   "Sell at the bid: add to the payoff": "Vendre au prix acheteur : ajouter au graphique",
+  "Open interest and volume in contracts. Volatility from the bid/ask middle of each strike's out-of-the-money option, with the forward price from put-call parity (Black-Scholes, 6.5% interest). Theta per day, vega per volatility point. Not advice.": "Intérêt ouvert et volume en contrats. Volatilité tirée du milieu acheteur/vendeur de l'option hors de la monnaie de chaque strike, avec le prix à terme issu de la parité put-call (Black-Scholes, taux de 6,5 %). Thêta par jour, véga par point de volatilité. Pas un conseil.",
+  "Volatility from the bid/ask middle of each strike's out-of-the-money option, with the forward price from put-call parity (Black-Scholes, 4% interest). US stock options can be exercised early, so their Greeks are close estimates. Theta per day, vega per volatility point. Not advice.": "Volatilité tirée du milieu acheteur/vendeur de l'option hors de la monnaie de chaque strike, avec le prix à terme issu de la parité put-call (Black-Scholes, taux de 4 %). Les options sur actions américaines peuvent être exercées avant l'échéance : leurs grecs sont donc des estimations proches. Thêta par jour, véga par point de volatilité. Pas un conseil.",
+  "Last trade: there's no bid and ask now, and it may be old": "Dernière transaction : aucun prix acheteur ni vendeur pour le moment, elle peut être ancienne",
 };

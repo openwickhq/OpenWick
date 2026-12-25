@@ -3175,7 +3175,6 @@ export default {
   "Open interest": "持仓量",
   "{c} calls · {p} puts": "看涨 {c} · 看跌 {p}",
   "Prices in dollars at the expiry's futures price; open interest and volume in coins. Greeks from Deribit's mark volatility. Not advice.": "价格按该到期日的期货价格换算为美元；持仓量和成交量以币计。希腊值来自 Deribit 的标记波动率。不构成投资建议。",
-  "Volatility and Greeks worked out from the bid/ask middle (Black-Scholes, 4% interest, no dividends). Theta per day, vega per volatility point. Not advice.": "波动率和希腊值由买卖价中间值计算（Black-Scholes，利率 4%，不计股息）。Theta 按天计，Vega 按每个波动率点计。不构成投资建议。",
   "{strike} calls: {n}": "{strike} 看涨：{n}",
   "{strike} puts: {n}": "{strike} 看跌：{n}",
   "Call open interest": "看涨持仓量",
@@ -3201,7 +3200,6 @@ export default {
   "NSE, updated every few minutes": "NSE，每几分钟更新",
   "Volatility smile": "波动率微笑",
   "Payoff": "盈亏",
-  "Open interest and volume in contracts. Volatility as NSE gives it; Greeks worked out from it (Black-Scholes, 6.5% interest, no dividends). Theta per day, vega per volatility point. Not advice.": "持仓量和成交量以合约计。波动率取自 NSE；希腊值据此计算（Black-Scholes，利率 6.5%，不计股息）。Theta 按天计，Vega 按每个波动率点计。不构成投资建议。",
   "At {price}: {pl}": "价格 {price}：{pl}",
   "Not enough volatility figures for this expiry.": "该到期日的波动率数据不足。",
   "Out of the money": "虚值",
@@ -3220,4 +3218,7 @@ export default {
   "Chg OI": "持仓变化",
   "Buy at the ask: add to the payoff": "按卖价买入：加入盈亏图",
   "Sell at the bid: add to the payoff": "按买价卖出：加入盈亏图",
+  "Open interest and volume in contracts. Volatility from the bid/ask middle of each strike's out-of-the-money option, with the forward price from put-call parity (Black-Scholes, 6.5% interest). Theta per day, vega per volatility point. Not advice.": "持仓量和成交量以合约计。波动率取自每个行权价虚值期权的买卖价中间值，远期价格由买卖权平价得出（Black-Scholes，利率 6.5%）。Theta 按天计，Vega 按每个波动率点计。不构成投资建议。",
+  "Volatility from the bid/ask middle of each strike's out-of-the-money option, with the forward price from put-call parity (Black-Scholes, 4% interest). US stock options can be exercised early, so their Greeks are close estimates. Theta per day, vega per volatility point. Not advice.": "波动率取自每个行权价虚值期权的买卖价中间值，远期价格由买卖权平价得出（Black-Scholes，利率 4%）。美国股票期权可提前行权，因此其希腊值为近似值。Theta 按天计，Vega 按每个波动率点计。不构成投资建议。",
+  "Last trade: there's no bid and ask now, and it may be old": "最后成交价：目前没有买价和卖价，可能已过时",
 };

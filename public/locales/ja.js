@@ -3175,7 +3175,6 @@ export default {
   "Open interest": "建玉",
   "{c} calls · {p} puts": "コール {c} · プット {p}",
   "Prices in dollars at the expiry's futures price; open interest and volume in coins. Greeks from Deribit's mark volatility. Not advice.": "価格は満期の先物価格でドル換算。建玉と出来高はコイン単位。グリークスは Deribit のマーク・ボラティリティから。投資助言ではありません。",
-  "Volatility and Greeks worked out from the bid/ask middle (Black-Scholes, 4% interest, no dividends). Theta per day, vega per volatility point. Not advice.": "ボラティリティとグリークスは気配の仲値から算出（ブラック・ショールズ、金利 4%、配当なし）。セータは 1 日あたり、ベガはボラティリティ 1 ポイントあたり。投資助言ではありません。",
   "{strike} calls: {n}": "{strike} コール：{n}",
   "{strike} puts: {n}": "{strike} プット：{n}",
   "Call open interest": "コールの建玉",
@@ -3201,7 +3200,6 @@ export default {
   "NSE, updated every few minutes": "NSE、数分ごとに更新",
   "Volatility smile": "ボラティリティ・スマイル",
   "Payoff": "損益",
-  "Open interest and volume in contracts. Volatility as NSE gives it; Greeks worked out from it (Black-Scholes, 6.5% interest, no dividends). Theta per day, vega per volatility point. Not advice.": "建玉と出来高は枚数。ボラティリティは NSE の値、グリークスはそこから算出（ブラック・ショールズ、金利 6.5%、配当なし）。セータは 1 日あたり、ベガはボラティリティ 1 ポイントあたり。投資助言ではありません。",
   "At {price}: {pl}": "{price} のとき：{pl}",
   "Not enough volatility figures for this expiry.": "この満期のボラティリティのデータが足りません。",
   "Out of the money": "アウト・オブ・ザ・マネー",
@@ -3220,4 +3218,7 @@ export default {
   "Chg OI": "建玉増減",
   "Buy at the ask: add to the payoff": "売気配で買う：損益に追加",
   "Sell at the bid: add to the payoff": "買気配で売る：損益に追加",
+  "Open interest and volume in contracts. Volatility from the bid/ask middle of each strike's out-of-the-money option, with the forward price from put-call parity (Black-Scholes, 6.5% interest). Theta per day, vega per volatility point. Not advice.": "建玉と出来高は枚数。ボラティリティは各権利行使価格のアウト・オブ・ザ・マネーのオプションの気配の仲値から、先渡価格はプット・コール・パリティから算出（ブラック・ショールズ、金利 6.5%）。セータは 1 日あたり、ベガはボラティリティ 1 ポイントあたり。投資助言ではありません。",
+  "Volatility from the bid/ask middle of each strike's out-of-the-money option, with the forward price from put-call parity (Black-Scholes, 4% interest). US stock options can be exercised early, so their Greeks are close estimates. Theta per day, vega per volatility point. Not advice.": "ボラティリティは各権利行使価格のアウト・オブ・ザ・マネーのオプションの気配の仲値から、先渡価格はプット・コール・パリティから算出（ブラック・ショールズ、金利 4%）。米国株オプションは期日前に権利行使できるため、グリークスは近似値です。セータは 1 日あたり、ベガはボラティリティ 1 ポイントあたり。投資助言ではありません。",
+  "Last trade: there's no bid and ask now, and it may be old": "直近の約定値：現在は気配がなく、古い可能性があります",
 };

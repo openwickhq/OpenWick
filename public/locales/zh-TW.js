@@ -3175,7 +3175,6 @@ export default {
   "Open interest": "未平倉量",
   "{c} calls · {p} puts": "買權 {c} · 賣權 {p}",
   "Prices in dollars at the expiry's futures price; open interest and volume in coins. Greeks from Deribit's mark volatility. Not advice.": "價格按該到期日的期貨價格換算為美元；未平倉量和成交量以幣計。希臘值來自 Deribit 的標記波動率。不構成投資建議。",
-  "Volatility and Greeks worked out from the bid/ask middle (Black-Scholes, 4% interest, no dividends). Theta per day, vega per volatility point. Not advice.": "波動率和希臘值由買賣價中間值計算（Black-Scholes，利率 4%，不計股息）。Theta 按天計，Vega 按每個波動率點計。不構成投資建議。",
   "{strike} calls: {n}": "{strike} 買權：{n}",
   "{strike} puts: {n}": "{strike} 賣權：{n}",
   "Call open interest": "買權未平倉量",
@@ -3201,7 +3200,6 @@ export default {
   "NSE, updated every few minutes": "NSE，每幾分鐘更新",
   "Volatility smile": "波動率微笑",
   "Payoff": "損益",
-  "Open interest and volume in contracts. Volatility as NSE gives it; Greeks worked out from it (Black-Scholes, 6.5% interest, no dividends). Theta per day, vega per volatility point. Not advice.": "未平倉量和成交量以合約計。波動率取自 NSE；希臘值據此計算（Black-Scholes，利率 6.5%，不計股息）。Theta 按天計，Vega 按每個波動率點計。不構成投資建議。",
   "At {price}: {pl}": "價格 {price}：{pl}",
   "Not enough volatility figures for this expiry.": "該到期日的波動率資料不足。",
   "Out of the money": "價外",
@@ -3220,4 +3218,7 @@ export default {
   "Chg OI": "未平倉變化",
   "Buy at the ask: add to the payoff": "按賣價買入：加入損益圖",
   "Sell at the bid: add to the payoff": "按買價賣出：加入損益圖",
+  "Open interest and volume in contracts. Volatility from the bid/ask middle of each strike's out-of-the-money option, with the forward price from put-call parity (Black-Scholes, 6.5% interest). Theta per day, vega per volatility point. Not advice.": "未平倉量和成交量以合約計。波動率取自每個履約價價外選擇權的買賣價中間值，遠期價格由買賣權平價得出（Black-Scholes，利率 6.5%）。Theta 按天計，Vega 按每個波動率點計。不構成投資建議。",
+  "Volatility from the bid/ask middle of each strike's out-of-the-money option, with the forward price from put-call parity (Black-Scholes, 4% interest). US stock options can be exercised early, so their Greeks are close estimates. Theta per day, vega per volatility point. Not advice.": "波動率取自每個履約價價外選擇權的買賣價中間值，遠期價格由買賣權平價得出（Black-Scholes，利率 4%）。美國股票選擇權可提前履約，因此其希臘值為近似值。Theta 按天計，Vega 按每個波動率點計。不構成投資建議。",
+  "Last trade: there's no bid and ask now, and it may be old": "最後成交價：目前沒有買價和賣價，可能已過時",
 };

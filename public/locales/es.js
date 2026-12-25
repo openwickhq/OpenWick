@@ -3175,7 +3175,6 @@ export default {
   "Open interest": "Interés abierto",
   "{c} calls · {p} puts": "{c} calls · {p} puts",
   "Prices in dollars at the expiry's futures price; open interest and volume in coins. Greeks from Deribit's mark volatility. Not advice.": "Precios en dólares al precio del futuro del vencimiento; interés abierto y volumen en monedas. Griegas a partir de la volatilidad de marca de Deribit. No es asesoramiento.",
-  "Volatility and Greeks worked out from the bid/ask middle (Black-Scholes, 4% interest, no dividends). Theta per day, vega per volatility point. Not advice.": "Volatilidad y griegas calculadas con el punto medio entre compra y venta (Black-Scholes, 4% de interés, sin dividendos). Theta por día, vega por punto de volatilidad. No es asesoramiento.",
   "{strike} calls: {n}": "{strike} calls: {n}",
   "{strike} puts: {n}": "{strike} puts: {n}",
   "Call open interest": "Interés abierto en calls",
@@ -3201,7 +3200,6 @@ export default {
   "NSE, updated every few minutes": "NSE, se actualiza cada pocos minutos",
   "Volatility smile": "Sonrisa de volatilidad",
   "Payoff": "Resultado",
-  "Open interest and volume in contracts. Volatility as NSE gives it; Greeks worked out from it (Black-Scholes, 6.5% interest, no dividends). Theta per day, vega per volatility point. Not advice.": "Interés abierto y volumen en contratos. Volatilidad según NSE; griegas calculadas a partir de ella (Black-Scholes, 6,5% de interés, sin dividendos). Theta por día, vega por punto de volatilidad. No es asesoramiento.",
   "At {price}: {pl}": "A {price}: {pl}",
   "Not enough volatility figures for this expiry.": "No hay suficientes datos de volatilidad para este vencimiento.",
   "Out of the money": "Fuera del dinero",
@@ -3220,4 +3218,7 @@ export default {
   "Chg OI": "Var. IA",
   "Buy at the ask: add to the payoff": "Comprar al precio de venta: añadir al resultado",
   "Sell at the bid: add to the payoff": "Vender al precio de compra: añadir al resultado",
+  "Open interest and volume in contracts. Volatility from the bid/ask middle of each strike's out-of-the-money option, with the forward price from put-call parity (Black-Scholes, 6.5% interest). Theta per day, vega per volatility point. Not advice.": "Interés abierto y volumen en contratos. Volatilidad a partir del punto medio entre compra y venta de la opción fuera del dinero de cada strike, con el precio a plazo según la paridad put-call (Black-Scholes, 6,5% de interés). Theta por día, vega por punto de volatilidad. No es asesoramiento.",
+  "Volatility from the bid/ask middle of each strike's out-of-the-money option, with the forward price from put-call parity (Black-Scholes, 4% interest). US stock options can be exercised early, so their Greeks are close estimates. Theta per day, vega per volatility point. Not advice.": "Volatilidad a partir del punto medio entre compra y venta de la opción fuera del dinero de cada strike, con el precio a plazo según la paridad put-call (Black-Scholes, 4% de interés). Las opciones sobre acciones de EE. UU. pueden ejercerse antes, así que sus griegas son estimaciones aproximadas. Theta por día, vega por punto de volatilidad. No es asesoramiento.",
+  "Last trade: there's no bid and ask now, and it may be old": "Última operación: no hay compra ni venta ahora y puede ser antigua",
 };

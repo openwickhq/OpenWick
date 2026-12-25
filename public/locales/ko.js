@@ -3175,7 +3175,6 @@ export default {
   "Open interest": "미결제약정",
   "{c} calls · {p} puts": "콜 {c} · 풋 {p}",
   "Prices in dollars at the expiry's futures price; open interest and volume in coins. Greeks from Deribit's mark volatility. Not advice.": "가격은 해당 만기의 선물 가격으로 달러 환산, 미결제약정과 거래량은 코인 단위. 그릭스는 Deribit의 마크 변동성 기준. 투자 조언이 아닙니다.",
-  "Volatility and Greeks worked out from the bid/ask middle (Black-Scholes, 4% interest, no dividends). Theta per day, vega per volatility point. Not advice.": "변동성과 그릭스는 매수·매도 호가의 중간값으로 계산(블랙-숄즈, 금리 4%, 배당 없음). 세타는 하루 기준, 베가는 변동성 1포인트 기준. 투자 조언이 아닙니다.",
   "{strike} calls: {n}": "{strike} 콜: {n}",
   "{strike} puts: {n}": "{strike} 풋: {n}",
   "Call open interest": "콜 미결제약정",
@@ -3201,7 +3200,6 @@ export default {
   "NSE, updated every few minutes": "NSE, 몇 분마다 업데이트",
   "Volatility smile": "변동성 스마일",
   "Payoff": "손익",
-  "Open interest and volume in contracts. Volatility as NSE gives it; Greeks worked out from it (Black-Scholes, 6.5% interest, no dividends). Theta per day, vega per volatility point. Not advice.": "미결제약정과 거래량은 계약 단위. 변동성은 NSE 값이며 그릭스는 이를 바탕으로 계산(블랙-숄즈, 금리 6.5%, 배당 없음). 세타는 하루 기준, 베가는 변동성 1포인트 기준. 투자 조언이 아닙니다.",
   "At {price}: {pl}": "{price}일 때: {pl}",
   "Not enough volatility figures for this expiry.": "이 만기의 변동성 데이터가 부족합니다.",
   "Out of the money": "외가격",
@@ -3220,4 +3218,7 @@ export default {
   "Chg OI": "미결제 변화",
   "Buy at the ask: add to the payoff": "매도호가에 사기: 손익에 추가",
   "Sell at the bid: add to the payoff": "매수호가에 팔기: 손익에 추가",
+  "Open interest and volume in contracts. Volatility from the bid/ask middle of each strike's out-of-the-money option, with the forward price from put-call parity (Black-Scholes, 6.5% interest). Theta per day, vega per volatility point. Not advice.": "미결제약정과 거래량은 계약 단위. 변동성은 각 행사가의 외가격 옵션 호가 중간값에서, 선도 가격은 풋-콜 패리티에서 계산(블랙-숄즈, 금리 6.5%). 세타는 하루 기준, 베가는 변동성 1포인트 기준. 투자 조언이 아닙니다.",
+  "Volatility from the bid/ask middle of each strike's out-of-the-money option, with the forward price from put-call parity (Black-Scholes, 4% interest). US stock options can be exercised early, so their Greeks are close estimates. Theta per day, vega per volatility point. Not advice.": "변동성은 각 행사가의 외가격 옵션 호가 중간값에서, 선도 가격은 풋-콜 패리티에서 계산(블랙-숄즈, 금리 4%). 미국 주식 옵션은 조기 행사가 가능하므로 그릭스는 근사치입니다. 세타는 하루 기준, 베가는 변동성 1포인트 기준. 투자 조언이 아닙니다.",
+  "Last trade: there's no bid and ask now, and it may be old": "마지막 체결가: 지금은 매수·매도 호가가 없고 오래된 값일 수 있습니다",
 };

@@ -41,7 +41,11 @@ export function greeks(type, S, K, T, sigma, r = 0, q = 0) {
   const gamma = (dq * pdf) / (S * v);
   const vega = (S * dq * pdf * sq) / 100;
   const decay = -(S * dq * pdf * sigma) / (2 * sq);
-  const theta = (call ? decay - r * K * dr * normCdf(d2) + q * S * dq * normCdf(d1) : decay + r * K * dr * normCdf(-d2) - q * S * dq * normCdf(-d1)) / 365;
+  let theta = (call ? decay - r * K * dr * normCdf(d2) + q * S * dq * normCdf(d1) : decay + r * K * dr * normCdf(-d2) - q * S * dq * normCdf(-d1)) / 365;
+  // Per day, an option can't lose more than the time value it has left (the textbook rate can say so
+  // near expiry, where decay speeds up within the day); Deribit shows it the same way.
+  const timeValue = bsPrice(type, S, K, T, sigma, r, q) - Math.max(0, call ? S - K : K - S);
+  if (theta < 0 && timeValue > 0) theta = Math.max(theta, -timeValue);
   return { delta, gamma, theta, vega };
 }
 
@@ -109,9 +113,9 @@ export function payoffAt(legs, x) {
 }
 
 // Profit or loss before expiry (T years left), each leg valued at its own volatility.
-export function valueAt(legs, x, T, r = 0) {
+export function valueAt(legs, x, T, r = 0, q = 0) {
   let v = 0;
-  for (const l of legs) v += l.qty * ((T > 0 && l.iv > 0 ? bsPrice(l.type, x, l.strike, T, l.iv, r) : l.type === "call" ? Math.max(0, x - l.strike) : Math.max(0, l.strike - x)) - l.price);
+  for (const l of legs) v += l.qty * ((T > 0 && l.iv > 0 ? bsPrice(l.type, x, l.strike, T, l.iv, r, q) : l.type === "call" ? Math.max(0, x - l.strike) : Math.max(0, l.strike - x)) - l.price);
   return v;
 }
 

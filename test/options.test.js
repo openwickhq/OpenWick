@@ -86,10 +86,10 @@ test("Deribit's list becomes one expiry's chain in dollars", () => {
   assert.equal(parseDeribit(list, "BINANCE:BTCUSDT", "BTC", Date.UTC(2027, 1, 26, 8) / 1000, now).rows[0].strike, 60000);
 });
 
-test("Yahoo's chain gets volatility and Greeks worked out from the bid/ask middle", () => {
+test("Yahoo's chain gets volatility and Greeks from the bid/ask middle, never from a stale trade", () => {
   const now = Date.UTC(2027, 0, 4, 15);
   const expiry = Date.UTC(2027, 1, 19) / 1000;
-  const T = (expiry + 21 * 3600 - now / 1000) / (365 * 86400);
+  const T = (expiry + 21 * 3600 - now / 1000) / (365 * 86400); // 16:00 New York in winter
   const callMid = bsPrice("call", 200, 200, T, 0.3, 0.04);
   const j = { optionChain: { result: [{ expirationDates: [expiry, expiry + 7 * 86400], quote: { regularMarketPrice: 200, currency: "USD", regularMarketTime: now / 1000 }, options: [{ expirationDate: expiry,
     calls: [{ contractSymbol: "X270219C00200000", strike: 200, bid: callMid - 0.1, ask: callMid + 0.1, lastPrice: 9, volume: 10, openInterest: 100, impliedVolatility: 0.00001 }],
@@ -97,8 +97,8 @@ test("Yahoo's chain gets volatility and Greeks worked out from the bid/ask middl
   const c = parseYahoo(j, "US:X", now);
   assert.deepEqual([c.source, c.delayed, c.underlying, c.expiries.length, c.rows.length], ["Yahoo", true, 200, 2, 2]);
   near(c.rows[0].call.iv, 0.3, 1e-3, "from the middle, not Yahoo's broken 0.00001");
-  near(c.rows[1].put.iv, impliedVol(14, "put", 200, 210, T, 0.04), 1e-9, "no bid/ask: from the last trade, which is the mark shown");
-  assert.equal(c.rows[1].put.mark, 14);
+  assert.equal(c.expiresAt, expiry + 21 * 3600);
+  assert.deepEqual([c.rows[1].put.iv, c.rows[1].put.delta, c.rows[1].put.mark, c.rows[1].put.stale], [null, null, 14, true], "no bid/ask: the last trade is shown, but no volatility from it");
   assert.equal(c.rows[1].put.itm, true);
   assert.throws(() => parseYahoo({ optionChain: { result: [{ expirationDates: [] }] } }, "US:X"), /No options/);
 });
@@ -117,10 +117,13 @@ test("NSE's chain keeps its volatility, works out Greeks and keeps the change in
   assert.deepEqual([c.source, c.currency, c.underlying, c.rows.map((r) => r.strike)], ["NSE", "INR", 25280.4, [25200, 25300]]);
   assert.equal(c.asOf, Date.UTC(2026, 11, 24, 10, 15), "15:45 India time");
   const { call, put } = c.rows[1];
-  assert.deepEqual([call.iv, call.mark, call.oiChange, call.itm], [0.078, 93.875, 77947, false]);
-  near(call.delta, 0.49, 0.03, "ATM call delta");
-  assert.equal(put.mark, 120, "no bid/ask: the last trade");
-  assert.ok(put.iv > 0, "volatility worked out when NSE gives none");
+  assert.deepEqual([call.mark, call.oiChange, call.itm, c.expiresAt], [93.875, 77947, false, expiry]);
+  // No put quotes, so no parity forward: S e^(rT). The put is out of the money there but has no quote,
+  // so the call's middle sets the strike's volatility, for both sides.
+  near(c.forward, 25280.4 * Math.exp(0.065 * (expiry - now / 1000) / (365 * 86400)), 1e-6, "forward");
+  near(call.iv, impliedVol(93.875, "call", 25280.4, 25300, (expiry - now / 1000) / (365 * 86400), 0.065, c.carry), 1e-12, "from the middle");
+  near(call.delta, 0.49, 0.05, "ATM call delta");
+  assert.deepEqual([put.mark, put.stale, put.iv], [120, true, call.iv]);
   assert.equal(c.rows[0].put, null);
   assert.throws(() => parseNse({ records: { data: [] } }, "YAHOO:^NSEI", [], expiry), /No options/);
 });
@@ -138,4 +141,38 @@ test("a strategy's cost, best and worst case and breakevens", () => {
   // Before expiry the value is the Black-Scholes price less what was paid; at expiry, the payoff.
   near(valueAt([C(100, 1, 5)], 100, 0.25, 0.04), bsPrice("call", 100, 100, 0.25, 0.3, 0.04) - 5, 1e-12, "today");
   assert.equal(valueAt([C(100, 1, 5)], 120, 0), 15);
+});
+
+test("the forward comes from put-call parity, so dividends needn't be guessed", async () => {
+  const { parityForward, withVolatility, usClose } = await import("../lib/options.js");
+  // A market priced with a 2% dividend yield: the forward is S e^((r-q)T), and every strike's call and
+  // put give back the same 25% volatility, from the out-of-the-money side.
+  const S = 100, T = 0.5, r = 0.04, q = 0.02, sig = 0.25;
+  const quote = (type, K) => { const p = bsPrice(type, S, K, T, sig, r, q); return { bid: p - 0.01, ask: p + 0.01, mid: p, mark: p }; };
+  const rows = [90, 95, 100, 105, 110].map((K) => ({ strike: K, call: quote("call", K), put: quote("put", K) }));
+  near(parityForward(rows, S, T, r), S * Math.exp((r - q) * T), 1e-9, "forward");
+  const { carry } = withVolatility(rows, S, T, r);
+  near(carry, q, 1e-9, "the dividend yield it implies");
+  for (const x of rows) {
+    near(x.call.iv, sig, 1e-6, `${x.strike} call`);
+    assert.equal(x.put.iv, x.call.iv);
+    near(x.call.delta, greeks("call", S, x.strike, T, sig, r, q).delta, 1e-6, "delta");
+  }
+  // A quote wider than its time value says nothing about volatility: none is read from it.
+  const wide = [{ strike: 100, call: { bid: 0.5, ask: 9, mid: 4.75 }, put: { bid: 0.5, ask: 9, mid: 4.75 } }];
+  withVolatility(wide, S, T, r);
+  assert.equal(wide[0].call.iv, null);
+  // 16:00 New York: 21:00 UTC in winter, 20:00 UTC in summer.
+  assert.equal(usClose(Date.UTC(2027, 0, 15) / 1000), Date.UTC(2027, 0, 15, 21) / 1000);
+  assert.equal(usClose(Date.UTC(2027, 6, 16) / 1000), Date.UTC(2027, 6, 16, 20) / 1000);
+});
+
+test("theta per day is never more than the time value left", () => {
+  // A cheap put a day from expiry: the textbook rate says it loses more than it's worth in a day.
+  const S = 49400, K = 46000, T = 1.2 / 365, sig = 0.9;
+  const price = bsPrice("put", S, K, T, sig);
+  const g = greeks("put", S, K, T, sig);
+  assert.ok(g.theta >= -price - 1e-12 && g.theta < 0, `${g.theta} vs ${price}`);
+  near(g.theta, -price, 1e-9, "capped at its whole value");
+  // Long-dated, the cap doesn't touch it: Hull's example keeps its textbook theta (checked above).
 });

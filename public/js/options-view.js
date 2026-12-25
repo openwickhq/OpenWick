@@ -29,6 +29,8 @@ const pct = (v, d = 1) => (Number.isFinite(v) ? `${(v * 100).toLocaleString(lang
 const tidy = (v, d) => (Number.isFinite(v) && Math.abs(v) < 0.5 * 10 ** -d ? 0 : v);
 const strikeText = (k) => k.toLocaleString(lang, { maximumFractionDigits: 2 });
 const daysTo = (exp) => Math.max(0, (exp * 1000 - Date.now()) / 86400e3);
+// Years until trading stops in this chain's expiry (expiresAt: e.g. 16:00 New York for US options).
+const yearsLeft = (c) => daysTo(c.expiresAt ?? c.expiry) / 365;
 const expiryText = (exp) => {
   const d = daysTo(exp);
   const date = new Date(exp * 1000).toLocaleDateString(lang, { day: "numeric", month: "short", year: new Date(exp * 1000).getUTCFullYear() !== new Date().getUTCFullYear() ? "numeric" : undefined, timeZone: "UTC" });
@@ -71,7 +73,7 @@ export function drawOptions(el, sym, opts = {}) {
   function render() {
     const c = chain;
     const S = c.underlying;
-    const T = daysTo(c.expiry) / 365;
+    const T = yearsLeft(c);
     const s = chainSummary(c.rows, S, T);
     const from = { Deribit: locx("Deribit, live"), NSE: locx("NSE, updated every few minutes"), Yahoo: locx("Yahoo Finance, delayed about 15 minutes") }[c.source];
     const when = new Date(c.asOf);
@@ -107,8 +109,8 @@ export function drawOptions(el, sym, opts = {}) {
       ${table(rows, S, c)}
       <p class="hint-text opt-note">${loc({
         Deribit: locx("Prices in dollars at the expiry's futures price; open interest and volume in coins. Greeks from Deribit's mark volatility. Not advice."),
-        NSE: locx("Open interest and volume in contracts. Volatility as NSE gives it; Greeks worked out from it (Black-Scholes, 6.5% interest, no dividends). Theta per day, vega per volatility point. Not advice."),
-        Yahoo: locx("Volatility and Greeks worked out from the bid/ask middle (Black-Scholes, 4% interest, no dividends). Theta per day, vega per volatility point. Not advice."),
+        NSE: locx("Open interest and volume in contracts. Volatility from the bid/ask middle of each strike's out-of-the-money option, with the forward price from put-call parity (Black-Scholes, 6.5% interest). Theta per day, vega per volatility point. Not advice."),
+        Yahoo: locx("Volatility from the bid/ask middle of each strike's out-of-the-money option, with the forward price from put-call parity (Black-Scholes, 4% interest). US stock options can be exercised early, so their Greeks are close estimates. Theta per day, vega per volatility point. Not advice."),
       }[c.source])}</p>`;
   }
 
@@ -139,7 +141,7 @@ export function drawOptions(el, sym, opts = {}) {
       const type = pick.dataset.s === "c" ? "call" : "put", strike = Number(pick.closest("tr").dataset.k);
       const side = chain.rows.find((r) => r.strike === strike)?.[type];
       const buy = pick.dataset.pick === "ask";
-      const price = (buy ? side?.ask : side?.bid) ?? side?.mark;
+      const price = buy ? side?.ask : side?.bid;
       if (!side || !Number.isFinite(price)) return;
       const list = [...legs()];
       const same = list.find((l) => l.type === type && l.strike === strike && Math.sign(l.qty) === (buy ? 1 : -1));
@@ -256,14 +258,14 @@ function smileChart(rows, S) {
 function payoffBox(c, S, s, legs) {
   if (!legs.length) return `<p class="hint-text opt-empty">${loc("Click an ask in the chain to buy an option or a bid to sell one. Each click adds one, and the profit and loss of the whole strategy shows here.")}</p>`;
   const st = strategyStats(legs);
-  const T = daysTo(c.expiry) / 365;
+  const T = yearsLeft(c);
   const ks = legs.map((l) => l.strike);
   const em = s.expectedMove || S * 0.08;
   const hw = Math.max(em * 3, (Math.max(...ks, S) - Math.min(...ks, S)) * 0.75, S * 0.03);
   const lo = Math.max(0, Math.min(S - hw, Math.min(...ks) - hw * 0.2)), hi = Math.max(S + hw, Math.max(...ks) + hw * 0.2);
   const xsAt = [...new Set([...Array.from({ length: 241 }, (_, i) => lo + ((hi - lo) * i) / 240), ...ks, ...st.breakevens].filter((x) => x >= lo && x <= hi))].sort((a, b) => a - b);
   const exp = xsAt.map((x) => [x, payoffAt(legs, x)]);
-  const now = T > 0 ? xsAt.map((x) => [x, valueAt(legs, x, T, c.rate || 0)]) : [];
+  const now = T > 0 ? xsAt.map((x) => [x, valueAt(legs, x, T, c.rate || 0, c.carry || 0)]) : [];
   const ysAll = [...exp, ...now].map((p) => p[1]);
   let y0 = Math.min(0, ...ysAll), y1 = Math.max(0, ...ysAll);
   const pad = (y1 - y0) * 0.08 || 1;
@@ -349,13 +351,12 @@ function table(rows, S, c) {
     if (k === "iv") return `<td>${pct(v)}</td>`;
     if (k === "delta" || k === "theta" || k === "vega") return `<td>${fmt(tidy(v, 2), 2)}</td>`;
     if (k === "gamma") return `<td>${fmt(tidy(v, 4), 4)}</td>`;
-    if (k === "bid" || k === "ask") {
-      const price = v ?? side.mark;
-      return Number.isFinite(price) ? `<td data-pick="${k}" title="${esc(k === "ask" ? buyTip : sellTip)}">${fmt(v)}</td>` : "<td>—</td>";
-    }
+    if (k === "bid" || k === "ask") return Number.isFinite(v) ? `<td data-pick="${k}" title="${esc(k === "ask" ? buyTip : sellTip)}">${fmt(v)}</td>` : "<td>—</td>";
+    if (k === "mark" && side.stale) return `<td class="mk stale" title="${esc(staleTip)}">${fmt(v)}</td>`;
     return `<td class="${k === "mark" ? "mk" : ""}">${fmt(v)}</td>`;
   };
   const buyTip = loc("Buy at the ask: add to the payoff"), sellTip = loc("Sell at the bid: add to the payoff");
+  const staleTip = loc("Last trade: there's no bid and ask now, and it may be old");
   let priceDone = !Number.isFinite(S);
   const pxKey = c.source === "Deribit" ? locx("Futures price {price}") : locx("Price {price}");
   const priceRow = () => `<tr class="opt-px"><td colspan="${callCols.length * 2 + 1}"><span>${esc(loc(pxKey, { price: fmt(S) }))}</span></td></tr>`;
