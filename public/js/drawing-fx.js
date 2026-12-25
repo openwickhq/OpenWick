@@ -30,7 +30,8 @@ export function factorAt(fx, t) {
 // Drawings in the symbol's own currency, as shown with `fx`: new objects; the input is untouched.
 export function drawingsToShown(items, fx) {
   return (items || []).map((d) => {
-    if (!fx || !Array.isArray(d.points)) return { ...d, points: (d.points || []).map(({ _own, ...p }) => p) };
+    // Drawings on an indicator pane are in its values, not in a currency.
+    if (!fx || d.pane || !Array.isArray(d.points)) return { ...d, points: (d.points || []).map(({ _own, ...p }) => p) };
     return {
       ...d,
       points: d.points.map(({ _own, ...p }, i) => {
@@ -47,7 +48,7 @@ export function drawingsToShown(items, fx) {
 // moved, else the shown price at its rate.
 export function ownPoint(d, i, fx) {
   const { _own, ...p } = d.points[i];
-  if (!fx || !Number.isFinite(p.price)) return p;
+  if (!fx || d.pane || !Number.isFinite(p.price)) return p;
   const t = rateTime(d, i);
   if (Array.isArray(_own) && _own[0] === t && _own[1] === p.price) return { ...p, price: _own[2] };
   return { ...p, price: p.price / factorAt(fx, t) };

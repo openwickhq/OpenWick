@@ -3070,4 +3070,8 @@ export default {
   "A coming earnings report": "即將發布的財報",
   "Days before the report": "財報發布前天數",
   "Fires once for each report, when it is this many days away or fewer. Stocks only; the dates come from Yahoo, and an expected date can still move.": "每份財報只提醒一次：距發布日不超過所設天數時觸發。僅限股票；日期來自 Yahoo，預計日期仍可能變動。",
+  "Add the indicator back to the chart first.": "請先把該指標重新加到圖表上。",
+  "Zone alerts work on the price chart only.": "區間提醒只能用於價格圖。",
+  "Alerts can't follow an indicator on another timeframe or one built on another indicator.": "提醒無法跟隨其他週期的指標，或以其他指標計算的指標。",
+  "This tool works on the price chart only.": "此工具只能在價格圖上使用。",
 };

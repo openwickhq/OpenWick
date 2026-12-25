@@ -366,12 +366,26 @@ const COLORS = {
 export const colorOf = (d) =>
   d.color || { fib: COLORS.fib, fibext: COLORS.fib, arrowup: "#089981", arrowdown: "#f23645" }[d.type] || COLORS.line;
 
+// The price pane has one layer (the chart's `drawings`), and each indicator pane one of its own
+// (`owner` set to the price pane's layer). They share one list of drawings and one selection: a
+// drawing with `pane: "rsi"` belongs to the pane of that kind of indicator, drawn in its values, and
+// leaves with it (and comes back when it is added again). Points and boxes are in the layer's own
+// pane coordinates; `top()` is where that pane starts in the chart.
 export class DrawingLayer {
-  constructor(pane) {
+  constructor(pane, { owner = null, paneKey = null, paneIndex = 0 } = {}) {
     this.pane = pane;
-    this.items = [];
-    this.temp = null;
-    this.selected = null;
+    this.owner = owner;
+    this.paneKey = paneKey;
+    this.paneIndex = paneIndex;
+    if (owner) {
+      for (const k of ["items", "temp", "selected", "marked"])
+        Object.defineProperty(this, k, { get: () => owner[k], set: (v) => (owner[k] = v) });
+    } else {
+      this.items = [];
+      this.temp = null;
+      this.selected = null;
+      this.subs = []; // the indicator panes' layers
+    }
     this._view = {
       zOrder: () => "top",
       renderer: () => ({
@@ -404,9 +418,9 @@ export class DrawingLayer {
       if (y != null) views.push({ coordinate: () => y, text: () => text, textColor: () => "#fff", backColor: () => back, visible: () => true, tickVisible: () => true });
     };
     for (const d of [...this.items, ...(this.temp ? [this.temp] : [])]) {
-      if (d.hidden || !POSITION_TOOLS.has(d.type) || !(d.points?.length >= 2)) continue;
+      if (d.hidden || !this.owns(d) || !POSITION_TOOLS.has(d.type) || !(d.points?.length >= 2)) continue;
       const { entry, stop, target } = positionLevels(d);
-      const price = (v) => this.pane.formatPrice(v, entry);
+      const price = (v) => this.fmt(v, entry);
       tag(target, loc("TP: {price}", { price: price(target) }), COLORS.up + "1)");
       tag(stop, loc("SL: {price}", { price: price(stop) }), COLORS.down + "1)");
       if (d === this.selected || d === this.temp) tag(entry, price(entry), "rgba(92, 98, 112, 1)");
@@ -414,14 +428,54 @@ export class DrawingLayer {
     return views;
   }
   update() {
+    if (this.owner) return this.owner.update();
     this.requestUpdate?.();
+    for (const l of this.subs) l.requestUpdate?.();
+  }
+
+  // Whether the drawing is on this layer's pane.
+  owns(d) {
+    return (d?.pane ?? null) === this.paneKey;
+  }
+  // Where this pane starts in the chart, and its height (CSS pixels).
+  // Live charts rebuild the indicator panes (and their layers) every second or so: a drag that
+  // started on a replaced layer goes on with the current one of the same pane.
+  live() {
+    if (this.series || !this.owner) return this;
+    return this.owner.subs.find((l) => l.paneKey === this.paneKey) || this;
+  }
+  top() {
+    const l = this.live();
+    if (!l.paneIndex) return 0;
+    const el = l.pane.chart.panes()[l.paneIndex]?.getHTMLElement();
+    return el ? el.getBoundingClientRect().top - l.pane.chartEl.getBoundingClientRect().top : 0;
+  }
+  height() {
+    const l = this.live();
+    return l.pane.chart.panes()[l.paneIndex]?.getHeight() ?? 0;
+  }
+  // A value on this pane's scale at a y in the pane, and back.
+  toPrice(y) {
+    return this.live().series?.coordinateToPrice(y) ?? null;
+  }
+  toY(p) {
+    return this.live().series?.priceToCoordinate(p) ?? null;
+  }
+  // Labels: prices on the price pane, the indicator's own format on its pane.
+  fmt(v, ref) {
+    if (!this.owner) return this.pane.formatPrice(v, ref);
+    try {
+      return this.series.priceFormatter().format(v);
+    } catch {
+      return String(Math.round(v * 100) / 100);
+    }
   }
 
   x(t) {
     return this.pane.timeToX(t);
   }
   y(p) {
-    return this.series?.priceToCoordinate(p) ?? null;
+    return this.toY(p);
   }
 
   setItems(items) {
@@ -434,7 +488,7 @@ export class DrawingLayer {
     ctx.save();
     ctx.font = "11px -apple-system, Segoe UI, Roboto, sans-serif";
     for (const d of [...this.items, ...(this.temp ? [this.temp] : [])]) {
-      if (d.hidden) continue;
+      if (d.hidden || !this.owns(d)) continue;
       // Drawings a middle-button sweep is about to remove are shown faint until the button is let go.
       ctx.filter = this.marked?.has(d) ? "opacity(25%)" : "none";
       try {
@@ -444,7 +498,7 @@ export class DrawingLayer {
       }
     }
     ctx.restore();
-    this.onDraw?.(size);
+    if (!this.owner) this.onDraw?.(size);
   }
 
   drawOne(ctx, size, d, active) {
@@ -503,7 +557,7 @@ export class DrawingLayer {
         : p;
       return [e1, e2];
     };
-    const price = (v, ref) => this.pane.formatPrice(v, ref);
+    const price = (v, ref) => this.fmt(v, ref);
 
     switch (d.type) {
       case "trend":
@@ -894,7 +948,7 @@ export class DrawingLayer {
       return Math.hypot(x - (p.x + t * dx), y - (p.y + t * dy));
     };
     for (const d of this.items) {
-      if (d.hidden || skip?.(d)) continue;
+      if (d.hidden || !this.owns(d) || skip?.(d)) continue;
       const pts = d.points.map((p) => ({
         x: this.x(p.time),
         y: this.y(p.price),

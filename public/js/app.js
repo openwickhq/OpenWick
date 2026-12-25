@@ -19,6 +19,7 @@ import {
   compute,
 } from "../lib/indicators.js";
 import { parseTf, toCsv } from "../lib/series.js";
+import { outputsOf } from "./rules.js";
 import { alertMarketDataText, initPanels } from "./panels.js";
 import { History, chartSnapshot, UI_ONLY_SETTINGS } from "./history.js";
 import { UNNAMED, cleanName, layoutEntry, describeLayout } from "./layouts.js";
@@ -629,7 +630,7 @@ class App {
     const from = this.panes.find((p) => p.drawings.items === items);
     const own = from ? from.ownDrawings(items) : items;
     this.state.drawings[symbol] = own.map(
-      ({ id, type, points, text, color, rr, width, dash, levels, levelColors, hidden, locked, extendLeft, extendRight, account, risk, riskUnit, accountCurrency }) => ({
+      ({ id, type, points, text, color, rr, width, dash, levels, levelColors, hidden, locked, extendLeft, extendRight, account, risk, riskUnit, accountCurrency, pane }) => ({
         id,
         type,
         points,
@@ -646,6 +647,8 @@ class App {
           : {}),
         ...(hidden ? { hidden: true } : {}),
         ...(locked ? { locked: true } : {}),
+        // On an indicator's pane: that indicator's id (drawings.js DrawingLayer).
+        ...(typeof pane === "string" && /^[\w:. -]{1,120}$/.test(pane) ? { pane } : {}),
       }),
     );
     for (const p of this.panes)
@@ -2172,7 +2175,7 @@ class App {
   // A drawn line as an alert condition: trend lines and rays are checked at the line's price on
   // each bar, on the server, so they fire with this tab closed. Prices in the symbol's own currency.
   lineOperandFor(d, pane = this.active) {
-    if (pane?.ownCopy && d?.points?.length) d = pane.ownCopy(d);
+    if (pane?.ownCopy && !d?.pane && d?.points?.length) d = pane.ownCopy(d);
     const [a, b] = d.points;
     const line = (extend, label) => ({ kind: "line", label, line: { t1: a.time, p1: a.price, t2: b.time, p2: b.price, extend } });
     switch (d.type) {
@@ -2213,10 +2216,26 @@ class App {
   alertOnSelectedDrawing(pane = this.active) {
     const d = pane?.drawings.selected;
     if (!d) return this.toast(loc("Select a line or rectangle first."));
+    if (d.pane) return this.alertOnPaneLine(pane, d);
     if (d.type === "rect") return this.alertOnRectangle(pane, d);
     const right = this.lineOperandFor(d, pane);
     if (!right) return this.toast(loc("Select a line or rectangle first."));
     this.panels.openAlertDialog({ rules: [{ left: { kind: "price", field: "close" }, op: "crosses", right }] });
+  }
+
+  // A line drawn on an indicator's pane: the indicator, with the chart's settings, crossing it
+  // ("RSI crosses my trend line"). Checked on the server like any other alert.
+  alertOnPaneLine(pane, d) {
+    const ind = pane.layerOf?.(d)?.ind;
+    const def = ind && BY_ID[ind.id];
+    if (!def) return this.toast(loc("Add the indicator back to the chart first."));
+    if (d.type === "rect") return this.toast(loc("Zone alerts work on the price chart only."), "err");
+    if ((ind.tf && ind.tf !== pane.cfg.tf) || String(ind.params?.source || "").startsWith("ind:"))
+      return this.toast(loc("Alerts can't follow an indicator on another timeframe or one built on another indicator."), "err");
+    const right = this.lineOperandFor(d, pane);
+    if (!right) return this.toast(loc("Select a line or rectangle first."));
+    const left = { kind: "ind", id: ind.id, params: { ...(ind.params || {}) }, output: outputsOf(def)[0] };
+    this.panels.openAlertDialog({ rules: [{ left, op: "crosses", right }] });
   }
 
   // ---------- replay across charts ----------

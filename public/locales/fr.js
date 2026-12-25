@@ -3070,4 +3070,8 @@ export default {
   "A coming earnings report": "Une prochaine publication de résultats",
   "Days before the report": "Jours avant la publication",
   "Fires once for each report, when it is this many days away or fewer. Stocks only; the dates come from Yahoo, and an expected date can still move.": "Se déclenche une fois par publication, quand elle est à ce nombre de jours ou moins. Actions seulement ; les dates viennent de Yahoo, et une date prévue peut encore changer.",
+  "Add the indicator back to the chart first.": "Ajoutez d'abord de nouveau l'indicateur au graphique.",
+  "Zone alerts work on the price chart only.": "Les alertes de zone ne fonctionnent que sur le graphique des cours.",
+  "Alerts can't follow an indicator on another timeframe or one built on another indicator.": "Une alerte ne peut pas suivre un indicateur d'une autre unité de temps, ni un indicateur calculé sur un autre.",
+  "This tool works on the price chart only.": "Cet outil ne fonctionne que sur le graphique des cours.",
 };

@@ -64,7 +64,9 @@ function operandHtml(o) {
       extra += `<select data-out>${outs.map((k) => `<option ${k === o.output ? "selected" : ""}>${k}</option>`).join("")}</select>`;
   }
   const lineData = o.kind === "line" ? ` data-line="${esc(JSON.stringify(o.line))}" data-label="${esc(o.label || "Drawn line")}"` : "";
-  return `<span class="operand"${lineData}><select data-kind>${opts}</select>${extra}</span>`;
+  // An indicator from a chart keeps all its settings, not only the one shown here.
+  const paramData = o.kind === "ind" && o.params && Object.keys(o.params).length ? ` data-params="${esc(JSON.stringify(o.params))}"` : "";
+  return `<span class="operand"${lineData}${paramData}><select data-kind>${opts}</select>${extra}</span>`;
 }
 
 function readOperand(span) {
@@ -78,7 +80,7 @@ function readOperand(span) {
   if (k.startsWith("p:")) return { kind: "price", field: k.slice(2) };
   const id = k.slice(2),
     def = BY_ID[id];
-  const params = {};
+  const params = span.dataset.params ? JSON.parse(span.dataset.params) : {};
   const p = span.querySelector("[data-p]");
   if (p) params[p.dataset.p] = Number(p.value);
   return {

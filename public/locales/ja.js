@@ -3070,4 +3070,8 @@ export default {
   "A coming earnings report": "今後の決算発表",
   "Days before the report": "決算発表の何日前",
   "Fires once for each report, when it is this many days away or fewer. Stocks only; the dates come from Yahoo, and an expected date can still move.": "決算ごとに 1 回、発表まで設定した日数以内になると通知します。株式のみ。日付は Yahoo のもので、予想日は変わることがあります。",
+  "Add the indicator back to the chart first.": "先にそのインジケーターをチャートに戻してください。",
+  "Zone alerts work on the price chart only.": "ゾーンアラートは価格チャートでのみ使えます。",
+  "Alerts can't follow an indicator on another timeframe or one built on another indicator.": "別の時間足のインジケーターや、別のインジケーターから計算するものにはアラートを設定できません。",
+  "This tool works on the price chart only.": "このツールは価格チャートでのみ使えます。",
 };

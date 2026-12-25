@@ -3070,4 +3070,8 @@ export default {
   "A coming earnings report": "Um balanço que vem aí",
   "Days before the report": "Dias antes do balanço",
   "Fires once for each report, when it is this many days away or fewer. Stocks only; the dates come from Yahoo, and an expected date can still move.": "Avisa uma vez por balanço, quando faltarem esses dias ou menos. Só ações; as datas vêm do Yahoo, e uma data prevista ainda pode mudar.",
+  "Add the indicator back to the chart first.": "Primeiro adicione o indicador de volta ao gráfico.",
+  "Zone alerts work on the price chart only.": "Alertas de zona só funcionam no gráfico de preço.",
+  "Alerts can't follow an indicator on another timeframe or one built on another indicator.": "Alertas não conseguem seguir um indicador de outro tempo gráfico nem um calculado sobre outro indicador.",
+  "This tool works on the price chart only.": "Esta ferramenta só funciona no gráfico de preço.",
 };

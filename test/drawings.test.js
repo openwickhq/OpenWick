@@ -586,3 +586,49 @@ test("Rectangle bell saves a fixed price snapshot on its own pane, not on cancel
   assert.deepEqual(posts, [{ url: "/api/alerts", body: { symbol: "TEST", tf: "15m", ext: true,
     left: "close", op: "entersZone", right: { low: 100, high: 110 }, trigger: "oncePerBarClose" } }]);
 });
+
+test("indicator panes share one list of drawings, each pane showing its own", () => {
+  const pane = { timeToX: (t) => t };
+  const main = new DrawingLayer(pane);
+  main.attached({ series: { priceToCoordinate: (p) => p, coordinateToPrice: (y) => y }, requestUpdate() {} });
+  const rsi = new DrawingLayer(pane, { owner: main, paneKey: "rsi", paneIndex: 1 });
+  let rsiRedrawn = 0;
+  rsi.attached({ series: { priceToCoordinate: (p) => 100 - p, coordinateToPrice: (y) => 100 - y, priceFormatter: () => ({ format: (v) => v.toFixed(1) }) }, requestUpdate: () => rsiRedrawn++ });
+  main.subs.push(rsi);
+  const onPrice = { type: "hline", points: [{ time: 10, price: 30 }] };
+  const onRsi = { type: "hline", pane: "rsi", points: [{ time: 10, price: 70 }] };
+  main.setItems([onPrice, onRsi]);
+  // Same list and selection from either layer.
+  assert.equal(rsi.items, main.items);
+  rsi.selected = onRsi;
+  assert.equal(main.selected, onRsi);
+  // Each layer finds only its own drawings, in its own scale: 70 on the RSI is y 30 there.
+  assert.equal(main.hitTest(50, 30), onPrice);
+  assert.equal(rsi.hitTest(50, 30), onRsi);
+  assert.equal(main.hitTest(50, 70), null);
+  assert.ok(main.owns(onPrice) && !main.owns(onRsi) && rsi.owns(onRsi));
+  assert.equal(rsi.toPrice(25), 75);
+  assert.equal(rsi.fmt(63.546), "63.5");
+  // An update from either repaints both panes.
+  rsiRedrawn = 0;
+  rsi.update();
+  assert.equal(rsiRedrawn, 1);
+  // A layer whose series was replaced (live charts rebuild panes) hands over to the current one.
+  const replaced = new DrawingLayer(pane, { owner: main, paneKey: "rsi", paneIndex: 1 });
+  assert.equal(replaced.toPrice(25), 75);
+});
+
+test("a drawing on an indicator pane keeps its pane when saved", () => {
+  const app = new DrawingApp();
+  let saved;
+  app.state = { drawings: {} };
+  app.panes = [];
+  app.persist = () => { saved = JSON.parse(JSON.stringify(app.state)); };
+  app.saveDrawings("TEST", [
+    { id: "a", type: "trend", pane: "rsi", points: [{ time: 1, price: 70 }, { time: 2, price: 30 }] },
+    { id: "b", type: "trend", pane: "custom:My oscillator", points: [{ time: 1, price: 1 }, { time: 2, price: 2 }] },
+    { id: "c", type: "trend", pane: "<script>", points: [{ time: 1, price: 1 }, { time: 2, price: 2 }] },
+    { id: "d", type: "hline", points: [{ time: 1, price: 100 }] },
+  ]);
+  assert.deepEqual(saved.drawings.TEST.map((d) => d.pane), ["rsi", "custom:My oscillator", undefined, undefined]);
+});

@@ -43,7 +43,9 @@ export function openChartMenu(pane, e) {
   const x = e.clientX - r.left, y = e.clientY - r.top;
   const onPrice = y <= pane.chart.panes()[0].getHeight();
   const d = pane.drawings;
-  const item = onPrice ? d.hitTest(x, y) : null;
+  // A drawing on an indicator pane is picked there, in that pane's coordinates.
+  const L = onPrice ? d : pane.layerAt?.(y);
+  const item = L ? L.hitTest(x, y - L.top()) : null;
   if (item) {
     d.selected = item;
     d.update();
@@ -61,7 +63,7 @@ export function openChartMenu(pane, e) {
 
   if (item) {
     head(loc(TOOL_BY_ID[item.type]?.label || "Drawing"));
-    if (item.type === "rect") row("d-alert", "alert", loc("Add price zone alert"), "Alt+A");
+    if (item.type === "rect") { if (!item.pane) row("d-alert", "alert", loc("Add price zone alert"), "Alt+A"); }
     else if (LINE_TYPES.includes(item.type)) row("d-alert", "alert", loc("Add alert on this line"), "Alt+A");
     row("d-clone", "clone", loc("Clone"), "Ctrl+D");
     row("d-copy", "copy", loc("Copy"), "Ctrl+C");

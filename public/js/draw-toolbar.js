@@ -70,8 +70,12 @@ export class DrawToolbar {
     const p = this.pane,
       d = p.drawings.selected;
     if (!d || d.hidden || p.drawings.temp || p.dragging || p.app.tool !== "cursor" || !p.drawings.items.includes(d)) return this.hide();
-    const box = p.drawings.boxOf(d);
-    if (!box) return this.hide();
+    // The drawing may be on an indicator pane: its box is in that pane's coordinates.
+    const L = p.layerOf(d);
+    const inPane = L?.boxOf(d);
+    if (!inPane) return this.hide();
+    const paneTop = L.top(), paneH = L.height();
+    const box = { ...inPane, top: inPane.top + paneTop, bottom: inPane.bottom + paneTop };
     const key = `${d.id}|${colorOf(d)}|${d.width || ""}|${d.dash || ""}|${d.levels || ""}|${d.locked ? 1 : 0}|${d.extendLeft === true}|${d.extendRight === true}|${d.account ?? ""}|${d.risk ?? ""}|${d.riskUnit ?? ""}|${d.accountCurrency ?? ""}`;
     if (key !== this.key || this.item !== d) {
       this.item = d;
@@ -80,12 +84,12 @@ export class DrawToolbar {
     }
     this.el.classList.remove("hidden");
     const chartW = p.chart.timeScale().width();
-    const chartH = p.chart.panes()[0].getHeight();
     const w = this.el.offsetWidth,
       h = this.el.offsetHeight;
     const cx = Math.max(0, Math.min(chartW, (box.left + box.right) / 2));
-    let top = Math.max(box.top, 0) - h - 14;
-    if (top < 6) top = Math.min(chartH - h - 6, Math.min(box.bottom, chartH) + 14);
+    // Above the drawing; below it when there's no room above in its pane.
+    let top = Math.max(box.top, paneTop) - h - 14;
+    if (top < paneTop + 6) top = Math.min(paneTop + paneH - h - 6, Math.min(box.bottom, paneTop + paneH) + 14);
     const left = Math.max(6, Math.min(chartW - w - 6, cx - w / 2));
     this.el.style.transform = `translate(${Math.round(left)}px, ${Math.round(Math.max(6, top))}px)`;
   }
@@ -102,7 +106,7 @@ export class DrawToolbar {
         `<button data-act="${key}" class="${d[key] === true ? "on" : ""}" title="${esc(label)}" aria-label="${esc(label)}" aria-pressed="${d[key] === true}">${ICONS[key]}</button>`).join("") : "") +
       btn("style", ICONS.style, loc("Style templates")) +
       (d.type === "text" ? btn("text", ICONS.text, loc("Edit text")) : "") +
-      (d.type === "rect" ? btn("alert", ICONS.alert, loc("Add price zone alert")) :
+      (d.type === "rect" ? (d.pane ? "" : btn("alert", ICONS.alert, loc("Add price zone alert"))) :
         LINE_TYPES.has(d.type) ? btn("alert", ICONS.alert, loc("Add alert on this line")) : "") +
       '<span class="dtb-sep"></span>' +
       btn("lock", d.locked ? ICONS.lock : ICONS.unlock, d.locked ? loc("Unlock (allow moving)") : loc("Lock (stop it moving)"), d.locked ? "on" : "") +

@@ -13,6 +13,7 @@ release on GitHub.
 - **Earnings this week on the home page.** Under your watchlist, the reports due in the next 7 days among the stocks in all your watchlists and your holdings, soonest first.
 - **Coming up on the portfolio page.** Each holding's next earnings report and next ex-dividend date within 90 days, in one list, soonest first.
 - **Earnings reminders.** A new kind of alert reminds you a chosen number of days before each earnings report of a stock, or of every stock on a watchlist.
+- **Drawing on indicator panes.** Trend lines, levels, channels, shapes, text and the brush work on the RSI, the MACD and any indicator with a pane of its own, in its values. An alert can follow a line drawn there, such as the RSI crossing a trend line.
 
 ### Fixed
 

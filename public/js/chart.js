@@ -245,24 +245,18 @@ export class ChartPane {
     });
     this.chart.subscribeCrosshairMove((p) => this.onCrosshair(p));
     this.chart.subscribeClick((p) => {
-      if (this.app.tool === "cursor") this.onClick(p);
+      if (this.app.tool === "cursor") this.onClick(this.withLayer(p));
     });
     // Lightweight Charts drops a second click that lands within 500ms of the first (it waits for a
     // double-click), so drawing tools read native clicks instead.
     this.chartEl.addEventListener("click", (e) => {
       if (this.app.tool === "cursor") return;
-      const r = this.chartEl.getBoundingClientRect();
-      const x = e.clientX - r.left,
-        y = e.clientY - r.top;
-      const inPlot =
-        x >= 0 &&
-        x <= this.chart.timeScale().width() &&
-        y >= 0 &&
-        y <= this.chart.panes()[0].getHeight();
+      const { x, y } = this.evXY(e);
+      const L = x >= 0 && x <= this.chart.timeScale().width() ? this.layerAt(y) : null;
       this.onClick({
-        point: inPlot ? { x, y } : undefined,
-        logical: inPlot ? this.chart.timeScale().coordinateToLogical(x) : null,
-        paneIndex: 0,
+        point: L ? { x, y: y - L.top() } : undefined,
+        logical: L ? this.chart.timeScale().coordinateToLogical(x) : null,
+        layer: L,
         mods: e,
       });
     });
@@ -820,6 +814,8 @@ export class ChartPane {
         try { this.chart.removeSeries(s); } catch { /* already gone */ }
       }
     this.indSeries.clear();
+    for (const l of this.drawings.subs) l.series = null; // their series are gone; made again below
+    this.drawings.subs = [];
     for (const vp of this.vpPrims || []) { try { this.main.detachPrimitive(vp); } catch { /* gone with the series */ } }
     this.vpPrims = [];
     this.notePaneHeights();
@@ -911,6 +907,13 @@ export class ChartPane {
         const vals = res[out.key];
         s.setData(out.kind === "histogram" ? histData(vals, res.colors, timeAt, n) : lineData(vals, res.breaks, timeAt, n));
         list.push(s);
+      }
+      // An indicator in a pane of its own gets a drawing layer there, in its values (one per kind).
+      if (pane > 0 && parentPane === undefined && !this.drawings.subs.some((l) => l.paneKey === ind.id)) {
+        const layer = new DrawingLayer(this, { owner: this.drawings, paneKey: ind.id, paneIndex: pane });
+        layer.ind = ind;
+        list[0].attachPrimitive(layer);
+        this.drawings.subs.push(layer);
       }
       if (parentPane === undefined)
         for (const lv of def.levels || [])
@@ -1097,7 +1100,8 @@ export class ChartPane {
   onCrosshair(p) {
     if (this.app.tool !== "cursor" && this.drawings.temp && p.point) {
       const pts = this.drawings.temp.points;
-      const pt = this.adjustPoint(this.pointAt(p), pts.at(-2), this.mods);
+      const q = this.withLayer(p);
+      const pt = q.layer === this.layerOf(this.drawings.temp) ? this.adjustPoint(this.pointAt(q), pts.at(-2), this.mods, q.layer) : null;
       if (pt) {
         pts[pts.length - 1] = pt;
         this.drawings.update();
@@ -1334,18 +1338,49 @@ export class ChartPane {
   }
 
   // ---------- drawing tools ----------
+  // The chart-relative position of a mouse event.
+  evXY(e) {
+    const r = this.chartEl.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  }
+  // Every drawing layer: the price pane's, then the indicator panes'.
+  layers() {
+    return [this.drawings, ...(this.drawings?.subs || [])];
+  }
+  // The layer of the pane under a chart-relative y, or null (between panes, on the time axis).
+  layerAt(y) {
+    for (const l of this.layers()) {
+      const top = l.top();
+      if (y >= top && y <= top + l.height()) return l;
+    }
+    return null;
+  }
+  // The layer a drawing is shown on (null while its indicator isn't on the chart).
+  layerOf(d) {
+    return this.layers().find((l) => l.owns(d)) || null;
+  }
+  // A chart library mouse event says where in a pane, not which pane: that comes from the last
+  // mouse position (this.mods), and the point is given in that pane's own coordinates.
+  withLayer(p) {
+    if (!p.point || !this.mods?.clientY) return { ...p, layer: p.paneIndex ? null : this.drawings };
+    const { y } = this.evXY(this.mods);
+    const L = this.layerAt(y);
+    return L ? { ...p, point: { x: p.point.x, y: y - L.top() }, layer: L } : { ...p, point: undefined, layer: null };
+  }
+  // The time and value under a point, in the pane of `p.layer` (the price pane when not given).
   pointAt(p) {
-    if (p.paneIndex) return null; // drawings live on the price pane only
-    if (!p.point || p.logical == null) return null;
+    const L = p.layer === undefined ? (p.paneIndex ? null : this.drawings) : p.layer;
+    if (!L || !p.point || p.logical == null) return null;
     const logical =
       this.chart.timeScale().coordinateToLogical(p.point.x) ?? p.logical;
-    const price = this.main.coordinateToPrice(p.point.y);
+    const price = L.toPrice(p.point.y);
     const time = this.timeOfLogical(logical);
     return price == null || time == null ? null : { time, price };
   }
 
   onClick(p) {
     const tool = this.app.tool;
+    if ((tool === "anchor-pick" || tool === "replay-pick") && p.layer?.owner) return; // the price pane only
     if (tool === "anchor-pick") {
       const pick = this.app.pendingAnchor;
       const ind = pick?.pane === this && this.cfg.indicators.find((x) => x.uid === pick.uid);
@@ -1374,10 +1409,11 @@ export class ChartPane {
     }
     if (tool === "cursor") {
       if (!p.point) return;
-      this.drawings.selected = this.drawings.hitTest(p.point.x, p.point.y);
+      const L = p.layer || this.drawings;
+      this.drawings.selected = L.hitTest(p.point.x, p.point.y);
       this.drawings.update();
       // A click on a big-move dot opens its "Why did it move?" card (move-card.js).
-      const big = !this.drawings.selected && this.bigMoveAt(p.point.x, p.point.y);
+      const big = !this.drawings.selected && !L.owner && this.bigMoveAt(p.point.x, p.point.y);
       if (big != null && big !== false) {
         const r = this.chartEl.getBoundingClientRect();
         openMoveCard(this, big, r.left + p.point.x, r.top + p.point.y);
@@ -1387,7 +1423,12 @@ export class ChartPane {
     const def = TOOL_BY_ID[tool];
     if (def?.freehand) return; // the brush draws on press and drag (startBrush)
     const d = this.drawings;
-    const pt = this.adjustPoint(this.pointAt(p), d.temp?.points.at(-2), p.mods);
+    const L = p.layer === undefined ? d : p.layer;
+    if (!L) return;
+    // A drawing stays on the pane it was started on. Positions and anchored VWAP need prices.
+    if (d.temp && this.layerOf(d.temp) !== L) return;
+    if (!d.temp && L.owner && (POSITION_TOOLS.has(tool) || def?.indicator)) return this.app.toast(loc("This tool works on the price chart only."));
+    const pt = this.adjustPoint(this.pointAt({ ...p, layer: L }), d.temp?.points.at(-2), p.mods, L);
     if (!def || !pt) return;
     if (def.indicator) {
       // Anchored VWAP: an indicator anchored to the bar under the click, not a drawing.
@@ -1402,7 +1443,7 @@ export class ChartPane {
     if (!d.temp) {
       // A new drawing starts with the tool's default style, if one was set (draw-styles.js), and a
       // long or short with the last position sizing entered in this chart's currency.
-      d.temp = { id: newUid(), type: tool, ...this.app.newDrawingStyle(tool), ...this.app.newDrawingSizing(tool, this.shownCurrency()), points: [pt] };
+      d.temp = { id: newUid(), type: tool, ...this.app.newDrawingStyle(tool), ...this.app.newDrawingSizing(tool, this.shownCurrency()), ...(L.paneKey ? { pane: L.paneKey } : {}), points: [pt] };
       if (POSITION_TOOLS.has(tool)) {
         // A long or short is placed whole by one click: the entry there, the stop 1.5 average bar
         // ranges away (positionStop), the target at 2:1 and the box 20 bars wide. Its handles change it.
@@ -1464,22 +1505,23 @@ export class ChartPane {
   // Shift locks the line to 45° steps from `anchor`. The magnet (weak or strong, from the left
   // toolbar) moves the point onto the bar's open, high, low or close; Ctrl (Cmd on Mac) does it at
   // full strength whatever the setting.
-  adjustPoint(pt, anchor, mods) {
+  adjustPoint(pt, anchor, mods, L = this.drawings) {
     if (!pt) return pt;
     let { time, price } = pt;
     if (mods?.shiftKey && anchor) {
-      const a = { x: this.timeToX(anchor.time), y: this.main.priceToCoordinate(anchor.price) };
-      const b = { x: this.timeToX(time), y: this.main.priceToCoordinate(price) };
+      const a = { x: this.timeToX(anchor.time), y: L.toY(anchor.price) };
+      const b = { x: this.timeToX(time), y: L.toY(price) };
       if (a.x != null && a.y != null && b.x != null && b.y != null) {
         const c = constrain45(a, b);
         const t = this.timeOfLogical(this.chart.timeScale().coordinateToLogical(c.x));
-        const pr = this.main.coordinateToPrice(c.y);
+        const pr = L.toPrice(c.y);
         if (t != null) time = c.axis === "v" ? anchor.time : t;
         if (pr != null) price = c.axis === "h" ? anchor.price : pr;
       }
     }
     const mode = mods?.ctrlKey || mods?.metaKey ? "strong" : this.app.settings.magnet || "off";
-    if (mode !== "off" && this.shown.length) {
+    // The magnet snaps to candles, so it works on the price pane only.
+    if (mode !== "off" && this.shown.length && !L.owner) {
       const l = this.logicalOf(time);
       const bar = this.shown[Math.max(0, Math.min(this.shown.length - 1, Math.round(l)))];
       const snapped = magnetPrice(bar, price, mode, (v) => this.main.priceToCoordinate(v));
@@ -1551,10 +1593,11 @@ export class ChartPane {
     if (this.app.tool === "brush" && e.button === 0) return this.startBrush(e);
     if (this.app.tool !== "cursor" || e.button !== 0) return;
     const r = this.chartEl.getBoundingClientRect();
+    const d = this.layerAt(e.clientY - r.top);
+    if (!d) return;
+    const top = d.top();
     const x0 = e.clientX - r.left,
-      y0 = e.clientY - r.top;
-    if (y0 > this.chart.panes()[0].getHeight()) return;
-    const d = this.drawings;
+      y0 = e.clientY - r.top - top;
     const handle = d.selected ? d.handleAt(d.selected, x0, y0) : -1;
     const item = handle >= 0 ? d.selected : d.hitTest(x0, y0);
     if (!item) return;
@@ -1579,9 +1622,9 @@ export class ChartPane {
     const ts = this.chart.timeScale();
     const move = (ev) => {
       const x = ev.clientX - r.left,
-        y = ev.clientY - r.top;
+        y = ev.clientY - r.top - top;
       if (position) {
-        const price = this.main.coordinateToPrice(y);
+        const price = d.toPrice(y);
         const time = this.timeOfLogical(ts.coordinateToLogical(x));
         const { dir, target, stop } = position;
         const tick = Math.abs(position.entry) * 1e-4 || 1e-8;
@@ -1609,13 +1652,13 @@ export class ChartPane {
           keepTarget(p, stop);
         }
       } else if (handle >= 0) {
-        const pt = this.pointAt({ point: { x, y }, logical: ts.coordinateToLogical(x) });
+        const pt = this.pointAt({ point: { x, y }, logical: ts.coordinateToLogical(x), layer: d });
         const anchor = orig[handle === 0 ? 1 : 0];
-        if (pt) item.points[handle] = this.adjustPoint(pt, anchor, ev);
+        if (pt) item.points[handle] = this.adjustPoint(pt, anchor, ev, d);
       } else {
         item.points = orig.map((p) => {
           const time = this.timeOfLogical(ts.coordinateToLogical(this.timeToX(p.time) + x - x0));
-          const price = this.main.coordinateToPrice(this.main.priceToCoordinate(p.price) + y - y0);
+          const price = d.toPrice(d.toY(p.price) + y - y0);
           return time == null || price == null ? p : { ...p, time, price };
         });
       }
@@ -1635,10 +1678,10 @@ export class ChartPane {
 
   onDblClick(e) {
     if (this.app.tool !== "cursor" || this.drawings.temp) return;
-    const r = this.chartEl.getBoundingClientRect();
-    const x = e.clientX - r.left, y = e.clientY - r.top;
-    if (x > this.chart.timeScale().width() || y > this.chart.panes()[0].getHeight()) return;
-    const hit = this.drawings.hitTest(x, y);
+    const { x, y } = this.evXY(e);
+    const L = this.layerAt(y);
+    if (x > this.chart.timeScale().width() || !L) return;
+    const hit = L.hitTest(x, y - L.top());
     if (!hit) return;
     e.preventDefault();
     e.stopPropagation();
@@ -1652,11 +1695,12 @@ export class ChartPane {
   // Locked drawings stay.
   startSweep(e) {
     const r = this.chartEl.getBoundingClientRect();
-    const at = (ev) => ({ x: ev.clientX - r.left, y: ev.clientY - r.top });
+    const d = this.layerAt(e.clientY - r.top);
+    if (!d || d.temp) return;
+    const top = d.top();
+    const at = (ev) => ({ x: ev.clientX - r.left, y: ev.clientY - r.top - top });
     const start = at(e);
-    if (start.x > this.chart.timeScale().width() || start.y > this.chart.panes()[0].getHeight()) return;
-    const d = this.drawings;
-    if (d.temp) return;
+    if (start.x > this.chart.timeScale().width()) return;
     e.preventDefault(); // no autoscroll
     e.stopPropagation();
     this.app.setActive?.(this);
@@ -1952,22 +1996,24 @@ export class ChartPane {
   // candle, and the stroke is thinned and drawn as a smooth curve when you let go.
   startBrush(e) {
     const r = this.chartEl.getBoundingClientRect();
+    const d = this.layerAt(e.clientY - r.top);
+    if (!d) return;
+    const top = d.top(), h = d.height();
     const at = (ev) => {
       const x = ev.clientX - r.left,
-        y = ev.clientY - r.top;
-      if (y < 0 || y > this.chart.panes()[0].getHeight()) return null;
+        y = ev.clientY - r.top - top;
+      if (y < 0 || y > h) return null;
       const time = this.timeOfLogical(this.xToLogical(x));
-      const price = this.main.coordinateToPrice(y);
+      const price = d.toPrice(y);
       return time == null || price == null ? null : { time, price, x, y };
     };
     const first = at(e);
     if (!first) return;
     e.stopPropagation();
     e.preventDefault();
-    const d = this.drawings;
     let last = first;
     const px = [[first.x, first.y]];
-    d.temp = { id: newUid(), type: "brush", width: 2, ...this.app.newDrawingStyle("brush"), points: [{ time: first.time, price: first.price }] };
+    d.temp = { id: newUid(), type: "brush", width: 2, ...this.app.newDrawingStyle("brush"), ...(d.paneKey ? { pane: d.paneKey } : {}), points: [{ time: first.time, price: first.price }] };
     d.update();
     const add = (ev) => {
       const pt = at(ev);
@@ -2005,12 +2051,12 @@ export class ChartPane {
   }
 
   // A drawing point moved by (dx, dy) pixels on screen (cloning puts the copy just below and right).
-  shiftPoint(pt, dx, dy) {
+  shiftPoint(pt, dx, dy, L = this.drawings) {
     const x = this.timeToX(pt.time),
-      y = this.main.priceToCoordinate(pt.price);
+      y = L ? L.toY(pt.price) : null;
     if (x == null || y == null) return { ...pt };
     const time = dx ? this.timeOfLogical(this.xToLogical(x + dx)) : pt.time;
-    const price = this.main.coordinateToPrice(y + dy);
+    const price = L.toPrice(y + dy);
     return { ...pt, time: time ?? pt.time, price: price ?? pt.price };
   }
 
@@ -2028,7 +2074,7 @@ export class ChartPane {
     copy.id = newUid();
     delete copy.locked;
     delete copy.hidden;
-    copy.points = d.points.map((pt) => this.shiftPoint(pt, 24, 24));
+    copy.points = d.points.map((pt) => this.shiftPoint(pt, 24, 24, this.layerOf(d)));
     this.drawings.items.push(copy);
     this.saveDrawingsNow(copy);
     return true;
@@ -2043,7 +2089,7 @@ export class ChartPane {
     copy.id = newUid();
     delete copy.locked;
     delete copy.hidden;
-    if (this.drawings.items.some((x) => x.id === src.id)) copy.points = copy.points.map((pt) => this.shiftPoint(pt, 24, 24));
+    if (this.drawings.items.some((x) => x.id === src.id)) copy.points = copy.points.map((pt) => this.shiftPoint(pt, 24, 24, this.layerOf(copy)));
     this.drawings.items.push(copy);
     this.saveDrawingsNow(copy);
     return true;
@@ -2068,7 +2114,7 @@ export class ChartPane {
   nudgeDrawing(dx, dy) {
     const d = this.drawings.selected;
     if (!d || d.locked) return false;
-    d.points = d.points.map((pt) => this.shiftPoint(pt, dx, dy));
+    d.points = d.points.map((pt) => this.shiftPoint(pt, dx, dy, this.layerOf(d)));
     clearTimeout(this._nudgeSave);
     this.drawings.update();
     this._nudgeSave = setTimeout(() => this.saveDrawingsNow(), 400);

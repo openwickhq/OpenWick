@@ -3070,4 +3070,8 @@ export default {
   "A coming earnings report": "다가오는 실적 발표",
   "Days before the report": "실적 발표 며칠 전",
   "Fires once for each report, when it is this many days away or fewer. Stocks only; the dates come from Yahoo, and an expected date can still move.": "실적 발표마다 한 번, 발표일까지 설정한 일수 이하로 남으면 알립니다. 주식만 해당하며, 날짜는 Yahoo 기준이고 예상일은 바뀔 수 있습니다.",
+  "Add the indicator back to the chart first.": "먼저 해당 지표를 차트에 다시 추가하세요.",
+  "Zone alerts work on the price chart only.": "구간 알림은 가격 차트에서만 쓸 수 있습니다.",
+  "Alerts can't follow an indicator on another timeframe or one built on another indicator.": "다른 시간 프레임의 지표나 다른 지표로 계산한 지표에는 알림을 걸 수 없습니다.",
+  "This tool works on the price chart only.": "이 도구는 가격 차트에서만 쓸 수 있습니다.",
 };

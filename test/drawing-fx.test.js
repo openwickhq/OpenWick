@@ -190,3 +190,10 @@ test("sizing: the account keeps the currency it was typed in, and the quantity s
   assert.ok(!("accountCurrency" in app.state.drawings.X[1]));
   assert.equal(app.state.drawings.X[1].account, 100000);
 });
+
+test("drawings on an indicator pane are in its values, never converted to another currency", () => {
+  const fx = { code: "USD", rates: [[0, 0.5]] };
+  const d = { type: "hline", pane: "rsi", points: [{ time: 10, price: 70 }] };
+  assert.equal(drawingsToShown([d], fx)[0].points[0].price, 70);
+  assert.equal(ownPoint(d, 0, fx).price, 70);
+});
