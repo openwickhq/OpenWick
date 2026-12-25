@@ -8,6 +8,7 @@ release on GitHub.
 ### Added
 
 - **Earnings and dividend dates on stock pages.** A stock's page shows its next earnings date, marked expected until the company confirms it, and its next or last ex-dividend date, for all six markets.
+- **Earnings on the chart.** Daily, weekly and monthly stock charts mark the last four quarterly reports with an E, green when earnings per share beat the analysts' estimate and red when they fell short, and show the next report's date after the last bar. Turn it off under Settings, Events.
 
 ### Fixed
 

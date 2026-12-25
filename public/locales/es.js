@@ -3036,4 +3036,9 @@ export default {
   "Next ex-dividend": "Próxima fecha ex-dividendo",
   "Last ex-dividend": "Última fecha ex-dividendo",
   "Shares bought on or after this date don't get that dividend.": "Las acciones compradas en esta fecha o después no reciben ese dividendo.",
+  "Earnings": "Resultados",
+  "Daily, weekly and monthly stock charts in all six markets: an E under the bar of each of the last four quarterly reports, green when earnings per share beat the analysts' average estimate and red when they fell short, and the next report as an E with its date after the last bar (ringed with dashes while the date is expected).": "Gráficos diarios, semanales y mensuales de acciones de los seis mercados: una E bajo la barra de cada uno de los últimos cuatro informes trimestrales, verde cuando el beneficio por acción superó la estimación media de los analistas y roja cuando quedó por debajo, y el próximo informe como una E con su fecha después de la última barra (con un círculo discontinuo mientras la fecha es prevista).",
+  "estimate {eps}": "estimación {eps}",
+  "Earnings ({quarter})": "Resultados ({quarter})",
+  "EPS {eps}": "BPA {eps}",
 };

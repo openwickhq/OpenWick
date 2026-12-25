@@ -10,7 +10,7 @@ import { BY_ID } from "../lib/indicators.js";
 import { TOOL_BY_ID } from "./drawings.js";
 import { isIntraday } from "../lib/series.js";
 import { ask } from "./dialog.js";
-import { loc } from "./i18n.js";
+import { loc, lang } from "./i18n.js";
 import { CHART_TYPES } from "./chart.js";
 
 const I = {
@@ -114,6 +114,12 @@ function dataHtml(pane, index) {
   h += kv(loc("Range"), fmtPrice(b.high - b.low)) + kv(loc("Volume"), b.volume ? Math.round(b.volume).toLocaleString(/\.(NS|BO)$/.test(pane.cfg.symbol) ? "en-IN" : "en-US") : "—");
   for (const e of pane.eventsAt?.(b.time, bars[i + 1]?.time) || [])
     h += e.kind === "split" ? kv(loc("Split / bonus"), esc(e.ratio), "color:#e5a43a") : kv(loc("Dividend"), divText(pane.cfg.symbol, e.amount), "color:#9e9e9e");
+  for (const r of pane.reportsAt?.(b.time, bars[i + 1]?.time) || []) {
+    const beat = r.eps == null || r.estimate == null ? null : r.eps >= r.estimate;
+    const eps2 = (v) => v.toLocaleString(lang, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const est = r.estimate == null ? "" : ` · ${loc("estimate {eps}", { eps: eps2(r.estimate) })}`;
+    h += kv(loc("Earnings ({quarter})", { quarter: esc(r.quarter || "") }), r.eps == null ? "—" : `${loc("EPS {eps}", { eps: eps2(r.eps) })}${est}`, beat == null ? "" : beat ? "up" : "down");
+  }
   for (const ind of pane.cfg.indicators) {
     const def = BY_ID[ind.id];
     if (!def || ind.hidden) continue;

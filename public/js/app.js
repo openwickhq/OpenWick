@@ -374,7 +374,7 @@ class App {
       Object.fromEntries(Object.entries(this.settings).filter(([k]) => !UI_ONLY_SETTINGS.has(k))),
       s.settings,
     );
-    const reloadAll = ["utc", "bars", "corpActions"].some((k) => !same(this.settings[k], nextSettings[k]));
+    const reloadAll = ["utc", "bars", "corpActions", "earningsMarks"].some((k) => !same(this.settings[k], nextSettings[k]));
     for (const k of Object.keys(this.settings)) delete this.settings[k];
     Object.assign(this.settings, nextSettings);
     this.state.drawings = s.drawings;
@@ -1600,7 +1600,7 @@ class App {
       body: true, border: false, wick: true, bodyUp: null, bodyDown: null, borderUp: null, borderDown: null, wickUp: null, wickDown: null,
       legendOhlc: true, legendChange: true, legendQuote: false, legendIndValues: true, legendIndArgs: true,
       priceLine: true, priceLabel: true, countdown: true, utc: false, daySeparators: false,
-      grid: "both", highLow: true, scalePriceOnly: true, nseHours: false, syncCrosshair: false, corpActions: true, journalMarks: true, bigMoves: true,
+      grid: "both", highLow: true, scalePriceOnly: true, nseHours: false, syncCrosshair: false, corpActions: true, earningsMarks: true, journalMarks: true, bigMoves: true,
       bars: 3000, stayInDrawMode: false,
     };
     const v = { ...DEFAULTS, ...structuredClone(this.settings) };
@@ -1738,6 +1738,8 @@ class App {
         note(esc(loc("A small dot over a bar that rose, or under one that fell, far more than usual for that symbol: at least {x} times the average move of the {n} bars before it, or {vx} times on {v} times the average volume.", { x: PRICE_X, n: LOOKBACK, vx: VOL_PRICE_X.toLocaleString(lang), v: VOL_X }))) +
         row(check("corpActions", loc("Dividends and splits")), "") +
         note(esc(loc("Marked under the bar as D (dividend) and S (split), for UK, Japanese, German, Hong Kong and Indian stocks (the US price feed doesn't list them)."))) +
+        row(check("earningsMarks", loc("Earnings")), "") +
+        note(esc(loc("Daily, weekly and monthly stock charts in all six markets: an E under the bar of each of the last four quarterly reports, green when earnings per share beat the analysts' average estimate and red when they fell short, and the next report as an E with its date after the last bar (ringed with dashes while the date is expected)."))) +
         row(check("journalMarks", loc("My trades from the Journal")), "") +
         note(esc(loc("An arrow where each trade you imported on the Journal page opened, and a dot with its result where it closed."))),
       network: pxBody(),
@@ -1928,7 +1930,7 @@ class App {
         }
       }
       read();
-      const reload = v.utc !== before.utc || v.bars !== before.bars || v.corpActions !== before.corpActions;
+      const reload = v.utc !== before.utc || v.bars !== before.bars || v.corpActions !== before.corpActions || v.earningsMarks !== before.earningsMarks;
       this._onModalClose = null;
       if (JSON.stringify(th) !== JSON.stringify(thBefore)) saveChoice(th);
       if (pickedGloss !== glossaryOn()) setGlossary(pickedGloss);

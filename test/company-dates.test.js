@@ -26,17 +26,30 @@ const YAHOO = {
         },
         exDividendDate: { raw: 1786060800, fmt: "2026-08-07" },
       },
+      earnings: {
+        earningsChart: {
+          quarterly: [
+            { date: "3Q2026", actual: { raw: 18.88 }, estimate: { raw: 17.30714 }, reportedDate: { raw: 1793318400, fmt: "2026-10-30" } },
+            { date: "2Q2026", actual: { raw: 15.48 }, estimate: { raw: 14.97444 }, reportedDate: { raw: 1784246400, fmt: "2026-07-17" } },
+            { date: "1Q2026", actual: { raw: 12.54 }, estimate: { raw: 15.39111 } },
+          ],
+        },
+      },
     }],
     error: null,
   },
 };
 
-test("Yahoo's calendar events become dates, estimates and the ex-dividend date", () => {
+test("Yahoo's calendar becomes dates, estimates, past reports (oldest first, undated ones left out) and the ex-dividend date", () => {
   assert.deepEqual(parseEvents(YAHOO), {
     status: "ok",
     earnings: { from: "2027-01-15", to: "2027-01-15", estimate: true, eps: 17.99853, epsLow: 17.2, epsHigh: 19.1, revenue: 3325712666670 },
     exDividend: "2026-08-07",
     dividendDate: null,
+    reports: [
+      { date: "2026-07-17", quarter: "2Q2026", eps: 15.48, estimate: 14.97444 },
+      { date: "2026-10-30", quarter: "3Q2026", eps: 18.88, estimate: 17.30714 },
+    ],
   });
   // A window of two days, out of order, and no dividend.
   const w = parseEvents({ quoteSummary: { result: [{ calendarEvents: { earnings: { earningsDate: [{ raw: 1801735200 }, { raw: 1801130400, fmt: "2027-01-28" }] } } }] } });
@@ -89,4 +102,36 @@ test("each market's stocks are asked for once and kept; coins, indices and forex
   const off = await forSymbols(["US:NVDA"], { fetcher, now, offline: true });
   assert.equal(off["US:NVDA"].status, "error");
   assert.equal(asked.length, 6);
+});
+
+test("earnings marks sit under the report's bar, coloured by the result, and the next one after the last bar", async () => {
+  const { barsAhead, earningsMarkers, nextMark, reportsIn, dayTime } = await import("../public/js/earnings-mark.js");
+  // Thursday 24 Dec 2026 is the last daily bar.
+  const last = dayTime("2026-12-24");
+  assert.equal(barsAhead(last, "2026-12-25", "1D"), 1, "Friday");
+  assert.equal(barsAhead(last, "2026-12-28", "1D"), 2, "the weekend is skipped");
+  assert.equal(barsAhead(last, "2027-01-15", "1D"), 16);
+  assert.equal(barsAhead(last, "2027-01-15", "2D"), 8);
+  assert.equal(barsAhead(last, "2026-12-24", "1D"), 0);
+  assert.equal(barsAhead(dayTime("2026-12-21"), "2027-01-15", "1W"), 3, "weekly bars start on Monday");
+  assert.equal(barsAhead(dayTime("2026-12-01"), "2027-02-04", "1M"), 2);
+  assert.equal(barsAhead(last, "2027-01-15", "4h"), null);
+  assert.equal(barsAhead(last, "2029-01-15", "1D"), null, "too far out");
+
+  const bars = ["2026-07-16", "2026-07-17", "2026-07-20", "2026-10-29", "2026-10-30", "2026-12-24"].map((d) => ({ time: dayTime(d) }));
+  const dates = { status: "ok", earnings: { from: "2027-01-15", to: "2027-01-15", estimate: true }, reports: [
+    { date: "2026-04-24", eps: 12.54, estimate: 15.39 }, // before the bars
+    { date: "2026-07-17", eps: 15.48, estimate: 16 },
+    { date: "2026-10-30", eps: 18.88, estimate: 17.31 },
+  ] };
+  const C = { up: "green", down: "red", flat: "grey" };
+  const ms = earningsMarkers(dates, bars, C, "2026-12-25");
+  assert.deepEqual(ms.map((m) => [m.time, m.color, m.text]), [[dayTime("2026-07-17"), "red", "E"], [dayTime("2026-10-30"), "green", "E"]]);
+  assert.deepEqual(nextMark(dates, bars, "1D", "2026-12-25"), { index: 5 + 16, date: "2027-01-15", estimate: true });
+  // Report day with its bar already drawn: marked on that bar, not after it.
+  const today = earningsMarkers({ ...dates, earnings: { from: "2026-12-24", to: "2026-12-24" } }, bars, C, "2026-12-24");
+  assert.deepEqual(today.at(-1), { time: dayTime("2026-12-24"), position: "belowBar", shape: "circle", color: "grey", text: "E", size: 0.6 });
+  assert.equal(nextMark({ ...dates, earnings: { from: "2026-12-24", to: "2026-12-24" } }, bars, "1D", "2026-12-24"), null);
+  assert.deepEqual(reportsIn(dates, dayTime("2026-10-30"), dayTime("2026-12-24")).map((r) => r.eps), [18.88]);
+  assert.deepEqual(earningsMarkers({ status: "error" }, bars, C), []);
 });

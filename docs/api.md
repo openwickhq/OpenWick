@@ -26,7 +26,7 @@ The API reads data and runs research. Placing real orders isn't part of it.
 | `GET /api/crypto/funding` | Binance perpetual futures funding for the top 500 coins: `[{ ticker, symbol, price, ratePct, hours, yearPct, next }]` |
 | `GET /api/calendar` | This week's economic events |
 | `GET /api/dividends?symbols=US:AAPL,NSE:RELIANCE` | Each symbol's dividends and splits of the last two years, from Yahoo's chart data, kept for a day |
-| `GET /api/company-dates?symbols=US:AAPL,NSE:RELIANCE,YAHOO:7203.T` | Each stock's next earnings date (`from`, `to`, `estimate`, analysts' average `eps` and `revenue`) and `exDividend` date, for all six markets. Coins, indices and forex answer `{ status: "none" }` |
+| `GET /api/company-dates?symbols=US:AAPL,NSE:RELIANCE,YAHOO:7203.T` | Each stock's next earnings date (`from`, `to`, `estimate`, analysts' average `eps` and `revenue`), its last four quarterly `reports` (`date`, `quarter`, `eps`, `estimate`) and `exDividend` date, for all six markets. Coins, indices and forex answer `{ status: "none" }` |
 | `GET /api/news?symbol=AAPL` | Headlines. `symbol=market:US` (GB, JP, DE, HK), `india` or `crypto` gives that feed, and each headline that names companies or coins has their symbol ids in `symbols` |
 | `GET /api/indicators` | Every indicator id with its inputs (key, type, default) and output keys |
 | `GET /api/financials?symbol=AAPL&frequency=annual` | Income statement, balance sheet, cash flow and ratios |

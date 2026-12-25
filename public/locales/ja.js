@@ -3036,4 +3036,9 @@ export default {
   "Next ex-dividend": "次回権利落ち日",
   "Last ex-dividend": "前回権利落ち日",
   "Shares bought on or after this date don't get that dividend.": "この日以降に買った株は、その配当を受け取れません。",
+  "Earnings": "決算",
+  "Daily, weekly and monthly stock charts in all six markets: an E under the bar of each of the last four quarterly reports, green when earnings per share beat the analysts' average estimate and red when they fell short, and the next report as an E with its date after the last bar (ringed with dashes while the date is expected).": "6市場の株式の日足・週足・月足チャート：直近4回の四半期決算はそれぞれの足の下に E を表示し、EPS がアナリストの平均予想を上回れば緑、下回れば赤になります。次回決算は最後の足の後に日付付きの E で表示します（日付が予定の間は点線の円）。",
+  "estimate {eps}": "予想 {eps}",
+  "Earnings ({quarter})": "決算（{quarter}）",
+  "EPS {eps}": "EPS {eps}",
 };

@@ -3036,4 +3036,9 @@ export default {
   "Next ex-dividend": "다음 배당락일",
   "Last ex-dividend": "지난 배당락일",
   "Shares bought on or after this date don't get that dividend.": "이 날짜 또는 그 이후에 산 주식은 그 배당을 받지 못합니다.",
+  "Earnings": "실적",
+  "Daily, weekly and monthly stock charts in all six markets: an E under the bar of each of the last four quarterly reports, green when earnings per share beat the analysts' average estimate and red when they fell short, and the next report as an E with its date after the last bar (ringed with dashes while the date is expected).": "6개 시장 주식의 일봉, 주봉, 월봉 차트: 최근 네 번의 분기 실적 발표마다 해당 봉 아래에 E를 표시하며, 주당순이익이 애널리스트 평균 예상치를 웃돌면 초록색, 밑돌면 빨간색입니다. 다음 실적 발표는 마지막 봉 뒤에 날짜와 함께 E로 표시합니다(날짜가 예상인 동안에는 점선 원).",
+  "estimate {eps}": "예상 {eps}",
+  "Earnings ({quarter})": "실적 ({quarter})",
+  "EPS {eps}": "EPS {eps}",
 };

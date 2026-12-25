@@ -30,6 +30,7 @@ import { closeSimilarCard } from "./similar-card.js";
 import { exchangeOf, sessionNow, barCloseIn as sessionBarCloseIn, extendedOk, dayShift, sessionPhase } from "../lib/markets.js";
 import { quoteFreshness, quoteTime } from "../lib/quote-freshness.js";
 import { journalMarkers } from "./journal-marks.js";
+import { NextEarningsLayer, earningsMarkers, reportsIn, nextMark, NOT_IN_TIME } from "./earnings-mark.js";
 import { lang, loc, locx } from "./i18n.js";
 
 const LW = window.LightweightCharts;
@@ -291,6 +292,7 @@ export class ChartPane {
     this.measure = null;
     this.drawToolbar = new DrawToolbar(this);
     this.sessions = new SessionLayer(this);
+    this.earningsLayer = new NextEarningsLayer(this);
     this.makeMainSeries();
     this.countdownTimer = setInterval(() => this.tickCountdown(), 1000);
     // The "jump to the latest bar" arrow shows once the newest bar has scrolled off the right edge.
@@ -419,6 +421,7 @@ export class ChartPane {
         wickDownColor: wickDown,
       });
     this.main.attachPrimitive(this.sessions);
+    this.main.attachPrimitive(this.earningsLayer);
     this.main.attachPrimitive(this.drawings);
     this.main.attachPrimitive(this.measureLayer);
     this.markers = LW.createSeriesMarkers(this.main, []);
@@ -526,6 +529,7 @@ export class ChartPane {
       this.extBars = !!r.ext; // the bars include pre-market and after hours (sessions.js shades them)
       this.notes = r.notes || [];
       this.events = r.events || [];
+      this.companyDates = null;
       this.bars = r.candles;
       this.mtf = {};
       this.replay = null;
@@ -548,6 +552,7 @@ export class ChartPane {
       this.startLive();
       this.app.onPaneLoaded(this);
       this.loadJournalMarkers(token);
+      this.loadCompanyDates(token);
       if (quick && this.bars.length >= 200) this.moreLoading = this.loadMore(token, limit);
     } catch (e) {
       if (token !== this.loadToken) return;
@@ -932,7 +937,7 @@ export class ChartPane {
     this.watchPaneSizes();
     // Marks made for one symbol and timeframe (`for: "SYMBOL TF"`) show only there.
     const extra = this.extraMarkers.filter((m) => !m.for || m.for === `${this.cfg.symbol} ${this.cfg.tf}`).map(({ for: _, ...m }) => m);
-    const all = [...markers, ...extra, ...this.tradeMarkers(), ...this.eventMarkers(), ...this.bigMoveMarkers()]
+    const all = [...markers, ...extra, ...this.tradeMarkers(), ...this.eventMarkers(), ...this.earningsMarks(), ...this.bigMoveMarkers()]
       .map((m) => ({ ...m, time: this.toChart(m.time) }))
       .filter((m) => !this.replay || m.time <= this.times.at(-1));
     all.sort((x, y) => x.time - y.time);
@@ -1030,6 +1035,36 @@ export class ChartPane {
         : { time: bars[at].time, position: "belowBar", shape: "circle", color: "#9e9e9e", text: "D", size: 0.6 });
     }
     return out;
+  }
+  // Earnings (earnings-mark.js): the last four reports under their bars and the next one after the
+  // last bar, on daily, weekly and monthly stock charts (Settings → Events → Earnings).
+  earningsOn() {
+    return this.app.settings.earningsMarks !== false && !isIntraday(this.cfg.tf) && !NOT_IN_TIME.includes(this.cfg.type);
+  }
+  async loadCompanyDates(token) {
+    if (!this.earningsOn()) return;
+    const sym = this.cfg.symbol;
+    try {
+      const d = (await api.get(`/api/company-dates?symbols=${encodeURIComponent(sym)}`))[sym];
+      if (token !== this.loadToken || d?.status !== "ok") return;
+      this.companyDates = d;
+      this.renderIndicators();
+    } catch {
+      /* no dates: no marks */
+    }
+  }
+  earningsMarks() {
+    if (!this.companyDates || !this.earningsOn()) return [];
+    return earningsMarkers(this.companyDates, this.shown, { up: css("--up"), down: css("--down"), flat: "#9e9e9e" });
+  }
+  nextEarningsMark() {
+    if (!this.companyDates || !this.earningsOn() || this.replay) return null;
+    const m = nextMark(this.companyDates, this.shown, this.cfg.tf);
+    if (!m) return null;
+    return { ...m, label: new Date(`${m.date}T12:00:00Z`).toLocaleDateString(lang, { day: "numeric", month: "short", timeZone: "UTC" }) };
+  }
+  reportsAt(barTime, nextTime) {
+    return this.companyDates && this.earningsOn() ? reportsIn(this.companyDates, barTime, nextTime) : [];
   }
   // Dividends and splits on one bar, for the data window.
   eventsAt(barTime, nextTime) {

@@ -3036,4 +3036,9 @@ export default {
   "Next ex-dividend": "下一個除息日",
   "Last ex-dividend": "上一個除息日",
   "Shares bought on or after this date don't get that dividend.": "在此日期當天或之後買入的股票不能獲得該筆股息。",
+  "Earnings": "財報",
+  "Daily, weekly and monthly stock charts in all six markets: an E under the bar of each of the last four quarterly reports, green when earnings per share beat the analysts' average estimate and red when they fell short, and the next report as an E with its date after the last bar (ringed with dashes while the date is expected).": "六個市場股票的日線、週線和月線圖：最近四次季度財報各在其所在K線下方標記 E，每股盈餘高於分析師平均預估時為綠色，低於時為紅色；下一次財報在最後一根K線之後標記 E 並註明日期（日期為預計時以虛線圈出）。",
+  "estimate {eps}": "預估 {eps}",
+  "Earnings ({quarter})": "財報（{quarter}）",
+  "EPS {eps}": "每股盈餘 {eps}",
 };

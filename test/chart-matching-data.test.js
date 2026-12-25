@@ -38,7 +38,7 @@ const harness = () => {
     chartEl: { style: {} }, legendEl: { style: {} },
     el: { querySelector: () => null }, drawings: { setItems() {} }, setDrawingItems() {}, syncDrawingCurrency() {},
     stopLive() {}, startLive() {}, refreshQuoteBadge() {}, clearMeasure() {}, showMsg() {},
-    extOn() { return false; }, loadCompare() {}, loadFx() {}, loadJournalMarkers() {},
+    extOn() { return false; }, loadCompare() {}, loadFx() {}, loadJournalMarkers() {}, loadCompanyDates() {},
     render() { this.shown = this.bars; },
   });
   a.active = p;
