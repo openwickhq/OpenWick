@@ -1359,9 +1359,14 @@ export class ChartPane {
   layerOf(d) {
     return this.layers().find((l) => l.owns(d)) || null;
   }
-  // A chart library mouse event says where in a pane, not which pane: that comes from the last
-  // mouse position (this.mods), and the point is given in that pane's own coordinates.
+  // A chart library mouse event gives the point in its pane's own coordinates, and the pane's index:
+  // that picks the layer. Without an index, the pane comes from the last mouse position (this.mods),
+  // which a tap on a touch screen or a click without a move before it doesn't update.
   withLayer(p) {
+    if (p.point && Number.isInteger(p.paneIndex)) {
+      const L = this.layers().find((l) => l.paneIndex === p.paneIndex);
+      if (L) return { ...p, layer: L };
+    }
     if (!p.point || !this.mods?.clientY) return { ...p, layer: p.paneIndex ? null : this.drawings };
     const { y } = this.evXY(this.mods);
     const L = this.layerAt(y);
