@@ -52,6 +52,7 @@ import * as headlines from "./lib/headlines.js";
 import * as mcp from "./lib/mcp.js";
 import * as markets from "./lib/markets-data.js";
 import * as dividends from "./lib/dividends.js";
+import * as companyDates from "./lib/company-dates.js";
 import { stockId, COUNTRIES, countryOf } from "./public/lib/markets.js";
 import { screenerUniverse, pickPeers } from "./public/lib/peers.js";
 import * as phoneWifi from "./lib/phone-wifi.js";
@@ -611,6 +612,8 @@ async function handle(req, res) {
     }
     // Past dividends and splits of the holdings (lib/dividends.js), kept for a day.
     if (p === "/api/dividends") return send(res, 200, await dividends.forSymbols(String(q.symbols || "").split(",").filter(Boolean).slice(0, 300)));
+    // Next earnings and ex-dividend dates (lib/company-dates.js).
+    if (p === "/api/company-dates") return send(res, 200, await companyDates.forSymbols(String(q.symbols || "").split(",").filter(Boolean).slice(0, 300)));
     // The Net worth page (data/networth.json): accounts typed in, goals and monthly snapshots.
     if (p === "/api/networth") {
       if (req.method === "GET") return send(res, 200, networth.load());
