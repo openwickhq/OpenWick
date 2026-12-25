@@ -135,3 +135,19 @@ test("earnings marks sit under the report's bar, coloured by the result, and the
   assert.deepEqual(reportsIn(dates, dayTime("2026-10-30"), dayTime("2026-12-24")).map((r) => r.eps), [18.88]);
   assert.deepEqual(earningsMarkers({ status: "error" }, bars, C), []);
 });
+
+test("the reports due this week, soonest first, from a set of answers", async () => {
+  const { reportsWithin } = await import("../public/js/company-dates.js");
+  const on = (from, extra = {}) => ({ status: "ok", earnings: { from, to: from, estimate: false, ...extra } });
+  const due = reportsWithin({
+    "US:MSFT": on("2027-01-01"), // the 8th day: next week
+    "US:NVDA": on("2026-12-31"),
+    "US:AAPL": on("2026-12-28", { eps: 2.1 }),
+    "NSE:TCS": on("2026-12-25"),
+    "YAHOO:SHEL.L": on("2026-12-20"), // passed
+    "BINANCE:BTCUSDT": { status: "none" },
+  }, 7, "2026-12-25");
+  assert.deepEqual(due.map((r) => [r.symbol, r.days]), [["NSE:TCS", 0], ["US:AAPL", 3], ["US:NVDA", 6]]);
+  assert.equal(due[1].eps, 2.1);
+  assert.deepEqual(reportsWithin({}, 7), []);
+});

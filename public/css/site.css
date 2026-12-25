@@ -102,6 +102,8 @@ html.page body { background: var(--bg); }
 .cal .dt b { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text); }
 .cal .dt small { margin-top: 3px; font-size: 10px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
 .cal .what { min-width: 0; }
+a.ev { color: inherit; text-decoration: none; }
+.cal .what b .muted { font-weight: 400; }
 .cal .what b { display: block; font-size: 13.5px; font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cal .what small { display: block; margin-top: 3px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .cal .cc { padding: 3px 9px; border: 1px solid var(--card-border); border-radius: 999px; font-size: 11.5px; font-weight: 600; color: var(--muted); white-space: nowrap; }

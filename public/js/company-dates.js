@@ -18,3 +18,14 @@ export function exDividend(d, today = todayYmd()) {
   if (!x) return null;
   return { date: x, upcoming: x >= today, days: daysBetween(today, x) };
 }
+
+// The reports due within `days` days (today included) among { [symbol]: answer }, soonest first:
+// [{ symbol, from, to, estimate, eps, days }]. For the home page's "Earnings this week".
+export function reportsWithin(bySymbol, days = 7, today = todayYmd()) {
+  const out = [];
+  for (const [symbol, d] of Object.entries(bySymbol || {})) {
+    const n = nextEarnings(d, today);
+    if (n && n.days < days) out.push({ symbol, ...n });
+  }
+  return out.sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : a.symbol < b.symbol ? -1 : 1));
+}

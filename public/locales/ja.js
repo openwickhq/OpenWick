@@ -3054,4 +3054,8 @@ export default {
   "In {n} days": "{n} 日後",
   "earnings dates {n} of {of}": "決算日 {n}/{of}",
   "the earnings filters": "決算のフィルター",
+  "1 report": "決算 1 件",
+  "{n} reports": "決算 {n} 件",
+  "EPS estimate {eps}": "EPS 予想 {eps}",
+  "Earnings this week": "今週の決算",
 };

@@ -3054,4 +3054,8 @@ export default {
   "In {n} days": "Em {n} dias",
   "earnings dates {n} of {of}": "datas de balanço {n} de {of}",
   "the earnings filters": "os filtros de balanço",
+  "1 report": "1 balanço",
+  "{n} reports": "{n} balanços",
+  "EPS estimate {eps}": "LPA estimado {eps}",
+  "Earnings this week": "Balanços desta semana",
 };

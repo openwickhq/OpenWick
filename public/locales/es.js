@@ -3054,4 +3054,8 @@ export default {
   "In {n} days": "En {n} días",
   "earnings dates {n} of {of}": "fechas de resultados {n} de {of}",
   "the earnings filters": "los filtros de resultados",
+  "1 report": "1 informe",
+  "{n} reports": "{n} informes",
+  "EPS estimate {eps}": "BPA estimado {eps}",
+  "Earnings this week": "Resultados esta semana",
 };

@@ -3054,4 +3054,8 @@ export default {
   "In {n} days": "Tra {n} giorni",
   "earnings dates {n} of {of}": "date dei risultati {n} di {of}",
   "the earnings filters": "i filtri sui risultati",
+  "1 report": "1 trimestrale",
+  "{n} reports": "{n} trimestrali",
+  "EPS estimate {eps}": "EPS stimato {eps}",
+  "Earnings this week": "Risultati della settimana",
 };

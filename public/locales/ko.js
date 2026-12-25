@@ -3054,4 +3054,8 @@ export default {
   "In {n} days": "{n}일 후",
   "earnings dates {n} of {of}": "실적 날짜 {n}/{of}",
   "the earnings filters": "실적 필터",
+  "1 report": "실적 1건",
+  "{n} reports": "실적 {n}건",
+  "EPS estimate {eps}": "EPS 예상치 {eps}",
+  "Earnings this week": "이번 주 실적",
 };

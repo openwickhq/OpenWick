@@ -11,6 +11,7 @@ import { trackVisit, visitFrom } from "./last-visit.js";
 import { movesSince } from "./big-moves.js";
 import { openDailyMoveCard } from "./move-card.js";
 import { homePicture } from "./home-picture.js";
+import { reportsWithin } from "./company-dates.js";
 
 // Your own photo in place of the painting, if you picked one (Settings → Appearance).
 const myPicture = homePicture();
@@ -335,6 +336,35 @@ async function loadNews(box, symbol) {
   }
 }
 
+// ---------- earnings this week ----------
+// Reports due in the next 7 days among the stocks of all your watchlists and your holdings
+// (lib/company-dates.js), soonest first. Hidden when none is due.
+const holdingSym = (s) => (String(s).includes(":") ? String(s) : `YAHOO:${s}.NS`); // bare tickers are Indian (lib/phone-data.js)
+async function loadEarnings() {
+  try {
+    const [st, pf] = await Promise.all([api.get("/api/state").catch(() => ({})), api.get("/api/portfolio").catch(() => ({}))]);
+    const held = new Set((pf?.holdings || []).filter((h) => h?.symbol).map((h) => holdingSym(h.symbol)));
+    const syms = new Set(held);
+    for (const list of Object.values(st?.watchlists || {})) for (const s of Array.isArray(list) ? list : []) if (!String(s).startsWith("###")) syms.add(String(s));
+    if (!syms.size) return;
+    const due = reportsWithin(await api.get(`/api/company-dates?symbols=${encodeURIComponent([...syms].slice(0, 300).join(","))}`), 7);
+    if (!due.length) return;
+    const q = await api.quotes(due.map((r) => r.symbol)).catch(() => ({}));
+    const soon = new Intl.RelativeTimeFormat(lang, { numeric: "auto" });
+    $("#earnSum").textContent = loc(due.length === 1 ? "1 report" : "{n} reports", { n: due.length });
+    $("#earnRows").innerHTML = due.map((r) => {
+      const d = new Date(`${r.from}T12:00:00Z`);
+      const label = q[r.symbol]?.label || r.symbol.split(":").pop().replace(/\.(NS|BO)$/, "");
+      const name = q[r.symbol]?.title && q[r.symbol].title !== label ? q[r.symbol].title : "";
+      const facts = [soon.format(r.days, "day"), r.estimate ? loc("expected") : "", r.eps != null ? loc("EPS estimate {eps}", { eps: r.eps.toLocaleString(lang, { maximumFractionDigits: 2 }) }) : ""].filter(Boolean).join(" · ");
+      return `<a class="ev" href="${esc(pageUrl(r.symbol))}"><span class="dt"><b>${d.toLocaleDateString(lang, { day: "numeric", timeZone: "UTC" })}</b><small>${esc(d.toLocaleDateString(lang, { month: "short", timeZone: "UTC" }))}</small></span><span class="what"><b>${esc(label)}${name ? ` <span class="muted">${esc(name)}</span>` : ""}</b><small>${esc(facts)}</small></span>${held.has(r.symbol) ? `<span class="cc big">${loc("Holding")}</span>` : ""}</a>`;
+    }).join("");
+    $("#earnBlock").hidden = false;
+  } catch {
+    /* no dates: the block stays hidden */
+  }
+}
+
 async function loadCalendar() {
   try {
     const rows = (await api.get(INDIA ? "/api/calendar" : `/api/calendar?country=${countryCode()}`)).filter((r) => r.impact === "High" && Date.parse(r.date) > Date.now() - 6 * 3600e3);
@@ -363,6 +393,7 @@ loadCrypto();
 loadNews("#newsIndia", H.news);
 loadNews("#news", "crypto");
 loadCalendar();
+loadEarnings();
 setInterval(async () => {
   try {
     tileQuotes = await api.quotes(TILES.map((t) => t[1]));

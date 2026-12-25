@@ -3054,4 +3054,8 @@ export default {
   "In {n} days": "{n} 天后",
   "earnings dates {n} of {of}": "财报日期 {n}/{of}",
   "the earnings filters": "财报筛选条件",
+  "1 report": "1 份财报",
+  "{n} reports": "{n} 份财报",
+  "EPS estimate {eps}": "每股收益预估 {eps}",
+  "Earnings this week": "本周财报",
 };

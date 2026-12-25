@@ -3054,4 +3054,8 @@ export default {
   "In {n} days": "In {n} Tagen",
   "earnings dates {n} of {of}": "Berichtstermine {n} von {of}",
   "the earnings filters": "die Filter zu Quartalszahlen",
+  "1 report": "1 Bericht",
+  "{n} reports": "{n} Berichte",
+  "EPS estimate {eps}": "EPS-Schätzung {eps}",
+  "Earnings this week": "Quartalszahlen diese Woche",
 };
