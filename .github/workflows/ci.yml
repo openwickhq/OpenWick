@@ -1,5 +1,10 @@
 name: ci
-on: [push, pull_request, workflow_dispatch]
+# Branch pushes only: a version tag is tested by release.yml, so a tag doesn't run this again.
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
 jobs:
   # Every Node.js version on Linux and Windows; one on macOS, because GitHub's Mac machines are
   # scarce. macOS jobs are pinned to macos-15 and are best-effort: when GitHub can't find a Mac
