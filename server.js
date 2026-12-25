@@ -53,6 +53,7 @@ import * as mcp from "./lib/mcp.js";
 import * as markets from "./lib/markets-data.js";
 import * as dividends from "./lib/dividends.js";
 import * as companyDates from "./lib/company-dates.js";
+import * as community from "./lib/community.js";
 import { stockId, COUNTRIES, countryOf } from "./public/lib/markets.js";
 import { screenerUniverse, pickPeers } from "./public/lib/peers.js";
 import * as phoneWifi from "./lib/phone-wifi.js";
@@ -229,6 +230,9 @@ function allowed(req) {
     .replace(/^\[|\]$/g, "");
   const okHosts = new Set(["localhost", "127.0.0.1", "::1", ...lanAddresses()]);
   if (!okHosts.has(host)) return false;
+  // The API is never loaded as code: a request for it as a script or a worker (the one way left to a
+  // sandboxed community script, public/js/sandbox.js) is refused.
+  if (req.url.startsWith("/api/") && /^(script|worker|sharedworker|serviceworker)$/.test(req.headers["sec-fetch-dest"] || "")) return false;
   if (req.method !== "GET" && req.method !== "HEAD") {
     // /mcp is for an AI app on this computer (lib/mcp.js), not a web page: it can't send the header,
     // so a request there is refused when a page outside this computer sent it (browsers always say
@@ -892,6 +896,12 @@ async function handle(req, res) {
     }
     if (p === "/api/phone/telegram-chat" && req.method === "POST")
       return send(res, 200, await phone.telegramChat(await readBody(req)));
+    // Community scripts you added (lib/community.js): kept as data, run only in the app's sandbox.
+    if (p === "/api/community" && req.method === "GET") return send(res, 200, community.list());
+    if (p.startsWith("/api/community/") && req.method === "DELETE") {
+      if (!community.remove(decodeURIComponent(p.slice("/api/community/".length)))) throw httpError(404, "No such community script");
+      return send(res, 200, { ok: true });
+    }
     if (p === "/api/custom") {
       if (req.method === "GET") return send(res, 200, listCustom());
       if (req.method === "POST") {

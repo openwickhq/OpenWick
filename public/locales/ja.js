@@ -3074,4 +3074,10 @@ export default {
   "Zone alerts work on the price chart only.": "ゾーンアラートは価格チャートでのみ使えます。",
   "Alerts can't follow an indicator on another timeframe or one built on another indicator.": "別の時間足のインジケーターや、別のインジケーターから計算するものにはアラートを設定できません。",
   "This tool works on the price chart only.": "このツールは価格チャートでのみ使えます。",
+  "The script didn't describe itself.": "スクリプトが自身の説明を返しませんでした。",
+  "The script has no outputs.": "スクリプトに出力がありません。",
+  "calc() must return an object with one array per output.": "calc() は出力ごとに配列を 1 つ持つオブジェクトを返す必要があります。",
+  "It took longer than 5 seconds to load.": "読み込みに 5 秒以上かかりました。",
+  "The script failed to load.": "スクリプトを読み込めませんでした。",
+  "It ran for more than 5 seconds, so it was stopped.": "5 秒以上動き続けたため停止しました。",
 };

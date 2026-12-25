@@ -3074,4 +3074,10 @@ export default {
   "Zone alerts work on the price chart only.": "Gli avvisi di zona funzionano solo sul grafico del prezzo.",
   "Alerts can't follow an indicator on another timeframe or one built on another indicator.": "Gli avvisi non possono seguire un indicatore su un altro timeframe né uno calcolato su un altro indicatore.",
   "This tool works on the price chart only.": "Questo strumento funziona solo sul grafico del prezzo.",
+  "The script didn't describe itself.": "Lo script non si è descritto.",
+  "The script has no outputs.": "Lo script non ha uscite.",
+  "calc() must return an object with one array per output.": "calc() deve restituire un oggetto con una lista per uscita.",
+  "It took longer than 5 seconds to load.": "Il caricamento ha richiesto più di 5 secondi.",
+  "The script failed to load.": "Lo script non si è caricato.",
+  "It ran for more than 5 seconds, so it was stopped.": "È rimasto in esecuzione più di 5 secondi, quindi è stato fermato.",
 };

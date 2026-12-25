@@ -3074,4 +3074,10 @@ export default {
   "Zone alerts work on the price chart only.": "구간 알림은 가격 차트에서만 쓸 수 있습니다.",
   "Alerts can't follow an indicator on another timeframe or one built on another indicator.": "다른 시간 프레임의 지표나 다른 지표로 계산한 지표에는 알림을 걸 수 없습니다.",
   "This tool works on the price chart only.": "이 도구는 가격 차트에서만 쓸 수 있습니다.",
+  "The script didn't describe itself.": "스크립트가 자신에 대한 설명을 주지 않았습니다.",
+  "The script has no outputs.": "스크립트에 출력이 없습니다.",
+  "calc() must return an object with one array per output.": "calc()는 출력마다 배열 하나를 가진 객체를 반환해야 합니다.",
+  "It took longer than 5 seconds to load.": "불러오는 데 5초 넘게 걸렸습니다.",
+  "The script failed to load.": "스크립트를 불러오지 못했습니다.",
+  "It ran for more than 5 seconds, so it was stopped.": "5초 넘게 실행되어 중지했습니다.",
 };

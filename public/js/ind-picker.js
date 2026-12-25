@@ -10,7 +10,7 @@ import { recentList } from "./fav-tools.js";
 import { ask } from "./dialog.js";
 
 const PROFILES = new Set(["vpvr", "svp"]);
-const NOT_TECHNICAL = new Set(["Patterns", "Fundamentals", "Custom"]);
+const NOT_TECHNICAL = new Set(["Patterns", "Fundamentals", "Custom", "Community"]);
 const STAR = '<svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z"/></svg>';
 const NAV = [
   ["h", locx("Personal")],

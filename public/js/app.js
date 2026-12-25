@@ -20,6 +20,7 @@ import {
 } from "../lib/indicators.js";
 import { parseTf, toCsv } from "../lib/series.js";
 import { outputsOf } from "./rules.js";
+import { SandboxedScript } from "./sandbox.js";
 import { alertMarketDataText, initPanels } from "./panels.js";
 import { History, chartSnapshot, UI_ONLY_SETTINGS } from "./history.js";
 import { UNNAMED, cleanName, layoutEntry, describeLayout } from "./layouts.js";
@@ -167,6 +168,8 @@ class App {
     });
     for (const d of FUND_INDICATORS) registerIndicator(d);
     await this.loadCustomIndicators();
+    // Community scripts start in their sandboxes alongside; charts that use one redraw once it's ready.
+    await Promise.race([this.loadCommunity(), new Promise((r) => setTimeout(r, 1500))]);
     this.buildToolbar();
     initTopbarFit();
     // One menu at a time. Each top-bar button stops its click from reaching the page, so the other
@@ -668,6 +671,53 @@ class App {
       /* none */
     }
   }
+  // ---------- community scripts ----------
+  // Scripts you added from the community library (lib/community.js). Each runs in a sandbox of its
+  // own (sandbox.js) and is listed as an indicator with the id community:<id>. One that can't start
+  // is kept in communityErrors, with why.
+  async loadCommunity() {
+    let list = [];
+    try {
+      list = await api.get("/api/community");
+    } catch {
+      return;
+    }
+    this.communityBoxes ||= new Map();
+    this.communityErrors = {};
+    const libUrl = new URL("/lib/indicators.js", location.href).href;
+    await Promise.all(list.map((c) => this.startCommunity(c, libUrl)));
+  }
+  async startCommunity(c, libUrl = new URL("/lib/indicators.js", location.href).href) {
+    const id = `community:${c.id}`;
+    this.communityBoxes.get(id)?.stop("Replaced.");
+    const box = new SandboxedScript(c.code, { libUrl, onResult: () => this.redrawCommunity(id) });
+    this.communityBoxes.set(id, box);
+    try {
+      const meta = await box.start();
+      registerIndicator({ ...meta, id, group: "Community", community: { id: c.id, author: c.author, version: c.version, kind: c.kind }, sandboxed: true, calc: (bars, p) => box.calc(bars, p) });
+      delete this.communityErrors[id];
+    } catch (e) {
+      this.communityErrors[id] = e.message;
+    }
+    this.redrawCommunity(id);
+    return box;
+  }
+  // Charts that show a community script draw again (once per frame) when its answer comes in.
+  redrawCommunity(id) {
+    (this._communityDirty ||= new Set()).add(id);
+    if (this._communityFrame) return;
+    this._communityFrame = requestAnimationFrame(() => {
+      const ids = this._communityDirty;
+      this._communityDirty = new Set();
+      this._communityFrame = 0;
+      for (const p of this.panes || [])
+        if (p.cfg.indicators.some((x) => ids.has(x.id))) {
+          p.renderIndicators();
+          p.updateLegend();
+        }
+    });
+  }
+
   async importCustom(file, v = Date.now()) {
     try {
       const mod = await import(`/custom/${encodeURIComponent(file)}?v=${v}`);

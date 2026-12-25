@@ -3074,4 +3074,10 @@ export default {
   "Zone alerts work on the price chart only.": "區間提醒只能用於價格圖。",
   "Alerts can't follow an indicator on another timeframe or one built on another indicator.": "提醒無法跟隨其他週期的指標，或以其他指標計算的指標。",
   "This tool works on the price chart only.": "此工具只能在價格圖上使用。",
+  "The script didn't describe itself.": "腳本沒有提供自身的說明。",
+  "The script has no outputs.": "腳本沒有任何輸出。",
+  "calc() must return an object with one array per output.": "calc() 必須傳回一個物件，每個輸出對應一個陣列。",
+  "It took longer than 5 seconds to load.": "載入超過 5 秒。",
+  "The script failed to load.": "腳本載入失敗。",
+  "It ran for more than 5 seconds, so it was stopped.": "執行超過 5 秒，已被停止。",
 };

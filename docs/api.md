@@ -74,6 +74,17 @@ Indicator ids are the built-in ones (`ema`, `rsi`, `macd`, `bb`...) and your own
 
 The README's "Your own data files" section has the column and time formats.
 
+## Community scripts
+
+Scripts added from the community library are kept as data (`data/community.json`), never in the custom folder, and the server never runs them: only the app's sandbox does ([community-scripts.md](community-scripts.md)).
+
+| Request | Does |
+|---|---|
+| `GET /api/community` | The scripts you added: `[{ id, name, kind, author, version, sha256, description, code, addedAt, updatedAt }]` |
+| `DELETE /api/community/<id>` | Removes one |
+
+Requests for `/api/...` made as a script or worker load (`Sec-Fetch-Dest: script`, `worker`, `sharedworker` or `serviceworker`) are refused with 403.
+
 ## Alerts and webhooks
 
 Alerts run inside the app every 15 seconds, as long as it's running.

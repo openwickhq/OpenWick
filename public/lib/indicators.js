@@ -3524,7 +3524,9 @@ export function registerIndicator(def) {
     ],
     ...def,
   };
-  validateIndicator(full);
+  // A sandboxed community script was checked inside its sandbox (public/js/sandbox.js); its calc()
+  // here only answers from the sandbox, so it isn't run again.
+  if (!full.sandboxed) validateIndicator(full);
   const i = INDICATORS.findIndex((d) => d.id === full.id);
   if (i >= 0) INDICATORS[i] = full;
   else INDICATORS.push(full);
