@@ -4,6 +4,7 @@ import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import http from "node:http";
+import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { Readable } from "node:stream";
@@ -189,7 +190,16 @@ test("real connections from outside the private ranges are dropped", async () =>
   const { phone } = setup();
   await phone.enable();
   try {
-    await assert.rejects(fetch(`http://127.0.0.1:${phone.listening.port}/`), "a loopback connection is closed unanswered");
+    // A raw socket with a time limit: fetch on Node 20 can wait forever on a dropped connection.
+    const got = await new Promise((resolve) => {
+      let bytes = 0;
+      const sock = net.connect(phone.listening.port, "127.0.0.1", () => sock.write("GET / HTTP/1.1\r\nHost: x\r\n\r\n"));
+      const timer = setTimeout(() => { sock.destroy(); resolve("still open"); }, 5000);
+      sock.on("data", (b) => (bytes += b.length));
+      sock.on("error", () => {});
+      sock.on("close", () => { clearTimeout(timer); resolve(bytes); });
+    });
+    assert.equal(got, 0, "a loopback connection is closed unanswered");
   } finally {
     await phone.close();
   }
