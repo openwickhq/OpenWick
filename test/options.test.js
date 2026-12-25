@@ -1,8 +1,8 @@
 // Option chains: the math (public/lib/options-math.js) and reading Yahoo's and Deribit's answers (lib/options.js).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { bsPrice, greeks, impliedVol, maxPain, chainSummary, normCdf } from "../public/lib/options-math.js";
-import { optionSource, parseInstrument, parseDeribit, parseYahoo } from "../lib/options.js";
+import { bsPrice, greeks, impliedVol, maxPain, chainSummary, normCdf, payoffAt, valueAt, strategyStats } from "../public/lib/options-math.js";
+import { optionSource, parseInstrument, parseDeribit, parseYahoo, parseNse, nseExpiry } from "../lib/options.js";
 
 const near = (a, b, tol, msg) => assert.ok(Math.abs(a - b) <= tol, `${msg}: ${a} vs ${b}`);
 
@@ -56,8 +56,12 @@ test("each symbol's options come from the right place", () => {
   assert.deepEqual(optionSource("BINANCE:BTCUSDT"), { source: "Deribit", coin: "BTC" });
   assert.deepEqual(optionSource("BINANCE:ETHUSDT.P"), { source: "Deribit", coin: "ETH" });
   assert.equal(optionSource("BINANCE:SOLUSDT"), null);
-  assert.equal(optionSource("YAHOO:RELIANCE.NS"), null);
-  assert.equal(optionSource("YAHOO:^NSEI"), null);
+  assert.deepEqual(optionSource("YAHOO:RELIANCE.NS"), { source: "NSE", nse: "RELIANCE", type: "Equity" });
+  assert.deepEqual(optionSource("YAHOO:M&M.NS"), { source: "NSE", nse: "M&M", type: "Equity" });
+  assert.deepEqual(optionSource("YAHOO:^NSEI"), { source: "NSE", nse: "NIFTY", type: "Indices" });
+  assert.deepEqual(optionSource("YAHOO:^NSEBANK"), { source: "NSE", nse: "BANKNIFTY", type: "Indices" });
+  assert.equal(optionSource("YAHOO:RELIANCE.BO"), null);
+  assert.equal(optionSource("YAHOO:SHEL.L"), null);
   assert.equal(optionSource(""), null);
 });
 
@@ -97,4 +101,41 @@ test("Yahoo's chain gets volatility and Greeks worked out from the bid/ask middl
   assert.equal(c.rows[1].put.mark, 14);
   assert.equal(c.rows[1].put.itm, true);
   assert.throws(() => parseYahoo({ optionChain: { result: [{ expirationDates: [] }] } }, "US:X"), /No options/);
+});
+
+test("NSE's chain keeps its volatility, works out Greeks and keeps the change in open interest", () => {
+  const expiry = nseExpiry("29-Dec-2026");
+  assert.equal(expiry, Date.UTC(2026, 11, 29, 10) / 1000);
+  assert.equal(nseExpiry("2026-12-29"), null);
+  const now = Date.UTC(2026, 11, 24, 10);
+  const j = { records: { underlyingValue: 25280.4, timestamp: "24-Dec-2026 15:45:00", data: [
+    { strikePrice: 25300, CE: { identifier: "OPTIDXNIFTY29-12-2026CE25300.00", buyPrice1: 93, sellPrice1: 94.75, lastPrice: 95, impliedVolatility: 7.8, openInterest: 117022, changeinOpenInterest: 77947, totalTradedVolume: 900000 },
+      PE: { buyPrice1: 0, sellPrice1: 0, lastPrice: 120, impliedVolatility: 0, openInterest: 50, changeinOpenInterest: -2627.2, totalTradedVolume: 3 } },
+    { strikePrice: 25200, CE: { buyPrice1: 150, sellPrice1: 152, impliedVolatility: 8.4, openInterest: 10 } },
+  ] } };
+  const c = parseNse(j, "YAHOO:^NSEI", [expiry], expiry, now);
+  assert.deepEqual([c.source, c.currency, c.underlying, c.rows.map((r) => r.strike)], ["NSE", "INR", 25280.4, [25200, 25300]]);
+  assert.equal(c.asOf, Date.UTC(2026, 11, 24, 10, 15), "15:45 India time");
+  const { call, put } = c.rows[1];
+  assert.deepEqual([call.iv, call.mark, call.oiChange, call.itm], [0.078, 93.875, 77947, false]);
+  near(call.delta, 0.49, 0.03, "ATM call delta");
+  assert.equal(put.mark, 120, "no bid/ask: the last trade");
+  assert.ok(put.iv > 0, "volatility worked out when NSE gives none");
+  assert.equal(c.rows[0].put, null);
+  assert.throws(() => parseNse({ records: { data: [] } }, "YAHOO:^NSEI", [], expiry), /No options/);
+});
+
+test("a strategy's cost, best and worst case and breakevens", () => {
+  const C = (strike, qty, price) => ({ type: "call", strike, qty, price, iv: 0.3 }), P = (strike, qty, price) => ({ type: "put", strike, qty, price, iv: 0.3 });
+  assert.deepEqual(strategyStats([C(100, 1, 5)]), { cost: 5, maxProfit: null, maxLoss: -5, breakevens: [105] });
+  assert.deepEqual(strategyStats([C(100, -2, 3)]), { cost: -6, maxProfit: 6, maxLoss: null, breakevens: [103] });
+  assert.deepEqual(strategyStats([P(100, -1, 4)]), { cost: -4, maxProfit: 4, maxLoss: -96, breakevens: [96] });
+  assert.deepEqual(strategyStats([C(100, 1, 5), C(110, -1, 2)]), { cost: 3, maxProfit: 7, maxLoss: -3, breakevens: [103] });
+  assert.deepEqual(strategyStats([C(100, 1, 5), P(100, 1, 4)]), { cost: 9, maxProfit: null, maxLoss: -9, breakevens: [91, 109] });
+  assert.deepEqual(strategyStats([P(90, 1, 1), P(95, -1, 2.5), C(105, -1, 2.5), C(110, 1, 1)]), { cost: -3, maxProfit: 3, maxLoss: -2, breakevens: [92, 108] });
+  assert.equal(strategyStats([]), null);
+  assert.equal(payoffAt([C(100, 1, 5), C(110, -1, 2)], 120), 7);
+  // Before expiry the value is the Black-Scholes price less what was paid; at expiry, the payoff.
+  near(valueAt([C(100, 1, 5)], 100, 0.25, 0.04), bsPrice("call", 100, 100, 0.25, 0.3, 0.04) - 5, 1e-12, "today");
+  assert.equal(valueAt([C(100, 1, 5)], 120, 0), 15);
 });

@@ -1,21 +1,26 @@
 // The Options view of the chart's symbol: one expiry's chain at a time, with a summary (the price, days
 // left, the at-the-money volatility and the move it prices in, the put/call ratio, max pain), open
 // interest by strike, and the chain itself: calls on the left, puts on the right, strikes in the
-// middle, the price marked where it falls. Data from lib/options.js (Yahoo for US symbols, delayed;
-// Deribit for Bitcoin and Ether, live), refreshed while the view is open.
+// middle, the price marked where it falls. The chart above switches between open interest, the
+// volatility smile and a strategy's payoff, built by clicking asks (buy) and bids (sell) in the chain.
+// Data from lib/options.js (Yahoo for US symbols, delayed; NSE for Indian indices and stocks; Deribit
+// for Bitcoin and Ether, live), refreshed while the view is open.
 import { api, esc, ticker } from "./api.js";
 import { loc, locx, lang } from "./i18n.js";
-import { chainSummary } from "../lib/options-math.js";
+import { chainSummary, payoffAt, valueAt, strategyStats } from "../lib/options-math.js";
 
 // What the server (lib/options.js) can answer, listed here so it's translated where it's shown.
 export const SERVER_TEXT = [
   locx("No options are listed for this symbol."),
-  locx("Options are available for US stocks and ETFs, the S&P 500, Nasdaq-100 and Russell 2000 indices, Bitcoin and Ether."),
+  locx("Options are available for US stocks and ETFs, NSE stocks with options, the S&P 500, Nasdaq-100, Russell 2000, NIFTY 50 and NIFTY Bank indices, Bitcoin and Ether."),
   locx("Yahoo is limiting requests right now. Try again in a minute."),
   locx("Deribit lists no options right now."),
+  locx("NSE can't be reached right now. Try again in a minute."),
 ];
+const LEG_TEXT = { call: locx("{n} × {strike} call"), put: locx("{n} × {strike} put") };
 const RANGES = [10, 15, 25, 0]; // strikes either side of the price; 0 = all
-const state = { range: 15, greeks: false, expiry: {} }; // expiry: symbol -> the one picked
+// expiry: symbol -> the one picked; legs: "symbol|expiry" -> the strategy being built there.
+const state = { range: 15, greeks: false, chart: "oi", expiry: {}, legs: {} };
 
 const fmt = (v, d = 2) => (Number.isFinite(v) ? v.toLocaleString(lang, { minimumFractionDigits: d, maximumFractionDigits: d }) : "—");
 const int = (v) => (Number.isFinite(v) ? v.toLocaleString(lang, { maximumFractionDigits: v < 100 && v % 1 ? 1 : 0 }) : "—");
@@ -68,7 +73,9 @@ export function drawOptions(el, sym, opts = {}) {
     const S = c.underlying;
     const T = daysTo(c.expiry) / 365;
     const s = chainSummary(c.rows, S, T);
-    src.textContent = `${c.source === "Deribit" ? loc("Deribit, live") : loc("Yahoo Finance, delayed about 15 minutes")} · ${new Date(c.asOf).toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit" })}`;
+    const from = { Deribit: locx("Deribit, live"), NSE: locx("NSE, updated every few minutes"), Yahoo: locx("Yahoo Finance, delayed about 15 minutes") }[c.source];
+    const when = new Date(c.asOf);
+    src.textContent = `${loc(from)} · ${when.toLocaleString(lang, { hour: "2-digit", minute: "2-digit", ...(Date.now() - c.asOf > 20 * 3600e3 ? { day: "numeric", month: "short" } : {}) })}`;
     // The strikes shown: the chosen number either side of the price.
     let rows = c.rows;
     if (state.range && Number.isFinite(S)) {
@@ -93,12 +100,94 @@ export function drawOptions(el, sym, opts = {}) {
         ${card(loc("Max pain"), s.maxPain != null ? strikeText(s.maxPain) : "—", "", loc("The strike at which the open options would pay their holders the least at expiry"))}
         ${card(loc("Open interest"), int(s.callOi + s.putOi), loc("{c} calls · {p} puts", { c: int(s.callOi), p: int(s.putOi) }))}
       </div>
-      ${oiChart(rows, S, s.maxPain)}
+      <div class="opt-charts">
+        <div class="seg small" role="group">${[["oi", locx("Open interest")], ["smile", locx("Volatility smile")], ["payoff", locx("Payoff")]].map(([v, l]) => `<button type="button" data-chart="${v}" class="${state.chart === v ? "active" : ""}" aria-pressed="${state.chart === v}">${loc(l)}${v === "payoff" && legs().length ? ` (${legs().length})` : ""}</button>`).join("")}</div>
+        ${state.chart === "smile" ? smileChart(rows, S) : state.chart === "payoff" ? payoffBox(c, S, s, legs()) : oiChart(rows, S, s.maxPain)}
+      </div>
       ${table(rows, S, c)}
-      <p class="hint-text opt-note">${c.source === "Deribit"
-        ? loc("Prices in dollars at the expiry's futures price; open interest and volume in coins. Greeks from Deribit's mark volatility. Not advice.")
-        : loc("Volatility and Greeks worked out from the bid/ask middle (Black-Scholes, 4% interest, no dividends). Theta per day, vega per volatility point. Not advice.")}</p>`;
+      <p class="hint-text opt-note">${loc({
+        Deribit: locx("Prices in dollars at the expiry's futures price; open interest and volume in coins. Greeks from Deribit's mark volatility. Not advice."),
+        NSE: locx("Open interest and volume in contracts. Volatility as NSE gives it; Greeks worked out from it (Black-Scholes, 6.5% interest, no dividends). Theta per day, vega per volatility point. Not advice."),
+        Yahoo: locx("Volatility and Greeks worked out from the bid/ask middle (Black-Scholes, 4% interest, no dividends). Theta per day, vega per volatility point. Not advice."),
+      }[c.source])}</p>`;
   }
+
+  // The strategy for this symbol and expiry. Each leg keeps the price it was added at; its volatility
+  // follows the chain as it refreshes, for the line showing today's value.
+  const legKey = () => `${sym}|${chain?.expiry}`;
+  const legs = () => {
+    const list = state.legs[legKey()] || [];
+    for (const l of list) {
+      const now = chain?.rows.find((r) => r.strike === l.strike)?.[l.type]?.iv;
+      if (now > 0) l.iv = now;
+    }
+    return list;
+  };
+  const setLegs = (list) => {
+    if (list.length) state.legs[legKey()] = list;
+    else delete state.legs[legKey()];
+  };
+
+  body.addEventListener("click", (e) => {
+    const chart = e.target.closest("[data-chart]")?.dataset.chart;
+    if (chart) {
+      state.chart = chart;
+      return render();
+    }
+    const pick = e.target.closest("td[data-pick]");
+    if (pick) {
+      const type = pick.dataset.s === "c" ? "call" : "put", strike = Number(pick.closest("tr").dataset.k);
+      const side = chain.rows.find((r) => r.strike === strike)?.[type];
+      const buy = pick.dataset.pick === "ask";
+      const price = (buy ? side?.ask : side?.bid) ?? side?.mark;
+      if (!side || !Number.isFinite(price)) return;
+      const list = [...legs()];
+      const same = list.find((l) => l.type === type && l.strike === strike && Math.sign(l.qty) === (buy ? 1 : -1));
+      if (same) {
+        same.price = (same.price * Math.abs(same.qty) + price) / (Math.abs(same.qty) + 1);
+        same.qty += buy ? 1 : -1;
+      } else list.push({ type, strike, qty: buy ? 1 : -1, price, iv: side.iv });
+      setLegs(list);
+      state.chart = "payoff";
+      return render();
+    }
+    const leg = e.target.closest("[data-leg]");
+    if (leg) {
+      const list = [...legs()], i = Number(leg.dataset.i), l = list[i];
+      if (leg.dataset.leg === "remove") list.splice(i, 1);
+      else if (l) {
+        const q = Math.abs(l.qty) + (leg.dataset.leg === "more" ? 1 : -1);
+        if (q < 1) list.splice(i, 1);
+        else l.qty = Math.sign(l.qty) * q;
+      }
+      setLegs(list);
+      return render();
+    }
+    if (e.target.closest("[data-clear]")) {
+      setLegs([]);
+      render();
+    }
+  });
+
+  // The payoff chart's readout: profit or loss at expiry where the pointer is.
+  body.addEventListener("pointermove", (e) => {
+    const plot = e.target.closest(".opt-pay-plot");
+    if (!plot) return;
+    const svg = plot.querySelector("svg").getBoundingClientRect();
+    const f = (e.clientX - svg.left) / svg.width;
+    const out = plot.querySelector(".opt-read");
+    if (f < 0 || f > 1) return out.hidden = true;
+    const lo = Number(plot.dataset.lo), hi = Number(plot.dataset.hi), x = lo + f * (hi - lo);
+    const v = payoffAt(legs(), x);
+    out.hidden = false;
+    out.style.left = `${(f * 100).toFixed(2)}%`;
+    out.querySelector("span").textContent = loc("At {price}: {pl}", { price: fmt(x), pl: signed(v) });
+    out.querySelector("span").className = v > 0 ? "up" : v < 0 ? "down" : "";
+  });
+  body.addEventListener("pointerleave", () => {
+    const out = body.querySelector(".opt-read");
+    if (out) out.hidden = true;
+  }, true);
 
   body.addEventListener("change", (e) => {
     const k = e.target.dataset.o;
@@ -117,6 +206,105 @@ export function drawOptions(el, sym, opts = {}) {
 
   load();
   return { stop };
+}
+
+const signed = (v) => (Number.isFinite(v) ? `${v > 0.0005 ? "+" : ""}${fmt(tidy(v, 2))}` : "—");
+
+// A line chart's frame: an SVG 1000 x 200 stretched to the width, with HTML labels above (marks), at
+// the left (y values) and below (x values), so the text isn't stretched with it.
+function frame({ cls = "", data = "", marks = [], ys = [], xs = [], svg, label, extra = "" }) {
+  const lab = (f, text, c = "") => `<span class="${c}" style="left:${(f * 100).toFixed(2)}%">${esc(text)}</span>`;
+  return `<div class="opt-oi-plot ${cls}" ${data}><div class="opt-oi-labels">${marks.map(([f, text, c]) => lab(f, text, c)).join("")}</div>
+    <div class="opt-y">${ys.map(([f, text]) => `<span style="top:${(f * 100).toFixed(2)}%">${esc(text)}</span>`).join("")}</div>
+    <svg viewBox="0 0 1000 200" class="opt-oi-svg" preserveAspectRatio="none" role="img" aria-label="${esc(label)}">${svg}</svg>
+    <div class="opt-oi-axis">${xs.map(([f, text, c]) => lab(f, text, c)).join("")}</div>${extra}</div>`;
+}
+const vline = (f, cls) => `<line x1="${(f * 1000).toFixed(1)}" x2="${(f * 1000).toFixed(1)}" y1="0" y2="200" class="${cls}"/>`;
+const path = (pts, cls) => `<polyline points="${pts.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ")}" class="${cls}"/>`;
+
+// Implied volatility across the strikes shown: usually a smile or a smirk, higher away from the price.
+// The main line uses the options out of the money (puts below the price, calls above), which trade
+// more and price more cleanly; the full call and put lines are drawn faintly behind it.
+function smileChart(rows, S) {
+  const ok = (v) => Number.isFinite(v) && v > 0 && v < 5;
+  const calls = rows.filter((r) => ok(r.call?.iv)).map((r) => [r.strike, r.call.iv]);
+  const puts = rows.filter((r) => ok(r.put?.iv)).map((r) => [r.strike, r.put.iv]);
+  const otm = Number.isFinite(S) ? rows.map((r) => [r.strike, r.strike < S ? r.put?.iv : r.call?.iv]).filter(([, v]) => ok(v)) : [];
+  const all = [...calls, ...puts];
+  if (all.length < 3) return `<p class="hint-text opt-empty">${loc("Not enough volatility figures for this expiry.")}</p>`;
+  const k0 = Math.min(...all.map((p) => p[0])), k1 = Math.max(...all.map((p) => p[0]));
+  const vMin = Math.min(...all.map((p) => p[1])), vMax = Math.max(...all.map((p) => p[1]));
+  let v0 = vMin, v1 = vMax;
+  const pad = (v1 - v0) * 0.1 || v0 * 0.1;
+  v0 = Math.max(0, v0 - pad);
+  v1 += pad;
+  const fx = (k) => (k1 > k0 ? (k - k0) / (k1 - k0) : 0.5), fy = (v) => 1 - (v - v0) / (v1 - v0);
+  const pts = (list) => list.map(([k, v]) => [fx(k) * 1000, fy(v) * 200]);
+  const px = Number.isFinite(S) && S >= k0 && S <= k1 ? fx(S) : null;
+  return `<div class="opt-oi"><div class="fv-legend">${otm.length > 1 ? `<span><i class="pl-exp"></i>${loc("Out of the money")}</span>` : ""}<span><i class="c faint"></i>${loc("Calls")}</span><span><i class="p faint"></i>${loc("Puts")}</span></div>
+    ${frame({
+      marks: px != null ? [[px, loc("Price")]] : [],
+      ys: [[fy(vMax), pct(vMax)], [fy(vMin), pct(vMin)]],
+      xs: [[0, strikeText(k0)], [0.5, strikeText((k0 + k1) / 2)], [1, strikeText(k1)]].map(([f, t]) => [f, t, f === 0 ? "first" : f === 1 ? "last" : ""]),
+      svg: `${calls.length > 1 ? path(pts(calls), "c faint") : ""}${puts.length > 1 ? path(pts(puts), "p faint") : ""}${otm.length > 1 ? path(pts(otm), "pl-exp") : ""}${px != null ? vline(px, "px") : ""}`,
+      label: loc("Volatility smile"),
+    })}</div>`;
+}
+
+// The strategy built from the chain: its legs, what it costs and can make, and its profit or loss at
+// expiry (solid) and today (dashed) across a range of prices.
+function payoffBox(c, S, s, legs) {
+  if (!legs.length) return `<p class="hint-text opt-empty">${loc("Click an ask in the chain to buy an option or a bid to sell one. Each click adds one, and the profit and loss of the whole strategy shows here.")}</p>`;
+  const st = strategyStats(legs);
+  const T = daysTo(c.expiry) / 365;
+  const ks = legs.map((l) => l.strike);
+  const em = s.expectedMove || S * 0.08;
+  const hw = Math.max(em * 3, (Math.max(...ks, S) - Math.min(...ks, S)) * 0.75, S * 0.03);
+  const lo = Math.max(0, Math.min(S - hw, Math.min(...ks) - hw * 0.2)), hi = Math.max(S + hw, Math.max(...ks) + hw * 0.2);
+  const xsAt = [...new Set([...Array.from({ length: 241 }, (_, i) => lo + ((hi - lo) * i) / 240), ...ks, ...st.breakevens].filter((x) => x >= lo && x <= hi))].sort((a, b) => a - b);
+  const exp = xsAt.map((x) => [x, payoffAt(legs, x)]);
+  const now = T > 0 ? xsAt.map((x) => [x, valueAt(legs, x, T, c.rate || 0)]) : [];
+  const ysAll = [...exp, ...now].map((p) => p[1]);
+  let y0 = Math.min(0, ...ysAll), y1 = Math.max(0, ...ysAll);
+  const pad = (y1 - y0) * 0.08 || 1;
+  y0 -= pad;
+  y1 += pad;
+  const fx = (x) => (x - lo) / (hi - lo), fy = (v) => (y1 - v) / (y1 - y0);
+  const P = (list) => list.map(([x, v]) => [fx(x) * 1000, fy(v) * 200]);
+  const zy = fy(0) * 200;
+  const area = (fn, cls) => `<polygon points="0,${zy.toFixed(1)} ${P(exp.map(([x, v]) => [x, fn(v, 0)])).map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ")} 1000,${zy.toFixed(1)}" class="${cls}"/>`;
+  const svg = `${area(Math.max, "gain")}${area(Math.min, "loss")}<line x1="0" x2="1000" y1="${zy.toFixed(1)}" y2="${zy.toFixed(1)}" class="zero"/>${now.length ? path(P(now), "pl-now") : ""}${path(P(exp), "pl-exp")}${vline(fx(S), "px")}${st.breakevens.filter((b) => b >= lo && b <= hi).map((b) => vline(fx(b), "be")).join("")}`;
+  const money = (v) => (v == null ? loc("Unlimited") : signed(v));
+  const legRow = (l, i) => `<div class="opt-leg"><b class="${l.qty > 0 ? "up" : "down"}">${l.qty > 0 ? loc("Buy") : loc("Sell")}</b>
+    <span>${loc(LEG_TEXT[l.type], { n: Math.abs(l.qty), strike: strikeText(l.strike) })}</span>
+    <span class="muted">${loc("at {price}", { price: fmt(l.price) })}</span>
+    <span class="opt-leg-btns"><button type="button" data-leg="less" data-i="${i}" aria-label="${esc(loc("One fewer"))}">−</button><button type="button" data-leg="more" data-i="${i}" aria-label="${esc(loc("One more"))}">+</button><button type="button" data-leg="remove" data-i="${i}" aria-label="${esc(loc("Remove"))}">×</button></span></div>`;
+  const stat = (label, value, cls = "") => `<div><span>${label}</span><b class="${cls}">${value}</b></div>`;
+  return `<div class="opt-pay">
+    <div class="opt-oi">
+      <div class="fv-legend"><span><i class="pl-exp"></i>${loc("At expiry")}</span>${now.length ? `<span><i class="pl-now"></i>${loc("Today")}</span>` : ""}</div>
+      ${frame({
+        cls: "opt-pay-plot",
+        data: `data-lo="${lo}" data-hi="${hi}"`,
+        marks: [[fx(S), loc("Price")]],
+        ys: [...new Set([Math.max(...ysAll), Math.min(...ysAll)])].map((v) => [fy(v), signed(v)]),
+        xs: [[0, fmt(lo), "first"], ...st.breakevens.filter((b) => b > lo && b < hi).map((b) => [fx(b), fmt(b), "be"]), [1, fmt(hi), "last"]],
+        svg,
+        label: loc("Payoff"),
+        extra: `<div class="opt-read" hidden><span></span></div>`,
+      })}
+    </div>
+    <div class="opt-strat">
+      <div class="opt-legs">${legs.map(legRow).join("")}</div>
+      <div class="opt-stats">
+        ${stat(st.cost >= 0 ? loc("Cost") : loc("Received"), fmt(Math.abs(st.cost)))}
+        ${stat(loc("Max profit"), money(st.maxProfit), st.maxProfit == null || st.maxProfit > 0 ? "up" : "")}
+        ${stat(loc("Max loss"), money(st.maxLoss), st.maxLoss == null || st.maxLoss < 0 ? "down" : "")}
+        ${stat(loc("Breakeven"), st.breakevens.length ? st.breakevens.map((b) => fmt(b)).join(" · ") : "—")}
+      </div>
+      <button type="button" class="btn small" data-clear>${loc("Clear")}</button>
+      <p class="hint-text">${loc("Per share, coin or index point for each option. A contract usually covers more: 100 shares in the US, a set lot on NSE.")}</p>
+    </div></div>`;
 }
 
 // Open interest by strike: calls up, puts down, one even slot per strike (strikes aren't evenly
@@ -150,17 +338,24 @@ function oiChart(rows, S, pain) {
 
 function table(rows, S, c) {
   const g = state.greeks;
-  const callCols = [["oi", loc("OI")], ["volume", loc("Volume")], ["iv", loc("IV")], ["delta", loc("Delta")], ...(g ? [["gamma", loc("Gamma")], ["theta", loc("Theta")], ["vega", loc("Vega")]] : []), ["bid", loc("Bid")], ["ask", loc("Ask")], ["mark", loc("Mark")]];
+  const chg = c.rows.some((r) => Number.isFinite(r.call?.oiChange) || Number.isFinite(r.put?.oiChange));
+  const callCols = [["oi", loc("OI")], ...(chg ? [["oiChange", loc("Chg OI")]] : []), ["volume", loc("Volume")], ["iv", loc("IV")], ["delta", loc("Delta")], ...(g ? [["gamma", loc("Gamma")], ["theta", loc("Theta")], ["vega", loc("Vega")]] : []), ["bid", loc("Bid")], ["ask", loc("Ask")], ["mark", loc("Mark")]];
   const putCols = [...callCols].reverse();
   const cell = (side, k) => {
     const v = side?.[k];
     if (!side) return "<td>—</td>";
     if (k === "oi" || k === "volume") return `<td>${int(v)}</td>`;
+    if (k === "oiChange") return `<td class="${v > 0 ? "up" : v < 0 ? "down" : ""}">${Number.isFinite(v) ? `${v > 0 ? "+" : ""}${int(Math.round(v))}` : "—"}</td>`;
     if (k === "iv") return `<td>${pct(v)}</td>`;
     if (k === "delta" || k === "theta" || k === "vega") return `<td>${fmt(tidy(v, 2), 2)}</td>`;
     if (k === "gamma") return `<td>${fmt(tidy(v, 4), 4)}</td>`;
+    if (k === "bid" || k === "ask") {
+      const price = v ?? side.mark;
+      return Number.isFinite(price) ? `<td data-pick="${k}" title="${esc(k === "ask" ? buyTip : sellTip)}">${fmt(v)}</td>` : "<td>—</td>";
+    }
     return `<td class="${k === "mark" ? "mk" : ""}">${fmt(v)}</td>`;
   };
+  const buyTip = loc("Buy at the ask: add to the payoff"), sellTip = loc("Sell at the bid: add to the payoff");
   let priceDone = !Number.isFinite(S);
   const pxKey = c.source === "Deribit" ? locx("Futures price {price}") : locx("Price {price}");
   const priceRow = () => `<tr class="opt-px"><td colspan="${callCols.length * 2 + 1}"><span>${esc(loc(pxKey, { price: fmt(S) }))}</span></td></tr>`;
@@ -170,7 +365,7 @@ function table(rows, S, c) {
       pre = priceRow();
       priceDone = true;
     }
-    return `${pre}<tr>${callCols.map(([k]) => cell(r.call, k).replace("<td", `<td data-s="c"${r.call?.itm ? ' data-itm=""' : ""}`)).join("")}<td class="opt-k">${strikeText(r.strike)}</td>${putCols.map(([k]) => cell(r.put, k).replace("<td", `<td data-s="p"${r.put?.itm ? ' data-itm=""' : ""}`)).join("")}</tr>`;
+    return `${pre}<tr data-k="${r.strike}">${callCols.map(([k]) => cell(r.call, k).replace("<td", `<td data-s="c"${r.call?.itm ? ' data-itm=""' : ""}`)).join("")}<td class="opt-k">${strikeText(r.strike)}</td>${putCols.map(([k]) => cell(r.put, k).replace("<td", `<td data-s="p"${r.put?.itm ? ' data-itm=""' : ""}`)).join("")}</tr>`;
   }).join("") + (priceDone ? "" : priceRow());
   return `<div class="opt-chain"><table class="opt-t">
     <thead><tr class="opt-sides"><th colspan="${callCols.length}">${loc("Calls")}</th><th></th><th colspan="${putCols.length}">${loc("Puts")}</th></tr>

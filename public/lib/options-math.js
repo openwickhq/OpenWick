@@ -96,3 +96,47 @@ export function chainSummary(rows, S, T) {
     maxPain: maxPain(rows),
   };
 }
+
+// ---------- strategies ----------
+// A leg: { type: "call" | "put", strike, qty (positive bought, negative sold), price (paid or received
+// per unit) }. Values are per unit of the underlying (one share, coin or index point) times qty.
+
+// Profit or loss at expiry with the underlying at x.
+export function payoffAt(legs, x) {
+  let v = 0;
+  for (const l of legs) v += l.qty * ((l.type === "call" ? Math.max(0, x - l.strike) : Math.max(0, l.strike - x)) - l.price);
+  return v;
+}
+
+// Profit or loss before expiry (T years left), each leg valued at its own volatility.
+export function valueAt(legs, x, T, r = 0) {
+  let v = 0;
+  for (const l of legs) v += l.qty * ((T > 0 && l.iv > 0 ? bsPrice(l.type, x, l.strike, T, l.iv, r) : l.type === "call" ? Math.max(0, x - l.strike) : Math.max(0, l.strike - x)) - l.price);
+  return v;
+}
+
+// What a strategy costs and can make. The line at expiry is straight between strikes, so its highest
+// and lowest points are at a strike or at zero, unless it keeps rising or falling past the last strike.
+// cost > 0: paid to open; < 0: received. maxProfit / maxLoss: null when unlimited.
+export function strategyStats(legs) {
+  if (!legs.length) return null;
+  const ks = [...new Set(legs.map((l) => l.strike))].sort((a, b) => a - b);
+  const slopeUp = legs.reduce((a, l) => a + (l.type === "call" ? l.qty : 0), 0); // past the last strike
+  const pts = [0, ...ks].map((x) => [x, payoffAt(legs, x)]);
+  const vals = pts.map((p) => p[1]);
+  const eps = 1e-9;
+  const breakevens = [];
+  for (let i = 1; i < pts.length; i++) {
+    const [x0, y0] = pts[i - 1], [x1, y1] = pts[i];
+    if (Math.abs(y1) < eps) breakevens.push(x1);
+    else if (y0 * y1 < 0) breakevens.push(x0 + (y0 / (y0 - y1)) * (x1 - x0));
+  }
+  const last = pts[pts.length - 1];
+  if (Math.abs(slopeUp) > eps && last[1] * slopeUp < 0) breakevens.push(last[0] - last[1] / slopeUp);
+  return {
+    cost: legs.reduce((a, l) => a + l.qty * l.price, 0),
+    maxProfit: slopeUp > eps ? null : Math.max(...vals),
+    maxLoss: slopeUp < -eps ? null : Math.min(...vals),
+    breakevens: [...new Set(breakevens.filter((b) => b > 0).map((b) => +b.toFixed(6)))],
+  };
+}
