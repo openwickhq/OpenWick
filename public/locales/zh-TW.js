@@ -1805,7 +1805,6 @@ export default {
   "Appearance": "外觀",
   "changed": "已修改",
   "Theme": "主題",
-  "Following your system's light or dark setting until you pick a theme.": "在你選擇主題之前，跟隨系統的淺色或深色設定。",
   "Settings → Symbol has its own candle colours, and they come first.": "「設定 → 品種」中有自己的 K 線顏色，並且優先使用。",
   "Use the theme's candle colours": "使用主題的 K 線顏色",
   "Reset to preset": "恢復為預設",
@@ -3221,4 +3220,5 @@ export default {
   "Open interest and volume in contracts. Volatility from the bid/ask middle of each strike's out-of-the-money option, with the forward price from put-call parity (Black-Scholes, 6.5% interest). Theta per day, vega per volatility point. Not advice.": "未平倉量和成交量以合約計。波動率取自每個履約價價外選擇權的買賣價中間值，遠期價格由買賣權平價得出（Black-Scholes，利率 6.5%）。Theta 按天計，Vega 按每個波動率點計。不構成投資建議。",
   "Volatility from the bid/ask middle of each strike's out-of-the-money option, with the forward price from put-call parity (Black-Scholes, 4% interest). US stock options can be exercised early, so their Greeks are close estimates. Theta per day, vega per volatility point. Not advice.": "波動率取自每個履約價價外選擇權的買賣價中間值，遠期價格由買賣權平價得出（Black-Scholes，利率 4%）。美國股票選擇權可提前履約，因此其希臘值為近似值。Theta 按天計，Vega 按每個波動率點計。不構成投資建議。",
   "Last trade: there's no bid and ask now, and it may be old": "最後成交價：目前沒有買價和賣價，可能已過時",
+  "OpenWick starts in Chalk until you pick a theme.": "在你選擇主題之前，OpenWick 使用 Chalk。",
 };

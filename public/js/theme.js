@@ -169,9 +169,10 @@ export function readChoice(raw) {
   }
   return out;
 }
-export const systemPreset = (prefersLight) => (prefersLight ? "chalk" : "dark");
-// Which preset shows: the one picked, or else the system's light or dark.
-export const presetIn = (choice, prefersLight) => choice.preset || systemPreset(prefersLight);
+// Until a theme is picked, OpenWick starts in Chalk (light), whatever the system's setting.
+export const DEFAULT_PRESET = "chalk";
+// Which preset shows: the one picked, or else the default.
+export const presetIn = (choice) => choice.preset || DEFAULT_PRESET;
 
 // Picking a preset also makes it the one the light/dark button returns to for its kind.
 export function pick(choice, id) {
@@ -180,8 +181,8 @@ export function pick(choice, id) {
   return { ...choice, preset: id, [p.base]: id };
 }
 // The light/dark button: the last light preset used, or the last dark one.
-export function toggled(choice, prefersLight) {
-  const now = PRESET_BY_ID[presetIn(choice, prefersLight)];
+export function toggled(choice) {
+  const now = PRESET_BY_ID[presetIn(choice)];
   return pick(choice, now.base === "dark" ? choice.light : choice.dark);
 }
 export function setEdit(choice, id, token, colour) {
@@ -199,7 +200,6 @@ export function resetEdits(choice, id) {
 
 // ---------- in the browser ----------
 const browser = typeof window !== "undefined" && typeof document !== "undefined";
-const prefersLight = () => browser && !!window.matchMedia?.("(prefers-color-scheme: light)").matches;
 const listeners = new Set();
 let applied = "";
 
@@ -210,7 +210,7 @@ export function loadChoice() {
     return readChoice(null);
   }
 }
-export const currentPreset = (choice = loadChoice()) => presetIn(choice, prefersLight());
+export const currentPreset = (choice = loadChoice()) => presetIn(choice);
 
 // Puts `choice` on the page (and tells the charts), without saving it: Settings previews this way.
 export function applyChoice(choice = loadChoice()) {
@@ -222,11 +222,10 @@ export function applyChoice(choice = loadChoice()) {
   for (const [name, value] of Object.entries(look.vars)) root.style.setProperty(name, value);
   root.dataset.theme = look.base;
   root.dataset.themePreset = id; // data-theme-preset, for CSS that needs one theme
-  // Nothing picked: the system's look (Chalk or Dark), kept for theme-boot.js to paint first while
-  // the system stays on the same light or dark setting.
+  // Nothing picked: the default look (Chalk), kept for theme-boot.js to paint first.
   if (!choice.preset)
     try {
-      localStorage.setItem(CSS_KEY, JSON.stringify({ ...look, system: true }));
+      localStorage.setItem(CSS_KEY, JSON.stringify(look));
     } catch {
       /* private mode or full */
     }
@@ -245,7 +244,7 @@ export function applyChoice(choice = loadChoice()) {
 export function saveChoice(choice) {
   try {
     localStorage.setItem(KEY, JSON.stringify(choice));
-    // Nothing picked: applyChoice keeps the system's look instead.
+    // Nothing picked: applyChoice keeps the default look instead.
     if (choice.preset) localStorage.setItem(CSS_KEY, JSON.stringify(themeCss(choice.preset, choice.edits[choice.preset])));
   } catch {
     /* private mode or full: it still applies to this page */
@@ -262,16 +261,12 @@ export function adoptOld(theme) {
   if (!browser || isPicked() || (theme !== "light" && theme !== "dark")) return;
   saveChoice(pick(loadChoice(), theme === "light" ? "chalk" : theme));
 }
-export const toggleTheme = () => saveChoice(toggled(loadChoice(), prefersLight()));
+export const toggleTheme = () => saveChoice(toggled(loadChoice()));
 
 if (browser) {
   applyChoice();
   // Another OpenWick window or page changed it.
   window.addEventListener("storage", (e) => {
     if (e.key === KEY) applyChoice();
-  });
-  // Nothing picked yet: follow the system as it switches between light and dark.
-  window.matchMedia?.("(prefers-color-scheme: light)").addEventListener?.("change", () => {
-    if (!isPicked()) applyChoice();
   });
 }

@@ -19,6 +19,10 @@ release on GitHub.
 - **Option strategies.** Click an ask in the chain to buy or a bid to sell, and the Options view shows the strategy's cost, maximum profit and loss, breakevens and profit or loss across prices; a volatility smile chart shows implied volatility by strike.
 - **Sharing scripts.** Publish in the Script editor checks a script and opens GitHub with the community library's form filled in. Make it mine copies a library script into your own scripts, where it can be changed and used in alerts.
 
+### Changed
+
+- **Light mode by default.** OpenWick now starts in the Chalk theme until you pick another, instead of following the computer's light or dark setting. A theme you already picked stays as it is, and Settings → Appearance or the moon button in the top bar switch to Dark or any other theme.
+
 ### Fixed
 
 - **The chart after a share card.** Making a share card left the chart at the card's height, empty below it, until the window was resized, and a window made bigger later could cut the chart off. The chart now keeps its size.

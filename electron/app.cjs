@@ -14,7 +14,7 @@
 //
 // electron/main.cjs starts this file: from the install folder, or from a newer version the app
 // downloaded by itself (electron/updater.cjs), in which case ROOT below is that version's folder.
-const { app, BrowserWindow, Menu, dialog, shell, nativeTheme, ipcMain, screen, session, net } = require("electron");
+const { app, BrowserWindow, Menu, dialog, shell, ipcMain, screen, session, net } = require("electron");
 const { spawn } = require("node:child_process");
 const { pathToFileURL } = require("node:url");
 const fs = require("node:fs");
@@ -205,7 +205,7 @@ if (!app.requestSingleInstanceLock()) {
       minWidth: 900,
       minHeight: 560,
       title: "OpenWick",
-      backgroundColor: nativeTheme.shouldUseDarkColors ? "#050505" : "#ffffff",
+      backgroundColor: "#ffffff", // Chalk, the default theme (public/js/theme.js)
       icon: path.join(ROOT, "electron", "icon.png"),
       show: false,
       autoHideMenuBar: true,

@@ -1805,7 +1805,6 @@ export default {
   "Appearance": "모양",
   "changed": "변경됨",
   "Theme": "테마",
-  "Following your system's light or dark setting until you pick a theme.": "테마를 고르기 전까지는 시스템의 밝은/어두운 설정을 따릅니다.",
   "Settings → Symbol has its own candle colours, and they come first.": "설정 → 종목에 별도의 캔들 색이 있으며, 그 색이 우선합니다.",
   "Use the theme's candle colours": "테마의 캔들 색 사용",
   "Reset to preset": "프리셋으로 되돌리기",
@@ -3221,4 +3220,5 @@ export default {
   "Open interest and volume in contracts. Volatility from the bid/ask middle of each strike's out-of-the-money option, with the forward price from put-call parity (Black-Scholes, 6.5% interest). Theta per day, vega per volatility point. Not advice.": "미결제약정과 거래량은 계약 단위. 변동성은 각 행사가의 외가격 옵션 호가 중간값에서, 선도 가격은 풋-콜 패리티에서 계산(블랙-숄즈, 금리 6.5%). 세타는 하루 기준, 베가는 변동성 1포인트 기준. 투자 조언이 아닙니다.",
   "Volatility from the bid/ask middle of each strike's out-of-the-money option, with the forward price from put-call parity (Black-Scholes, 4% interest). US stock options can be exercised early, so their Greeks are close estimates. Theta per day, vega per volatility point. Not advice.": "변동성은 각 행사가의 외가격 옵션 호가 중간값에서, 선도 가격은 풋-콜 패리티에서 계산(블랙-숄즈, 금리 4%). 미국 주식 옵션은 조기 행사가 가능하므로 그릭스는 근사치입니다. 세타는 하루 기준, 베가는 변동성 1포인트 기준. 투자 조언이 아닙니다.",
   "Last trade: there's no bid and ask now, and it may be old": "마지막 체결가: 지금은 매수·매도 호가가 없고 오래된 값일 수 있습니다",
+  "OpenWick starts in Chalk until you pick a theme.": "테마를 고르기 전까지 OpenWick은 Chalk로 시작합니다.",
 };

@@ -1805,7 +1805,6 @@ export default {
   "Appearance": "Apparence",
   "changed": "modifié",
   "Theme": "Thème",
-  "Following your system's light or dark setting until you pick a theme.": "Suit le réglage clair ou sombre de votre système jusqu'à ce que vous choisissiez un thème.",
   "Settings → Symbol has its own candle colours, and they come first.": "Paramètres → Symbole a ses propres couleurs de bougies, et elles passent en premier.",
   "Use the theme's candle colours": "Utiliser les couleurs de bougies du thème",
   "Reset to preset": "Revenir au thème d'origine",
@@ -3221,4 +3220,5 @@ export default {
   "Open interest and volume in contracts. Volatility from the bid/ask middle of each strike's out-of-the-money option, with the forward price from put-call parity (Black-Scholes, 6.5% interest). Theta per day, vega per volatility point. Not advice.": "Intérêt ouvert et volume en contrats. Volatilité tirée du milieu acheteur/vendeur de l'option hors de la monnaie de chaque strike, avec le prix à terme issu de la parité put-call (Black-Scholes, taux de 6,5 %). Thêta par jour, véga par point de volatilité. Pas un conseil.",
   "Volatility from the bid/ask middle of each strike's out-of-the-money option, with the forward price from put-call parity (Black-Scholes, 4% interest). US stock options can be exercised early, so their Greeks are close estimates. Theta per day, vega per volatility point. Not advice.": "Volatilité tirée du milieu acheteur/vendeur de l'option hors de la monnaie de chaque strike, avec le prix à terme issu de la parité put-call (Black-Scholes, taux de 4 %). Les options sur actions américaines peuvent être exercées avant l'échéance : leurs grecs sont donc des estimations proches. Thêta par jour, véga par point de volatilité. Pas un conseil.",
   "Last trade: there's no bid and ask now, and it may be old": "Dernière transaction : aucun prix acheteur ni vendeur pour le moment, elle peut être ancienne",
+  "OpenWick starts in Chalk until you pick a theme.": "OpenWick démarre en Chalk tant que vous n'avez pas choisi de thème.",
 };

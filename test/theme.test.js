@@ -82,20 +82,19 @@ test("colour arithmetic", () => {
   assert.equal(Math.round(hueOf("#0000ff")), 240);
 });
 
-test("the saved choice: nothing picked follows the system; the button swaps light and dark", () => {
+test("the saved choice: nothing picked is Chalk; the button swaps light and dark", () => {
   const none = readChoice(null);
   assert.deepEqual(none, { preset: null, edits: {}, light: "chalk", dark: "dark", v: 2 });
-  assert.equal(presetIn(none, true), "chalk");
-  assert.equal(presetIn(none, false), "dark");
+  assert.equal(presetIn(none), "chalk", "light mode by default, whatever the system says");
   let c = pick(none, "ember");
   assert.equal(c.dark, "ember");
   c = pick(c, "paper");
   assert.deepEqual([c.preset, c.light, c.dark], ["paper", "paper", "ember"]);
-  c = toggled(c, false);
+  c = toggled(c);
   assert.equal(c.preset, "ember", "back to the last dark theme used");
-  assert.equal(toggled(c, false).preset, "paper");
-  // From the system's look, the button picks the other kind.
-  assert.equal(toggled(none, true).preset, "dark");
+  assert.equal(toggled(c).preset, "paper");
+  // From the default Chalk, the button goes to Dark.
+  assert.equal(toggled(none).preset, "dark");
   // Saved files are read carefully.
   const odd = readChoice(JSON.stringify({ preset: "nope", light: "ember", dark: "moss", edits: { ember: { accent: "#ffaa00", bg: "javascript:x", foo: "#fff" }, nope: { bg: "#000" } } }));
   assert.deepEqual(odd, { preset: null, edits: { ember: { accent: "#ffaa00" } }, light: "chalk", dark: "moss", v: 2 });
@@ -122,7 +121,7 @@ test("edits are kept per preset; setting a preset's own colour or Reset to prese
   assert.equal(paletteOf("dark", c.edits.dark).text, "#ffffff");
 });
 
-test("theme-boot.js applies the saved look before paint, or the system's light or dark", () => {
+test("theme-boot.js applies the saved look before paint, or Chalk's light mode", () => {
   const code = fs.readFileSync(new URL("../public/js/theme-boot.js", import.meta.url), "utf8");
   const run = (stored, prefersLight) => {
     const attrs = {}, style = {};
@@ -135,15 +134,17 @@ test("theme-boot.js applies the saved look before paint, or the system's light o
     return { theme: attrs["data-theme"], style };
   };
   assert.deepEqual(run(null, true), { theme: "light", style: {} });
-  assert.deepEqual(run(null, false), { theme: "dark", style: {} });
+  assert.deepEqual(run(null, false), { theme: "light", style: {} }, "light even on a dark system");
   assert.deepEqual(run("{broken", true).theme, "light");
   const saved = JSON.stringify({ base: "dark", vars: { "--bg": "#110b08", "bad name": "x", "--n": 5 } });
   assert.deepEqual(run(saved, true), { theme: "dark", style: { "--bg": "#110b08" } });
   // What theme.js saves for a preset is what the boot script puts on the page.
   const ember = themeCss("ember");
   assert.deepEqual(run(JSON.stringify(ember), true).style, ember.vars);
-  // The system's look is kept too, and used only while the system stays on that kind.
-  const chalk = JSON.stringify({ ...themeCss("chalk"), system: true });
-  assert.deepEqual(run(chalk, true), { theme: "light", style: themeCss("chalk").vars });
-  assert.deepEqual(run(chalk, false), { theme: "dark", style: {} });
+  // The default look is kept too (theme.js saves Chalk's), and painted on any system.
+  assert.deepEqual(run(JSON.stringify(themeCss("chalk")), false), { theme: "light", style: themeCss("chalk").vars });
+  // Older versions kept the system's look marked "system" (Dark on a dark system): no longer used.
+  assert.deepEqual(run(JSON.stringify({ ...themeCss("dark"), system: true }), false), { theme: "light", style: {} });
+  // A dark theme someone picked stays.
+  assert.deepEqual(run(JSON.stringify(themeCss("dark")), false).theme, "dark");
 });

@@ -1805,7 +1805,6 @@ export default {
   "Appearance": "Aspetto",
   "changed": "modificato",
   "Theme": "Tema",
-  "Following your system's light or dark setting until you pick a theme.": "Segue l'impostazione chiara o scura del sistema finché non scegli un tema.",
   "Settings → Symbol has its own candle colours, and they come first.": "Impostazioni → Simbolo ha i propri colori delle candele, che hanno la precedenza.",
   "Use the theme's candle colours": "Usa i colori delle candele del tema",
   "Reset to preset": "Ripristina il tema",
@@ -3221,4 +3220,5 @@ export default {
   "Open interest and volume in contracts. Volatility from the bid/ask middle of each strike's out-of-the-money option, with the forward price from put-call parity (Black-Scholes, 6.5% interest). Theta per day, vega per volatility point. Not advice.": "Open interest e volume in contratti. Volatilità dal punto medio denaro/lettera dell'opzione fuori dal denaro di ogni strike, con il prezzo a termine dalla parità put-call (Black-Scholes, tasso 6,5%). Theta al giorno, vega per punto di volatilità. Non è un consiglio.",
   "Volatility from the bid/ask middle of each strike's out-of-the-money option, with the forward price from put-call parity (Black-Scholes, 4% interest). US stock options can be exercised early, so their Greeks are close estimates. Theta per day, vega per volatility point. Not advice.": "Volatilità dal punto medio denaro/lettera dell'opzione fuori dal denaro di ogni strike, con il prezzo a termine dalla parità put-call (Black-Scholes, tasso 4%). Le opzioni su azioni USA si possono esercitare in anticipo, quindi le loro greche sono stime vicine. Theta al giorno, vega per punto di volatilità. Non è un consiglio.",
   "Last trade: there's no bid and ask now, and it may be old": "Ultimo scambio: ora non c'è denaro né lettera, e potrebbe essere vecchio",
+  "OpenWick starts in Chalk until you pick a theme.": "OpenWick parte con Chalk finché non scegli un tema.",
 };

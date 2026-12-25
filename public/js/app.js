@@ -1782,7 +1782,7 @@ class App {
     const appearance = () =>
       head(loc("Theme")) +
       `<div class="th-presets">${PRESETS.map(thCard).join("")}</div>` +
-      (th.preset ? "" : note(esc(loc("Following your system's light or dark setting until you pick a theme.")))) +
+      (th.preset ? "" : note(esc(loc("OpenWick starts in Chalk until you pick a theme.")))) +
       TOKEN_GROUPS.map(([g, list]) => head(loc(g)) + list.map(([k, label]) => row(span(loc(label)), thSwatch(k, loc(label)))).join("")).join("") +
       (SYMBOL_COLOURS.some((k) => v[k])
         ? `<div class="th-warn"><span>${esc(loc("Settings → Symbol has its own candle colours, and they come first."))}</span><button class="btn" data-th-symbol>${esc(loc("Use the theme's candle colours"))}</button></div>`

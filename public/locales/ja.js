@@ -1805,7 +1805,6 @@ export default {
   "Appearance": "外観",
   "changed": "変更済み",
   "Theme": "テーマ",
-  "Following your system's light or dark setting until you pick a theme.": "テーマを選ぶまでは、システムのライト／ダーク設定に従います。",
   "Settings → Symbol has its own candle colours, and they come first.": "「設定 → 銘柄」に独自のローソク足の色があり、そちらが優先されます。",
   "Use the theme's candle colours": "テーマのローソク足の色を使う",
   "Reset to preset": "プリセットに戻す",
@@ -3221,4 +3220,5 @@ export default {
   "Open interest and volume in contracts. Volatility from the bid/ask middle of each strike's out-of-the-money option, with the forward price from put-call parity (Black-Scholes, 6.5% interest). Theta per day, vega per volatility point. Not advice.": "建玉と出来高は枚数。ボラティリティは各権利行使価格のアウト・オブ・ザ・マネーのオプションの気配の仲値から、先渡価格はプット・コール・パリティから算出（ブラック・ショールズ、金利 6.5%）。セータは 1 日あたり、ベガはボラティリティ 1 ポイントあたり。投資助言ではありません。",
   "Volatility from the bid/ask middle of each strike's out-of-the-money option, with the forward price from put-call parity (Black-Scholes, 4% interest). US stock options can be exercised early, so their Greeks are close estimates. Theta per day, vega per volatility point. Not advice.": "ボラティリティは各権利行使価格のアウト・オブ・ザ・マネーのオプションの気配の仲値から、先渡価格はプット・コール・パリティから算出（ブラック・ショールズ、金利 4%）。米国株オプションは期日前に権利行使できるため、グリークスは近似値です。セータは 1 日あたり、ベガはボラティリティ 1 ポイントあたり。投資助言ではありません。",
   "Last trade: there's no bid and ask now, and it may be old": "直近の約定値：現在は気配がなく、古い可能性があります",
+  "OpenWick starts in Chalk until you pick a theme.": "テーマを選ぶまで、OpenWick は Chalk で始まります。",
 };
