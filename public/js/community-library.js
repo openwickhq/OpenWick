@@ -62,7 +62,7 @@ export function libraryRows(app, { tab, sort, term = "" }) {
     const m = mine.get(e.id);
     return {
       id: e.id,
-      html: `<div class="ip-row ipc-row" data-lib-open="${esc(e.id)}"><span class="ipc-kind" title="${esc(e.kind === "strategy" ? loc("Strategy") : loc("Indicator"))}">${e.kind === "strategy" ? "S" : "I"}</span><span class="ip-name">${esc(e.name)}${e.author ? ` <span class="ipc-by">${esc(loc("by {author}", { author: e.author }))}</span>` : ""}</span>${hasUpdate(m, e.lib) ? `<span class="ipc-badge up">${loc("Update")}</span>` : m ? `<span class="ipc-badge">${loc("Added")}</span>` : ""}<span class="ip-meta">${likesText(e.likes || 0)}</span></div>`,
+      html: `<div class="ip-row ipc-row" data-lib-open="${esc(e.id)}"><span class="ipc-kind" title="${esc(e.kind === "strategy" ? loc("Strategy") : loc("Indicator"))}">${e.kind === "strategy" ? "S" : "I"}</span><span class="ip-name"><span class="ipc-rname">${esc(e.name)}${e.author ? ` <span class="ipc-by">${esc(loc("by {author}", { author: e.author }))}</span>` : ""}</span>${e.description ? `<span class="ipc-rdesc">${esc(e.description)}</span>` : ""}</span>${hasUpdate(m, e.lib) ? `<span class="ipc-badge up">${loc("Update")}</span>` : m ? `<span class="ipc-badge">${loc("Added")}</span>` : ""}${e.likes ? `<span class="ip-meta">${likesText(e.likes)}</span>` : ""}</div>`,
     };
   });
 }
@@ -75,13 +75,15 @@ export function libraryHtml(app, view) {
   const head = `<div class="ipc-bar"><label class="ipc-sort">${loc("Sort")}<select data-lib-sort>${SORTS.map(([k, l]) => `<option value="${k}" ${lv.sort === k ? "selected" : ""}>${loc(l)}</option>`).join("")}</select></label><span class="ipc-state">${data?.stale ? esc(loc("Showing the copy from {date}: the library can't be reached right now.", { date: dateText(new Date(data.fetchedAt).toISOString()) })) : ""}</span><button class="ip-act ipc-small" data-lib-refresh><span>${loc("Refresh")}</span></button></div>`;
   if (!data) return `${head}<div class="ip-empty">${loc("Loading the community library…")}</div>`;
   const rows = libraryRows(app, { tab, sort: lv.sort });
-  if (rows.length) return head + rows.map((r) => r.html).join("");
+  // An invitation to share, under the library's own lists.
+  const share = tab === "Added" || (data.error && !data.scripts.length) ? "" : `<div class="ipc-share"><p>${loc("Made something useful? Write it in the Script editor and choose Publish to share it here.")}</p><button class="ip-act ipc-small" data-editor="new"><span>${loc("Open the Script editor")}</span></button></div>`;
+  if (rows.length) return head + rows.map((r) => r.html).join("") + share;
   const why = tab === "Added"
     ? loc("Scripts you add from the library show here.")
     : data.error && !data.scripts.length
       ? loc("The community library can't be reached right now ({error}).", { error: esc(data.error) })
       : tab === "Strategies" ? loc("No strategies in the library yet.") : loc("No indicators in the library yet.");
-  return `${head}<div class="ip-empty">${why}</div>`;
+  return `${head}<div class="ip-empty">${why}</div>${share}`;
 }
 
 // ---------- one script ----------
@@ -96,7 +98,7 @@ export function detailHtml(app, d) {
   const mine = installedMap(app).get(d.id);
   const update = hasUpdate(mine, d.lib);
   const strategy = d.kind === "strategy";
-  const meta = [d.author ? loc("by {author}", { author: d.author }) : "", d.version ? loc("version {n}", { n: d.version }) : "", d.updated ? loc("updated {date}", { date: dateText(d.updated) }) : "", likesText(d.likes || 0)].filter(Boolean);
+  const meta = [d.author ? loc("by {author}", { author: d.author }) : "", d.version ? loc("version {n}", { n: d.version }) : "", d.updated ? loc("updated {date}", { date: dateText(d.updated) }) : "", d.likes ? likesText(d.likes) : ""].filter(Boolean);
   const acts = [
     mine ? `<button class="ip-act primary" data-lib-add="${esc(d.id)}"><span>${strategy ? loc("Open in the Strategy tester") : loc("Add to chart")}</span></button>` : `<button class="ip-act primary" data-lib-install="${esc(d.id)}"><span>${strategy ? loc("Add and test it") : loc("Add to chart")}</span></button>`,
     update ? `<button class="ip-act" data-lib-install="${esc(d.id)}"><span>${loc("Update to version {n}", { n: d.lib.version })}</span></button>` : "",

@@ -3092,6 +3092,8 @@ export default {
   "Showing the copy from {date}: the library can't be reached right now.": "Se muestra la copia del {date}: ahora no se puede acceder a la biblioteca.",
   "Loading the community library…": "Cargando la biblioteca de la comunidad…",
   "Scripts you add from the library show here.": "Aquí aparecen los scripts que añadas desde la biblioteca.",
+  "Made something useful? Write it in the Script editor and choose Publish to share it here.": "¿Has hecho algo útil? Escríbelo en el editor de scripts y elige Publicar para compartirlo aquí.",
+  "Open the Script editor": "Abrir el editor de scripts",
   "The community library can't be reached right now ({error}).": "Ahora no se puede acceder a la biblioteca de la comunidad ({error}).",
   "No strategies in the library yet.": "Todavía no hay estrategias en la biblioteca.",
   "No indicators in the library yet.": "Todavía no hay indicadores en la biblioteca.",

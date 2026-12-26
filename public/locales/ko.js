@@ -3092,6 +3092,8 @@ export default {
   "Showing the copy from {date}: the library can't be reached right now.": "{date}의 사본을 보여 주는 중입니다. 지금은 라이브러리에 연결할 수 없습니다.",
   "Loading the community library…": "커뮤니티 라이브러리를 불러오는 중…",
   "Scripts you add from the library show here.": "라이브러리에서 추가한 스크립트가 여기에 표시됩니다.",
+  "Made something useful? Write it in the Script editor and choose Publish to share it here.": "유용한 스크립트를 만들었나요? 스크립트 편집기에서 작성하고 게시를 선택하면 여기에서 공유됩니다.",
+  "Open the Script editor": "스크립트 편집기 열기",
   "The community library can't be reached right now ({error}).": "지금은 커뮤니티 라이브러리에 연결할 수 없습니다({error}).",
   "No strategies in the library yet.": "라이브러리에 아직 전략이 없습니다.",
   "No indicators in the library yet.": "라이브러리에 아직 지표가 없습니다.",

@@ -3092,6 +3092,8 @@ export default {
   "Showing the copy from {date}: the library can't be reached right now.": "显示的是 {date} 的副本：目前无法连接社区库。",
   "Loading the community library…": "正在加载社区库…",
   "Scripts you add from the library show here.": "你从社区库添加的脚本会显示在这里。",
+  "Made something useful? Write it in the Script editor and choose Publish to share it here.": "做了有用的脚本？在脚本编辑器中写好，选择“发布”，即可在这里分享。",
+  "Open the Script editor": "打开脚本编辑器",
   "The community library can't be reached right now ({error}).": "目前无法连接社区库（{error}）。",
   "No strategies in the library yet.": "社区库中还没有策略。",
   "No indicators in the library yet.": "社区库中还没有指标。",

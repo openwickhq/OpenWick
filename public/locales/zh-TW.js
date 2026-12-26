@@ -3092,6 +3092,8 @@ export default {
   "Showing the copy from {date}: the library can't be reached right now.": "顯示的是 {date} 的副本：目前無法連線社群庫。",
   "Loading the community library…": "正在載入社群庫…",
   "Scripts you add from the library show here.": "你從社群庫加入的腳本會顯示在這裡。",
+  "Made something useful? Write it in the Script editor and choose Publish to share it here.": "做了有用的腳本？在腳本編輯器中寫好，選擇「發佈」，即可在這裡分享。",
+  "Open the Script editor": "開啟腳本編輯器",
   "The community library can't be reached right now ({error}).": "目前無法連線社群庫（{error}）。",
   "No strategies in the library yet.": "社群庫中還沒有策略。",
   "No indicators in the library yet.": "社群庫中還沒有指標。",

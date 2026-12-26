@@ -3092,6 +3092,8 @@ export default {
   "Showing the copy from {date}: the library can't be reached right now.": "{date} のコピーを表示しています：現在ライブラリに接続できません。",
   "Loading the community library…": "コミュニティライブラリを読み込んでいます…",
   "Scripts you add from the library show here.": "ライブラリから追加したスクリプトがここに表示されます。",
+  "Made something useful? Write it in the Script editor and choose Publish to share it here.": "役立つものを作りましたか？スクリプトエディターで書いて「公開」を選ぶと、ここで共有できます。",
+  "Open the Script editor": "スクリプトエディターを開く",
   "The community library can't be reached right now ({error}).": "現在コミュニティライブラリに接続できません（{error}）。",
   "No strategies in the library yet.": "ライブラリにはまだストラテジーがありません。",
   "No indicators in the library yet.": "ライブラリにはまだインジケーターがありません。",
