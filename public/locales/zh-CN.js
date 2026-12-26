@@ -3310,4 +3310,5 @@ export default {
   "Back to my journal": "返回我的交易日志",
   "Show money amounts": "显示金额",
   "Stats": "统计",
+  "Share": "分享",
 };

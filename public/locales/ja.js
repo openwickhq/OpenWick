@@ -3310,4 +3310,5 @@ export default {
   "Back to my journal": "自分のトレード日誌に戻る",
   "Show money amounts": "金額を表示",
   "Stats": "統計",
+  "Share": "共有",
 };

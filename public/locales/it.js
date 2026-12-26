@@ -3310,4 +3310,5 @@ export default {
   "Back to my journal": "Torna al mio diario",
   "Show money amounts": "Mostra gli importi",
   "Stats": "Statistiche",
+  "Share": "Condividi",
 };

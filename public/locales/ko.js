@@ -3310,4 +3310,5 @@ export default {
   "Back to my journal": "내 일지로 돌아가기",
   "Show money amounts": "금액 표시",
   "Stats": "통계",
+  "Share": "공유",
 };
