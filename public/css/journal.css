@@ -163,21 +163,23 @@ kbd { font-family: var(--jn-mono); }
 .jn-cal-nav b { font-size: 14px; min-width: 120px; }
 .jn-cal-nav .jn-ibtn { width: 28px; height: 28px; }
 .jn-cal-nav .sum { margin-left: auto; font-family: var(--jn-mono); font-size: 12px; color: var(--muted); }
-.jn-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)) minmax(0, .9fr); gap: 4px; }
-.jn-cal .h { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); text-align: center; padding-bottom: 2px; }
-.jn-cal .d { position: relative; min-height: 64px; border-radius: 8px; background: transparent; padding: 6px 8px; font-size: 12px; color: var(--muted); border: 1px solid var(--border); text-align: left; font-family: inherit; }
-.jn-cal .d.out { opacity: .3; border-color: transparent; }
-.jn-cal .d.has { cursor: pointer; color: var(--text); }
+.jn-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)) minmax(0, .95fr); gap: 6px; }
+.jn-cal .h { font-size: 10.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); text-align: center; padding-bottom: 2px; }
+.jn-cal .d { position: relative; min-height: 86px; display: flex; flex-direction: column; align-items: stretch; gap: 2px; border-radius: 10px; background: var(--panel); padding: 8px 10px 9px; font-size: 12px; color: var(--muted); border: 1px solid var(--border); text-align: left; font-family: inherit; }
+.jn-cal .d .dn { font-size: 12px; font-weight: 600; }
+.jn-cal .d.out { opacity: .28; border-color: transparent; background: transparent; }
+.jn-cal .d.has { cursor: pointer; }
 .jn-cal .d.has:hover { border-color: var(--muted); }
 .jn-cal .d.sel, .jn-cal .d.sel:hover { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); }
-.jn-cal .d.win { background: color-mix(in srgb, var(--up) var(--a, 18%), var(--panel)); border-color: transparent; }
-.jn-cal .d.loss { background: color-mix(in srgb, var(--down) var(--a, 18%), var(--panel)); border-color: transparent; }
-.jn-cal .d .n { position: absolute; top: 4px; right: 6px; font-size: 10px; color: var(--muted); }
-.jn-cal .d.win, .jn-cal .d.loss { color: var(--text); }
-.jn-cal .d .p { display: block; margin-top: 16px; font-family: var(--jn-mono); font-weight: 600; font-size: 12.5px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.jn-cal .d .note { position: absolute; top: 5px; left: 22px; width: 5px; height: 5px; border-radius: 50%; background: var(--text); opacity: .6; }
-.jn-cal .wk { border-radius: 7px; padding: 5px 6px; font-family: var(--jn-mono); font-size: 11px; display: flex; flex-direction: column; justify-content: center; align-items: flex-end; border: 1px dashed var(--border); }
-.jn-cal .wk small { font-family: inherit; color: var(--muted); font-size: 10px; }
+.jn-cal .d.win { background: color-mix(in srgb, var(--up) var(--a, 14%), var(--panel)); border-color: color-mix(in srgb, var(--up) 45%, var(--panel)); color: color-mix(in srgb, var(--up) 70%, var(--text)); }
+.jn-cal .d.loss { background: color-mix(in srgb, var(--down) var(--a, 14%), var(--panel)); border-color: color-mix(in srgb, var(--down) 45%, var(--panel)); color: color-mix(in srgb, var(--down) 70%, var(--text)); }
+.jn-cal .d .p { margin-top: auto; font-family: var(--jn-mono); font-weight: 700; font-size: 17px; letter-spacing: -.02em; line-height: 1.15; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jn-cal .d.win .p { color: color-mix(in srgb, var(--up) 82%, var(--text)); }
+.jn-cal .d.loss .p { color: color-mix(in srgb, var(--down) 82%, var(--text)); }
+.jn-cal .d .n { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jn-cal .d .note { position: absolute; top: 10px; right: 10px; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .7; }
+.jn-cal .wk { border-radius: 10px; padding: 8px 10px; font-family: var(--jn-mono); font-size: 14px; font-weight: 700; display: flex; flex-direction: column; justify-content: center; align-items: flex-end; gap: 2px; border: 1px dashed var(--border); }
+.jn-cal .wk small { font-family: inherit; font-weight: 400; color: var(--muted); font-size: 10.5px; }
 .jn-month { margin-bottom: 14px; }
 .jn-month-body { display: grid; grid-template-columns: minmax(0, 1fr) 300px; }
 .jn-cal-wrap { padding: 14px 16px; min-width: 0; }
@@ -285,9 +287,12 @@ kbd { font-family: var(--jn-mono); }
   .jn-facts > div:nth-child(3) { border-left: 0; }
   .jn-facts > div:nth-child(n+3) { border-top: 1px solid var(--border); }
   .jn-search input { width: 120px; }
-  .jn-cal .d { min-height: 46px; padding: 3px 4px; }
+  .jn-cal { gap: 4px; }
+  .jn-cal .d { min-height: 52px; padding: 4px 5px; border-radius: 7px; }
+  .jn-cal .d .dn { font-size: 10.5px; }
+  .jn-cal .d .n { display: none; }
   .jn-cal-wrap { padding: 10px; }
-  .jn-cal .d .p { font-size: 10px; margin-top: 12px; }
+  .jn-cal .d .p { font-size: 10.5px; letter-spacing: -.03em; }
   .jn-cal { grid-template-columns: repeat(7, minmax(0, 1fr)); }
   .jn-cal .wk, .jn-cal .h.wkh { display: none; }
   .jn-actions .jn-btn.primary { padding: 0 11px; }
@@ -340,7 +345,9 @@ button.jn-link { border: 0; background: transparent; padding: 0; font: inherit; 
 .jn-year .ym:hover:not(:disabled) { border-color: var(--muted); }
 .jn-year .ym:disabled { opacity: .45; cursor: default; }
 .jn-year .ym b { display: block; min-height: 15px; font-family: var(--jn-mono); font-size: 11.5px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.jn-year .ym.win { background: color-mix(in srgb, var(--up) var(--a, 18%), var(--panel)); border-color: transparent; color: var(--text); }
-.jn-year .ym.loss { background: color-mix(in srgb, var(--down) var(--a, 18%), var(--panel)); border-color: transparent; color: var(--text); }
+.jn-year .ym.win { background: color-mix(in srgb, var(--up) var(--a, 14%), var(--panel)); border-color: color-mix(in srgb, var(--up) 45%, var(--panel)); }
+.jn-year .ym.win b { color: color-mix(in srgb, var(--up) 82%, var(--text)); }
+.jn-year .ym.loss { background: color-mix(in srgb, var(--down) var(--a, 14%), var(--panel)); border-color: color-mix(in srgb, var(--down) 45%, var(--panel)); }
+.jn-year .ym.loss b { color: color-mix(in srgb, var(--down) 82%, var(--text)); }
 .jn-year .ym.on, .jn-year .ym.on:hover { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); }
 @media (max-width: 760px) { .jn-year { grid-template-columns: repeat(6, minmax(0, 1fr)); } }

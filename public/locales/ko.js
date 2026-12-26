@@ -3307,4 +3307,6 @@ export default {
   "Enter the exit price, or leave the exit empty while the trade is open.": "청산 가격을 입력하거나, 보유 중이면 청산 칸을 비워 두세요.",
   "How much of the trade's best move it kept: the gain at the exit against the most the price went your way while it was open (MFE). 100% means it closed at the best price it reached.": "거래가 최고의 움직임 중 얼마를 지켰는지: 청산 시 이익을 보유 중 가격이 유리하게 가장 멀리 간 폭(MFE)과 비교한 값입니다. 100%는 도달한 최고 가격에 청산했다는 뜻입니다.",
   "The R lost on losing trades you tagged with a mistake, added up: what those mistakes cost in units of risk. Winning trades with a mistake tag count as nothing.": "실수 태그를 단 손실 거래에서 잃은 R의 합계: 그 실수들이 위험 단위로 얼마의 비용이었는지입니다. 실수 태그가 있어도 이익 거래는 0으로 셉니다.",
+  "Back to my journal": "내 일지로 돌아가기",
+  "Show money amounts": "금액 표시",
 };

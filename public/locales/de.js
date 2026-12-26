@@ -3307,4 +3307,6 @@ export default {
   "Enter the exit price, or leave the exit empty while the trade is open.": "Gib den Ausstiegskurs ein oder lass den Ausstieg leer, solange der Trade offen ist.",
   "How much of the trade's best move it kept: the gain at the exit against the most the price went your way while it was open (MFE). 100% means it closed at the best price it reached.": "Wie viel der besten Bewegung der Trade behalten hat: der Gewinn beim Ausstieg im Vergleich zum weitesten Lauf des Kurses zu deinen Gunsten, solange er offen war (MFE). 100 % heißt, er wurde zum besten erreichten Kurs geschlossen.",
   "The R lost on losing trades you tagged with a mistake, added up: what those mistakes cost in units of risk. Winning trades with a mistake tag count as nothing.": "Das R, das Verlust-Trades mit einem Fehler-Tag verloren haben, zusammengezählt: was diese Fehler in Risikoeinheiten gekostet haben. Gewinn-Trades mit Fehler-Tag zählen als null.",
+  "Back to my journal": "Zurück zu meinem Journal",
+  "Show money amounts": "Geldbeträge zeigen",
 };

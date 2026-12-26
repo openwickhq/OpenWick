@@ -3307,4 +3307,6 @@ export default {
   "Enter the exit price, or leave the exit empty while the trade is open.": "決済価格を入力するか、保有中なら決済欄を空のままにしてください。",
   "How much of the trade's best move it kept: the gain at the exit against the most the price went your way while it was open (MFE). 100% means it closed at the best price it reached.": "トレードが最良の値動きのうちどれだけを手にしたか：決済時の利益を、保有中に価格が有利な方向へ最も進んだ幅（MFE）と比べたもの。100%は到達した最良の価格で決済したことを表します。",
   "The R lost on losing trades you tagged with a mistake, added up: what those mistakes cost in units of risk. Winning trades with a mistake tag count as nothing.": "ミスのタグを付けた負けトレードで失ったRの合計：それらのミスがリスク単位でいくらかかったか。ミスのタグ付きでも勝ちトレードはゼロとして数えます。",
+  "Back to my journal": "自分のトレード日誌に戻る",
+  "Show money amounts": "金額を表示",
 };

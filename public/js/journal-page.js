@@ -27,6 +27,9 @@ const libText = (s) => (LIB_TEXT[s] ? loc(LIB_TEXT[s]) : s);
 const LW = window.LightweightCharts;
 const $ = (s, el = document) => el.querySelector(s);
 const DEMO = document.documentElement.dataset.demo === "1" || new URLSearchParams(location.search).has("demo");
+// The website's copy of the page (<html data-demo="1">) has its own header; the app's /journal?demo=1
+// keeps the app's, with a tag and a way back to your own journal.
+const SITE_DEMO = document.documentElement.dataset.demo === "1";
 const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const ICON = {
@@ -98,7 +101,7 @@ if (DEMO) {
 // The app's header, search and theme; the demo gets a plain header that points to the download.
 let onTheme = () => {};
 let ask = async (text) => confirm(text);
-if (DEMO) {
+if (SITE_DEMO) {
   document.documentElement.classList.add("jn-demo");
   $("header.h-nav").innerHTML = `<a class="h-brand" href="/"><svg viewBox="0 0 64 64" width="26" height="26"><rect x="1" y="1" width="62" height="62" rx="12" fill="#0a0a0a" stroke="#333" stroke-width="2"/><path d="M32 9 V19.5 M32 44.5 V55" stroke="#8c8c8c" stroke-width="3.5" stroke-linecap="round"/><rect x="21" y="19.5" width="22" height="25" rx="11" fill="none" stroke="#f2f2f2" stroke-width="4.5"/></svg><span>OpenWick</span></a>
     <span class="jn-demo-tag">${loc("Demo · sample data")}</span>
@@ -113,6 +116,7 @@ if (DEMO) {
 } else {
   const site = await import("./site.js");
   await site.mountSite("journal");
+  if (DEMO) $("#saveState").insertAdjacentHTML("afterend", `<span class="jn-demo-tag">${loc("Demo · sample data")}</span><a class="jn-link" href="/journal">${loc("Back to my journal")}</a>`);
   site.onThemeChange(() => setTimeout(() => onTheme(), 0));
   const dlg = await import("./dialog.js");
   ask = (text, opts) => dlg.ask(text, opts);
@@ -532,8 +536,8 @@ function drawCalendar() {
     const note = doc.days[key]?.note || doc.days[key]?.mood;
     if (d && !out) {
       const v = val(d);
-      cells += `<button class="d has ${v > 0 ? "win" : v < 0 ? "loss" : ""} ${key === pickedDay ? "sel" : ""}" data-day="${key}" data-a="${Math.round(22 + (Math.abs(v) / maxAbs) * 40)}" title="${d.n === 1 ? loc("1 trade") : loc("{n} trades", { n: d.n })} · ${fmtR(d.r, 1)}">${date.getUTCDate()}${note ? `<i class="note"></i>` : ""}<span class="n">${d.n}</span><span class="p ${cls(v)}">${fmt(v)}</span></button>`;
-    } else cells += `<button class="d ${out ? "out" : "has"} ${key === pickedDay ? "sel" : ""}" ${out ? "disabled" : `data-day="${key}"`}>${date.getUTCDate()}${note && !out ? `<i class="note"></i>` : ""}</button>`;
+      cells += `<button class="d has ${v > 0 ? "win" : v < 0 ? "loss" : ""} ${key === pickedDay ? "sel" : ""}" data-day="${key}" data-a="${Math.round(8 + (Math.abs(v) / maxAbs) * 20)}" title="${fmtR(d.r, 1)}"><span class="dn">${date.getUTCDate()}</span>${note ? `<i class="note"></i>` : ""}<span class="p ${cls(v)}">${fmt(v)}</span><span class="n">${d.n === 1 ? loc("1 trade") : loc("{n} trades", { n: d.n })}</span></button>`;
+    } else cells += `<button class="d ${out ? "out" : "has"} ${key === pickedDay ? "sel" : ""}" ${out ? "disabled" : `data-day="${key}"`}><span class="dn">${date.getUTCDate()}</span>${note && !out ? `<i class="note"></i>` : ""}</button>`;
     if (i % 7 === 6) {
       cells += `<div class="wk">${weekN ? `<span class="${cls(week)}">${fmt(week)}</span><small>${weekN === 1 ? loc("1 trade") : loc("{n} trades", { n: weekN })}</small>` : ""}</div>`;
       week = 0; weekN = 0;
@@ -551,7 +555,7 @@ function drawCalendar() {
     return { ym, n: ks.length, v: ks.reduce((a, k) => a + (yMoney ? toBase(days[k].net) : days[k].r), 0), name: new Date(Date.UTC(y, i, 1)).toLocaleString(DATE_LANG, { month: "short", timeZone: "UTC" }) };
   });
   const yMax = Math.max(...months.map((m) => Math.abs(m.v)), 1e-9);
-  const yearRow = `<div class="jn-year">${months.map((m) => `<button class="ym ${m.n ? (m.v > 0 ? "win" : m.v < 0 ? "loss" : "") : ""} ${m.ym === ui.month ? "on" : ""}" data-ym="${m.ym}"${m.ym < lo || m.ym > hi ? " disabled" : ""}${m.n ? ` data-a="${Math.round(22 + (Math.abs(m.v) / yMax) * 40)}"` : ""}><span>${esc(m.name)}</span><b>${m.n ? yFmt(m.v) : ""}</b></button>`).join("")}</div>`;
+  const yearRow = `<div class="jn-year">${months.map((m) => `<button class="ym ${m.n ? (m.v > 0 ? "win" : m.v < 0 ? "loss" : "") : ""} ${m.ym === ui.month ? "on" : ""}" data-ym="${m.ym}"${m.ym < lo || m.ym > hi ? " disabled" : ""}${m.n ? ` data-a="${Math.round(8 + (Math.abs(m.v) / yMax) * 20)}"` : ""}><span>${esc(m.name)}</span><b>${m.n ? yFmt(m.v) : ""}</b></button>`).join("")}</div>`;
   monthStats = { name: monthName, total, green, n: inMonth.length, trades: inMonth.reduce((a, k) => a + days[k].n, 0), best: ranked[0], worst: ranked.at(-1), val: (k) => val(days[k]), day: (k) => days[k], fmt };
   $("#pCalendar").innerHTML = `${yearRow}<div class="jn-cal-nav"><button class="jn-ibtn" data-m="-1" title="${loc("Previous month")}">${ICON.left}</button><b>${monthName}</b><button class="jn-ibtn" data-m="1" title="${loc("Next month")}">${ICON.right}</button>
       <span class="sum">${loc("{n} of {of} days green", { n: green, of: inMonth.length })}</span></div>
@@ -1061,6 +1065,68 @@ $("#dDelete").onclick = async () => {
   draw();
 };
 
+// ---------- share cards (journal-card.js, loaded when first used) ----------
+let cardBars = null; // the picked trade's candles, kept by its chart for the card
+const pctText = (v) => `${v >= 0 ? "+" : "−"}${Math.abs(v * 100).toFixed(2)}%`;
+async function shareTrade() {
+  const x = order[cur];
+  if (!x) return;
+  const t = x.trade, cb = cardBars?.id === t.id ? cardBars : null;
+  const mv = t.exitTime ? (t.side * (t.avgExit - t.avgEntry)) / t.avgEntry : null;
+  const hasR = x.r != null && Number.isFinite(x.r);
+  let bars = null, entryIdx = 0, exitIdx = null;
+  if (cb) {
+    const s = Math.max(0, cb.entryIdx - 30), e = Math.min(cb.all.length - 1, (cb.exitIdx ?? cb.all.length - 1) + 15);
+    bars = cb.all.slice(s, e + 1);
+    entryIdx = cb.entryIdx - s;
+    exitIdx = cb.exitIdx == null ? null : cb.exitIdx - s;
+  }
+  const unit = cb?.unit || 1, setup = x.meta.setup;
+  const card = {
+    symbol: label(t.sym), side: t.side, sideText: (t.side > 0 ? loc("Long") : loc("Short")).toUpperCase(),
+    name: [source.name(t.sym) || market(t.sym), setup].filter(Boolean).join(" · "),
+    sign: hasR ? Math.sign(x.r) : Math.sign(t.net),
+    big: hasR ? fmtR(x.r) : mv != null ? pctText(mv) : loc("still open"),
+    second: hasR && mv != null ? pctText(mv) : "",
+    money: t.exits.length ? money(t.net, t.cur) : "",
+    facts: [[loc("Entry"), fmtPx(t.avgEntry)], [loc("Exit"), t.exitTime ? fmtPx(t.avgExit) : "—"], [loc("Held"), held(t)], [loc("Date"), when(t.exitTime || t.entryTime, t.sym, false)]],
+    bars, entryIdx, exitIdx, entryPx: t.avgEntry * unit, exitPx: t.exitTime ? t.avgExit * unit : null,
+    entryText: fmtPx(t.avgEntry), exitText: t.exitTime ? fmtPx(t.avgExit) : "",
+  };
+  const J = await import("./journal-card.js");
+  J.openJournalCard({ title: loc("Share card"), file: `${label(t.sym).replace(/[^A-Za-z0-9._-]+/g, "-")}-trade`, draw: (o) => J.drawTradeCard(card, o), toast: msg });
+}
+async function shareMonth() {
+  if (!monthStats?.n) return;
+  const days = dailyPnl(shown), [y, mo] = ui.month.split("-").map(Number);
+  const startDow = (new Date(Date.UTC(y, mo - 1, 1)).getUTCDay() + 6) % 7, nDays = new Date(Date.UTC(y, mo, 0)).getUTCDate();
+  const cells = Array.from({ length: startDow }, () => ({ out: true }));
+  let r = 0, m = 0, allMoney = true;
+  for (let i = 1; i <= nDays; i++) {
+    const key = `${ui.month}-${String(i).padStart(2, "0")}`, d = days[key];
+    const b = d ? toBase(d.net) : null;
+    if (d) {
+      r += d.r || 0;
+      if (b == null) allMoney = false;
+      else m += b;
+    }
+    cells.push({ day: i, rSign: d ? Math.sign(d.r || 0) : 0, mSign: b != null ? Math.sign(b) : 0, r: d ? fmtR(d.r, 1) : "", money: b != null ? money(b, baseCur(), true, true) : "" });
+  }
+  while (cells.length % 7) cells.push({ out: true });
+  const closed = shown.filter((x) => !x.trade.open && dayKey(x.trade.exitTime, x.trade.sym).startsWith(ui.month));
+  const wins = closed.filter((x) => x.trade.net > 0).length;
+  const card = {
+    title: monthStats.name, total: fmtR(r, 1), totalMoney: allMoney ? money(m, baseCur(), true, true) : "",
+    rSign: Math.sign(r), mSign: Math.sign(m),
+    sub: [[loc("Green days"), `${monthStats.green} / ${monthStats.n}`], [loc("Trades"), String(closed.length)], [loc("Win rate"), pct(closed.length ? wins / closed.length : null)]],
+    dayNames: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map(libText), cells,
+  };
+  const J = await import("./journal-card.js");
+  J.openJournalCard({ title: loc("Share card"), file: `journal-${ui.month}`, draw: (o) => J.drawMonthCard(card, o), toast: msg });
+}
+$("#dShare").onclick = shareTrade;
+$("#calShare").onclick = shareMonth;
+
 // ---------- the picked trade: chart, replay, tags ----------
 let cur = -1, tChart = null, tSeries = null, tMarkers = null, tLines = [], view = null, playTimer = null, loadedId = null;
 const shift = (t, tz) => t + localTime(tz, t * 1000).offset; // the chart shows the exchange's own clock
@@ -1271,6 +1337,7 @@ async function loadTradeChart(x, plan) {
   // London prices: the chart is in pence while the broker writes pounds.
   const ratio = bars[entryIdx - from].close / t.avgEntry;
   const unit = ratio > 50 && ratio < 200 ? 100 : 1;
+  cardBars = { id: t.id, all, unit, entryIdx, exitIdx: t.exitTime ? exitIdx : null };
   const data = bars.map((b) => ({ time: shift(b.time, tz), open: b.open, high: b.high, low: b.low, close: b.close }));
   const at = (time) => data[Math.max(0, bars.findLastIndex((b) => b.time <= time))]?.time;
   const markers = [];

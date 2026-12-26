@@ -3307,4 +3307,6 @@ export default {
   "Enter the exit price, or leave the exit empty while the trade is open.": "请输入出场价格，或在交易未平仓时将出场留空。",
   "How much of the trade's best move it kept: the gain at the exit against the most the price went your way while it was open (MFE). 100% means it closed at the best price it reached.": "交易保住了多少最佳走势：出场时的盈利与持仓期间价格朝有利方向走得最远的幅度（MFE）之比。100% 表示在达到的最佳价格平仓。",
   "The R lost on losing trades you tagged with a mistake, added up: what those mistakes cost in units of risk. Winning trades with a mistake tag count as nothing.": "把标记了错误的亏损交易所亏的 R 加总：这些错误以风险单位计算的代价。标记了错误的盈利交易记为零。",
+  "Back to my journal": "返回我的交易日志",
+  "Show money amounts": "显示金额",
 };
