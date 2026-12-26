@@ -52,6 +52,15 @@
         <!-- the numbers people look at first -->
         <div class="jn-kpis" id="cards"></div>
 
+        <!-- the month at a glance: each day's result, and the month or the picked day in numbers -->
+        <section class="jn-panel jn-month">
+          <div class="jn-phead"><span class="jn-label">Calendar</span></div>
+          <div class="jn-month-body">
+            <div class="jn-cal-wrap" id="pCalendar"></div>
+            <div class="jn-day" id="dayBox"></div>
+          </div>
+        </section>
+
         <!-- the trades and the one picked, side by side -->
         <div class="jn-work">
           <section class="jn-panel jn-list">
@@ -100,7 +109,6 @@
           <section class="jn-panel jn-perf">
             <div class="jn-phead"><span class="jn-label">Performance</span><span class="spacer"></span><div class="seg small" id="perfTabs"></div></div>
             <div class="jn-perfbody" id="perfBody"></div>
-            <div class="jn-day" id="dayBox" hidden></div>
           </section>
           <section class="jn-panel jn-bd">
             <div class="jn-phead"><span class="jn-label">Breakdown</span><span class="spacer"></span><div class="seg small" id="groupBy"></div></div>

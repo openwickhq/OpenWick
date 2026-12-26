@@ -3281,4 +3281,8 @@ export default {
   "Bubbles and crashes": "バブルと暴落",
   "Learn the basics": "基本を学ぶ",
   "Open Learn": "「学ぶ」を開く",
+  "Green days": "プラスの日",
+  "Best day": "最も良かった日",
+  "Worst day": "最も悪かった日",
+  "Average day": "1日の平均",
 };

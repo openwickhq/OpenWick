@@ -3281,4 +3281,8 @@ export default {
   "Bubbles and crashes": "泡沫与崩盘",
   "Learn the basics": "学习基础知识",
   "Open Learn": "打开学习",
+  "Green days": "盈利天数",
+  "Best day": "最佳一天",
+  "Worst day": "最差一天",
+  "Average day": "日均",
 };

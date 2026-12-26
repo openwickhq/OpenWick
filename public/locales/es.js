@@ -3281,4 +3281,8 @@ export default {
   "Bubbles and crashes": "Burbujas y cracs",
   "Learn the basics": "Aprende lo básico",
   "Open Learn": "Abrir Aprender",
+  "Green days": "Días en verde",
+  "Best day": "Mejor día",
+  "Worst day": "Peor día",
+  "Average day": "Día promedio",
 };

@@ -3281,4 +3281,8 @@ export default {
   "Bubbles and crashes": "거품과 폭락",
   "Learn the basics": "기초 배우기",
   "Open Learn": "배우기 열기",
+  "Green days": "수익 난 날",
+  "Best day": "최고의 날",
+  "Worst day": "최악의 날",
+  "Average day": "하루 평균",
 };

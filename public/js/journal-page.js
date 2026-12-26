@@ -277,6 +277,7 @@ function draw() {
   $("#exportBtn").hidden = !any;
   if (!any) return drawHowTo();
   drawCards();
+  drawCalendar();
   drawTable();
   drawPerf();
   drawBreakdown();
@@ -418,10 +419,10 @@ $("#filterQ").oninput = (e) => {
 };
 $("#filterSide").onchange = (e) => { ui.side = e.target.value; draw(); };
 
-// ---------- performance: equity, calendar, R spread, MAE / MFE ----------
-const PERF = [["equity", loc("Equity")], ["calendar", loc("Calendar")], ["dist", loc("R spread")], ["excursion", "MAE / MFE"]];
+// ---------- performance: equity, R spread, MAE / MFE ----------
+const PERF = [["equity", loc("Equity")], ["dist", loc("R spread")], ["excursion", "MAE / MFE"]];
 $("#perfTabs").innerHTML = PERF.map(([k, t]) => `<button data-k="${k}">${t}</button>`).join("");
-$("#perfBody").innerHTML = `<div id="pEquity"><div class="jn-curve" id="curve"></div><p class="jn-caption" id="curveNote"></p></div><div id="pCalendar" hidden></div><div id="pDist" hidden></div><div id="pExcursion" hidden></div>`;
+$("#perfBody").innerHTML = `<div id="pEquity"><div class="jn-curve" id="curve"></div><p class="jn-caption" id="curveNote"></p></div><div id="pDist" hidden></div><div id="pExcursion" hidden></div>`;
 $("#perfTabs").onclick = (e) => {
   const b = e.target.closest("button");
   if (!b) return;
@@ -433,9 +434,7 @@ function drawPerf() {
   if (!PERF.some(([k]) => k === ui.perf)) ui.perf = "equity";
   $("#perfTabs").querySelectorAll("button").forEach((b) => b.classList.toggle("active", b.dataset.k === ui.perf));
   for (const [k] of PERF) $(`#p${k[0].toUpperCase()}${k.slice(1)}`).hidden = k !== ui.perf;
-  if (ui.perf !== "calendar") $("#dayBox").hidden = true;
   if (ui.perf === "equity") drawCurve();
-  if (ui.perf === "calendar") drawCalendar();
   if (ui.perf === "dist") drawDist();
   if (ui.perf === "excursion") drawScatter();
 }
@@ -498,12 +497,19 @@ $("#curveNote").onclick = (e) => {
   drawCurve();
 };
 
-// Calendar of daily P&L, with a note and a mood for each day
-let pickedDay = "";
+// Calendar of daily P&L, with a note and a mood for each day. Next to it, the month in numbers, or
+// the picked day: its trades, how it went and a note.
+let pickedDay = "", monthStats = null;
 function drawCalendar() {
   const days = dailyPnl(shown);
   const keys = Object.keys(days).sort();
-  if (!keys.length) return ($("#pCalendar").innerHTML = `<p class="jn-caption">${loc("No closed trades in this view.")}</p>`);
+  if (!keys.length) {
+    monthStats = null;
+    pickedDay = "";
+    $("#dayBox").hidden = true;
+    return ($("#pCalendar").innerHTML = `<p class="jn-caption">${loc("No closed trades in this view.")}</p>`);
+  }
+  $("#dayBox").hidden = false;
   if (!ui.month || (!keys.some((k) => k.startsWith(ui.month)) && !Object.keys(doc.days).some((k) => k.startsWith(ui.month)))) ui.month = keys.at(-1).slice(0, 7);
   const [y, mo] = ui.month.split("-").map(Number);
   const first = new Date(Date.UTC(y, mo - 1, 1)), startDow = (first.getUTCDay() + 6) % 7; // weeks start on Monday
@@ -523,7 +529,7 @@ function drawCalendar() {
     const note = doc.days[key]?.note || doc.days[key]?.mood;
     if (d && !out) {
       const v = val(d);
-      cells += `<button class="d has ${v > 0 ? "win" : v < 0 ? "loss" : ""} ${key === pickedDay ? "sel" : ""}" data-day="${key}" data-a="${Math.round(12 + (Math.abs(v) / maxAbs) * 38)}" title="${d.n === 1 ? loc("1 trade") : loc("{n} trades", { n: d.n })} · ${fmtR(d.r, 1)}">${date.getUTCDate()}${note ? `<i class="note"></i>` : ""}<span class="n">${d.n}</span><span class="p ${cls(v)}">${fmt(v)}</span></button>`;
+      cells += `<button class="d has ${v > 0 ? "win" : v < 0 ? "loss" : ""} ${key === pickedDay ? "sel" : ""}" data-day="${key}" data-a="${Math.round(22 + (Math.abs(v) / maxAbs) * 40)}" title="${d.n === 1 ? loc("1 trade") : loc("{n} trades", { n: d.n })} · ${fmtR(d.r, 1)}">${date.getUTCDate()}${note ? `<i class="note"></i>` : ""}<span class="n">${d.n}</span><span class="p ${cls(v)}">${fmt(v)}</span></button>`;
     } else cells += `<button class="d ${out ? "out" : "has"} ${key === pickedDay ? "sel" : ""}" ${out ? "disabled" : `data-day="${key}"`}>${date.getUTCDate()}${note && !out ? `<i class="note"></i>` : ""}</button>`;
     if (i % 7 === 6) {
       cells += `<div class="wk">${weekN ? `<span class="${cls(week)}">${fmt(week)}</span><small>${weekN === 1 ? loc("1 trade") : loc("{n} trades", { n: weekN })}</small>` : ""}</div>`;
@@ -532,40 +538,64 @@ function drawCalendar() {
     }
   }
   const monthName = first.toLocaleString(DATE_LANG, { month: "long", year: "numeric", timeZone: "UTC" });
+  const ranked = [...inMonth].sort((a, b) => val(days[b]) - val(days[a]));
+  monthStats = { name: monthName, total, green, n: inMonth.length, trades: inMonth.reduce((a, k) => a + days[k].n, 0), best: ranked[0], worst: ranked.at(-1), val: (k) => val(days[k]), day: (k) => days[k], fmt };
   $("#pCalendar").innerHTML = `<div class="jn-cal-nav"><button class="jn-ibtn" data-m="-1" title="${loc("Previous month")}">${ICON.left}</button><b>${monthName}</b><button class="jn-ibtn" data-m="1" title="${loc("Next month")}">${ICON.right}</button>
-      <span class="sum"><span class="${cls(total)}">${fmt(total)}</span> · ${loc("{n} of {of} days green", { n: green, of: inMonth.length })}</span></div>
+      <span class="sum">${loc("{n} of {of} days green", { n: green, of: inMonth.length })}</span></div>
     <div class="jn-cal">${cells}</div>
     <p class="jn-caption">${loc("By the day each trade closed, in the exchange's own date. Click a day for its trades and a note.")}</p>`;
   $("#pCalendar").querySelectorAll("[data-a]").forEach((el) => el.style.setProperty("--a", `${el.dataset.a}%`));
-  if (pickedDay) drawDay();
+  if (pickedDay && !pickedDay.startsWith(ui.month)) pickedDay = "";
+  drawDay();
 }
-$("#perfBody").addEventListener("click", (e) => {
+$("#pCalendar").addEventListener("click", (e) => {
   const m = e.target.closest("[data-m]");
   if (m) {
     const [y, mo] = ui.month.split("-").map(Number);
     const d = new Date(Date.UTC(y, mo - 1 + Number(m.dataset.m), 1));
     ui.month = d.toISOString().slice(0, 7);
     pickedDay = "";
-    $("#dayBox").hidden = true;
     return drawCalendar();
   }
   const day = e.target.closest("[data-day]");
-  if (day) {
-    pickedDay = pickedDay === day.dataset.day ? "" : day.dataset.day;
-    $("#pCalendar").querySelectorAll(".d").forEach((el) => el.classList.toggle("sel", el.dataset.day === pickedDay));
-    return drawDay();
-  }
+  if (day) pickDay(pickedDay === day.dataset.day ? "" : day.dataset.day);
+});
+$("#perfBody").addEventListener("click", (e) => {
   const dot = e.target.closest("circle[data-id]");
   if (dot) select(dot.dataset.id, true);
 });
+function pickDay(key) {
+  pickedDay = key;
+  $("#pCalendar").querySelectorAll(".d").forEach((el) => el.classList.toggle("sel", el.dataset.day === pickedDay));
+  drawDay();
+}
+const dayName = (key, weekday = false) => new Date(`${key}T00:00:00Z`).toLocaleDateString(DATE_LANG, { ...(weekday ? { weekday: "long" } : {}), day: "numeric", month: weekday ? "long" : "short", timeZone: "UTC" });
+// No day picked: the month's net result and its best, worst and average day.
+function drawMonth(box) {
+  const m = monthStats;
+  if (!m?.n) {
+    box.innerHTML = m ? `<div class="jn-mo-head"><span class="jn-label">${esc(m.name)}</span></div><p class="jn-caption">${loc("No closed trades in this view.")}</p>` : "";
+    return;
+  }
+  const day = (k) => `<span class="${cls(m.val(k))}">${m.fmt(m.val(k))}</span> <small>${esc(dayName(k))}</small>`;
+  const rows = [
+    [loc("Green days"), `${m.green} / ${m.n}`],
+    [loc("Trades"), String(m.trades)],
+    [loc("Best day"), m.val(m.best) > 0 ? day(m.best) : "—"],
+    [loc("Worst day"), m.val(m.worst) < 0 ? day(m.worst) : "—"],
+    [loc("Average day"), `<span class="${cls(m.total)}">${m.fmt(m.total / m.n)}</span>`],
+  ];
+  box.innerHTML = `<div class="jn-mo-head"><span class="jn-label">${esc(m.name)}</span><b class="jn-mo-net ${cls(m.total)}">${m.fmt(m.total)}</b></div>
+    <dl class="jn-mo-rows">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>`;
+}
 function drawDay() {
   const box = $("#dayBox");
-  if (!pickedDay) return (box.hidden = true);
-  box.hidden = false;
+  if (!pickedDay) return drawMonth(box);
   const list = shown.filter((x) => !x.trade.open && dayKey(x.trade.exitTime, x.trade.sym) === pickedDay);
   const d = doc.days[pickedDay] || {};
-  const title = new Date(`${pickedDay}T00:00:00Z`).toLocaleDateString(DATE_LANG, { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
-  box.innerHTML = `<div class="jn-day-head"><b>${title}</b><span class="jn-mood" id="mood">${[["good", loc("Good day")], ["ok", loc("OK")], ["bad", loc("Off day")]].map(([k, t]) => `<button data-mood="${k}" class="${d.mood === k ? "on" : ""}">${t}</button>`).join("")}</span></div>
+  const title = dayName(pickedDay, true), dd = monthStats?.day(pickedDay);
+  const net = dd ? `<b class="jn-mo-net ${cls(monthStats.val(pickedDay))}">${monthStats.fmt(monthStats.val(pickedDay))}</b>` : "";
+  box.innerHTML = `<div class="jn-mo-head"><span class="jn-label">${esc(title)}</span>${net}</div><button class="jn-x" data-close title="${loc("Close")}">×</button><div class="jn-day-head"><span class="jn-mood" id="mood">${[["good", loc("Good day")], ["ok", loc("OK")], ["bad", loc("Off day")]].map(([k, t]) => `<button data-mood="${k}" class="${d.mood === k ? "on" : ""}">${t}</button>`).join("")}</span></div>
     ${list.length ? `<div class="jn-day-trades">${list.map((x) => `<button data-pick="${esc(x.trade.id)}">${esc(label(x.trade.sym))}<b class="${cls(x.r ?? x.trade.net)}">${x.r != null ? fmtR(x.r, 1) : money(x.trade.net, x.trade.cur)}</b></button>`).join("")}</div>` : `<span class="jn-caption">${loc("No trades closed this day.")}</span>`}
     <textarea id="dayNote" rows="2" placeholder="${loc("Plan, market mood, how you felt…")}">${esc(d.note || "")}</textarea>`;
 }
@@ -577,6 +607,7 @@ function setDay(patch) {
   saveSoon(800);
 }
 $("#dayBox").addEventListener("click", (e) => {
+  if (e.target.closest("[data-close]")) return pickDay("");
   const mood = e.target.closest("[data-mood]");
   if (mood) {
     setDay({ mood: doc.days[pickedDay]?.mood === mood.dataset.mood ? undefined : mood.dataset.mood });
