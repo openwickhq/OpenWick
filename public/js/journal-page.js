@@ -976,6 +976,7 @@ function openAdd(t = null) {
   $(t ? "#aQty" : "#aSym").focus();
 }
 $("#addBtn").onclick = () => openAdd();
+$("#aCancel").onclick = () => $("#addDlg").close();
 $("#addFirst").onclick = () => openAdd();
 // Suggestions as you type, from the app's symbol search (the website's demo has none: no suggestions).
 let symTimer = null;
