@@ -1373,10 +1373,12 @@ input.in:focus, select.in:focus, .field input:focus, .field select:focus, .searc
 .st-card .modal-body { padding: 0; display: flex; flex: 1; min-height: 0; overflow: hidden; }
 .st { display: flex; flex: 1; min-height: 0; }
 .st-nav { width: 210px; flex: none; padding: 10px 0; border-right: 1px solid var(--border); overflow: auto; }
-.st-nav button { display: flex; align-items: center; gap: 12px; width: 100%; height: 40px; padding: 0 20px; border: 0; background: transparent; color: var(--text); font-size: 14px; cursor: pointer; text-align: left; }
+.st-nav button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 36px; padding: 4px 20px; border: 0; background: transparent; color: var(--text); font-size: 14px; cursor: pointer; text-align: left; }
 .st-nav button svg { width: 22px; height: 22px; color: var(--muted); stroke-width: 1.4; }
 .st-nav button:hover { background: var(--hover); }
 .st-nav button.on { background: var(--hover); font-weight: 600; }
+.st-nav-h { padding: 12px 20px 4px; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.st-nav-h:first-child { padding-top: 6px; }
 .st-nav button.on svg { color: var(--text); }
 .st-body { flex: 1; overflow: auto; padding: 6px 24px 20px; }
 .st-head { margin: 18px 0 8px; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }

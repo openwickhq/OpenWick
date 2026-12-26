@@ -108,13 +108,13 @@ export function openMoveCard(pane, time, x, y) {
     label: pane.app.panels?.labelOf?.(sym), utc: pane.app.settings.utc, fx: pane.fx,
     // A share card of the chart with this bar's facts (share-card.js).
     share: () => openShareCard(pane, { time }),
-    // The dots can be turned off from here, where people meet them (Settings → Events turns them back on).
+    // The dots can be turned off from here, where people meet them (Settings → Marks turns them back on).
     hideDots: pane.app.settings.bigMoves === false ? null : () => {
       const app = pane.app;
       app.settings.bigMoves = false;
       app.persist();
       app.panes.forEach((p) => p.applyTheme());
-      app.toast?.(esc(loc("Big-move dots are off. Settings → Events turns them back on.")));
+      app.toast?.(esc(loc("Big-move dots are off. Settings → Marks turns them back on.")));
     },
   }, time, x, y);
 }

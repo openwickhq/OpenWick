@@ -214,7 +214,7 @@ export class ChartPane {
         },
       },
       grid: {
-        // Settings → Canvas → Grid lines: "both" (default), "v", "h" or "none"
+        // Settings → Background → Grid lines: "both" (default), "v", "h" or "none"
         vertLines: { color: css("--chart-grid"), visible: ["both", "v"].includes(this.app.settings.grid || "both") },
         horzLines: { color: css("--chart-grid"), visible: ["both", "h"].includes(this.app.settings.grid || "both") },
       },
@@ -344,7 +344,7 @@ export class ChartPane {
       this.main.detachPrimitive(this.drawings);
       this.chart.removeSeries(this.main);
     }
-    // Candle colours and parts from Settings → Symbol; colours not set there follow the theme
+    // Candle colours and parts from Settings → Candles; colours not set there follow the theme
     // (Settings → Appearance). A body colour set there still colours the wicks, as it always has.
     const st = this.app.settings;
     const up = st.bodyUp || css("--candle-up"),
@@ -947,7 +947,7 @@ export class ChartPane {
     this.markers.setMarkers(all);
   }
 
-  // Your journal's trades in this symbol, as markers (Settings → Events → "My trades from the Journal").
+  // Your journal's trades in this symbol, as markers (Settings → Marks → "My trades from the Journal").
   async loadJournalMarkers(token) {
     this.journalMarkers = [];
     const ms = await journalMarkers(this.cfg.symbol, { accent: css("--accent"), up: css("--up"), down: css("--down") });
@@ -1013,7 +1013,7 @@ export class ChartPane {
     if (edge == null) return null;
     return (m.pct >= 0 ? y <= edge + 2 && y >= edge - 30 : y >= edge - 2 && y <= edge + 30) ? b.time : null;
   }
-  // A small dot over a bar that rose that much, under one that fell (Settings → Events → Big moves).
+  // A small dot over a bar that rose that much, under one that fell (Settings → Marks → Big moves).
   bigMoveMarkers() {
     const big = this.bigMoveMap();
     if (!big?.size) return [];
@@ -1040,7 +1040,7 @@ export class ChartPane {
     return out;
   }
   // Earnings (earnings-mark.js): the last four reports under their bars and the next one after the
-  // last bar, on daily, weekly and monthly stock charts (Settings → Events → Earnings).
+  // last bar, on daily, weekly and monthly stock charts (Settings → Marks → Earnings).
   earningsOn() {
     return this.app.settings.earningsMarks !== false && !isIntraday(this.cfg.tf) && !NOT_IN_TIME.includes(this.cfg.type);
   }
@@ -1135,7 +1135,7 @@ export class ChartPane {
       const on = this.extOn();
       html += `<button class="lg-ext ${on ? "on" : ""}" data-act="ext" aria-pressed="${on}" title="${esc(on ? loc("Extended hours shown: pre-market 04:00–09:30 and after hours 16:00–20:00 New York time. Click to show the regular session only.") : loc("Regular session only. Click to show pre-market (04:00–09:30) and after-hours (16:00–20:00) bars too."))}">${loc("Ext")}</button>`;
     }
-    // Settings → Status line decides which parts show.
+    // Settings → Labels decides which parts show.
     const stl = this.app.settings;
     if (b && (stl.legendOhlc !== false || stl.legendChange !== false))
       html += `<span class="ohlc ${cls}">${stl.legendOhlc !== false ? `<span><b>O</b>${fmtPrice(b.open)}</span><span><b>H</b>${fmtPrice(b.high)}</span><span><b>L</b>${fmtPrice(b.low)}</span><span><b>C</b>${fmtPrice(b.close)}</span>` : ""}${stl.legendChange !== false ? `<span class="lg-chg ${cls}">${fmtPct(chg)}</span>` : ""}</span>`;
@@ -1145,7 +1145,7 @@ export class ChartPane {
       const vars = { x: big.x.toFixed(1), vol: big.vol?.toFixed(1) };
       html += `<span class="lg-big ${cls}" title="${esc(loc("Its move from the previous close was {x} times the average move of the bars before it.", vars))}">${esc(big.vol >= VOL_X ? loc("Big move: {x}× usual, volume {vol}× average", vars) : loc("Big move: {x}× usual", vars))}</span>`;
     }
-    // Settings → Status line → Data source and delay: off unless turned on.
+    // Settings → Labels → Data source and delay: off unless turned on.
     const quote = this.quoteBadgeText();
     html += `</div><div class="row lg-quote"${quote ? "" : " hidden"}>${quote}</div>`;
     // The arrow under the symbol folds the indicator and compare rows away (for every chart), so

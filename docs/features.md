@@ -111,7 +111,7 @@ Every country gets the same pages: movers and breadth, the screener with company
 
 All free and public, with automatic fallbacks. OpenWick contacts only the services listed in [`lib/hosts.js`](../lib/hosts.js), each with what it's for, and refuses any other host; the webhooks (and an ntfy server of your own) you set up for alerts are the one exception.
 
-Settings → Status line → Data source and delay adds a line under the chart's symbol: the provider, whether its feed is live, delayed, stale or of unknown timing, and the provider's own quote time in local time when it sends one (never the time of a refresh or a candle's open). It's off by default and hidden during replay.
+Settings → Labels → Data source and delay adds a line under the chart's symbol: the provider, whether its feed is live, delayed, stale or of unknown timing, and the provider's own quote time in local time when it sends one (never the time of a refresh or a candle's open). It's off by default and hidden during replay.
 
 | Market | Sources | Limits |
 |---|---|---|

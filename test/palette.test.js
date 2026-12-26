@@ -92,7 +92,7 @@ test("the palette lists every calculator and every Settings page there is", () =
   assert.ok(calcs.length >= 10);
   for (const id of calcs) assert.ok(list("CALCULATORS").includes(id), `calculator ${id}`);
   const app = src("app.js");
-  const pages = [...app.slice(app.indexOf("const PAGES = [")).split("];")[0].matchAll(/^\s+\["([a-z]+)", loc\(/gm)].map((m) => m[1]);
+  const pages = [...app.slice(app.indexOf("const PAGES = [")).split("];")[0].matchAll(/^\s+\["([a-z]+)", loc\(/gm)].map((m) => m[1]).filter((id) => id !== "h"); // "h": a group heading
   assert.ok(pages.length >= 8);
   for (const id of pages) assert.ok(list("SETTINGS_PAGES").includes(id), `settings page ${id}`);
 });

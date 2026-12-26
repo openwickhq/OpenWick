@@ -156,7 +156,7 @@ class App {
     };
     // The dashed day lines and the shaded trading hours on intraday charts looked jittery when
     // scrolling, and people took them for a fault. Since v0.4.2 they're off, once for everyone;
-    // Settings → Scales and lines and Settings → Canvas turn them back on.
+    // Settings → Scales and Settings → Background turn them back on.
     if (!this.settings.linesOff042) Object.assign(this.settings, { daySeparators: false, nseHours: false, linesOff042: true });
     this.state.settings = this.settings;
     this.moveVolumeToIndicator();
@@ -1688,13 +1688,16 @@ class App {
     const v = { ...DEFAULTS, ...structuredClone(this.settings) };
     const cssVar = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
     const hex = (c, fallback) => (/^#[0-9a-f]{6}$/i.test(c || "") ? c : /^#[0-9a-f]{6}$/i.test(fallback) ? fallback : "#888888");
+    // Two groups: the chart's own look, then the app's. The ids stay as before (links, the palette).
     const PAGES = [
+      ["h", loc("Chart")],
+      ["symbol", loc("Candles"), '<path d="M8 4v16M16 4v16"/><rect x="5.5" y="8" width="5" height="7" rx="1"/><rect x="13.5" y="6" width="5" height="9" rx="1"/>'],
+      ["status", loc("Labels"), '<path d="M4 7h16M4 12h10M4 17h13"/>'],
+      ["scales", loc("Scales"), '<path d="M19 4v16M19 8h-3M19 12h-5M19 16h-3M4 20h12"/>'],
+      ["canvas", loc("Background"), '<rect x="4" y="5" width="16" height="14" rx="1.5"/><path d="M4 12h16M12 5v14"/>'],
+      ["events", loc("Marks"), '<rect x="4" y="5.5" width="16" height="14" rx="1.5"/><path d="M8 3.5v4M16 3.5v4M4 10h16"/>'],
+      ["h", loc("App")],
       ["appearance", loc("Appearance"), '<path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.2 0 1.8-.8 1.8-1.7 0-1.3-1-1.6-1-2.8 0-1 .8-1.6 1.8-1.6h2.2a3.7 3.7 0 0 0 3.7-3.7C20.5 6.6 16.7 3.5 12 3.5z"/><circle cx="7.5" cy="11" r="1.1"/><circle cx="10" cy="7.3" r="1.1"/><circle cx="14.5" cy="7.3" r="1.1"/>'],
-      ["symbol", loc("Symbol"), '<path d="M8 4v16M16 4v16"/><rect x="5.5" y="8" width="5" height="7" rx="1"/><rect x="13.5" y="6" width="5" height="9" rx="1"/>'],
-      ["status", loc("Status line"), '<path d="M4 7h16M4 12h10M4 17h13"/>'],
-      ["scales", loc("Scales and lines"), '<path d="M19 4v16M19 8h-3M19 12h-5M19 16h-3M4 20h12"/>'],
-      ["canvas", loc("Canvas"), '<rect x="4" y="5" width="16" height="14" rx="1.5"/><path d="M4 12h16M12 5v14"/>'],
-      ["events", loc("Events"), '<rect x="4" y="5.5" width="16" height="14" rx="1.5"/><path d="M8 3.5v4M16 3.5v4M4 10h16"/>'],
       ["network", loc("Network"), '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.5 3.6 5.3 3.6 8.5s-1.2 6-3.6 8.5c-2.4-2.5-3.6-5.3-3.6-8.5s1.2-6 3.6-8.5z"/>'],
       ["backup", loc("Backup"), '<path d="M4 7.5h16v11a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5z"/><path d="M3 4.5h18v3H3zM10 11.5h4"/>'],
       ["phonewifi", loc("Phone on Wi-Fi"), '<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/>'],
@@ -1784,7 +1787,7 @@ class App {
       (th.preset ? "" : note(esc(loc("OpenWick starts in Chalk until you pick a theme.")))) +
       TOKEN_GROUPS.map(([g, list]) => head(loc(g)) + list.map(([k, label]) => row(span(loc(label)), thSwatch(k, loc(label)))).join("")).join("") +
       (SYMBOL_COLOURS.some((k) => v[k])
-        ? `<div class="th-warn"><span>${esc(loc("Settings → Symbol has its own candle colours, and they come first."))}</span><button class="btn" data-th-symbol>${esc(loc("Use the theme's candle colours"))}</button></div>`
+        ? `<div class="th-warn"><span>${esc(loc("Settings → Candles has its own colours, and they come first."))}</span><button class="btn" data-th-symbol>${esc(loc("Use the theme's candle colours"))}</button></div>`
         : "") +
       thFoot() + homePic() +
       head(loc("Finance terms")) +
@@ -1840,7 +1843,7 @@ class App {
     })[page];
     const card = this.modal(
       loc("Settings"),
-      `<div class="st"><nav class="st-nav">${PAGES.map(([id, name, icon]) => `<button data-page="${id}" class="${id === page ? "on" : ""}"><svg viewBox="0 0 24 24">${icon}</svg><span>${name}</span></button>`).join("")}</nav><div class="st-body" id="stBody">${body()}</div></div>`,
+      `<div class="st"><nav class="st-nav">${PAGES.map(([id, name, icon]) => (id === "h" ? `<div class="st-nav-h">${esc(name)}</div>` : `<button data-page="${id}" class="${id === page ? "on" : ""}"><svg viewBox="0 0 24 24">${icon}</svg><span>${name}</span></button>`)).join("")}</nav><div class="st-body" id="stBody">${body()}</div></div>`,
       { wide: true, foot: `<button class="btn st-reset" data-reset>${loc("Reset to defaults")}</button><span class="spacer"></span><button class="btn" data-cancel>${loc("Cancel")}</button><button class="btn primary" data-ok>${loc("OK")}</button>` },
     );
     card.classList.add("st-card");
