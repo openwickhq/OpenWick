@@ -22,11 +22,12 @@ if (myPicture) {
   art.classList.add("mine");
   document.querySelector(".art-credit")?.remove();
 } else if (painting.id !== "tulips") {
-  // Another painting hangs as a framed print in both themes, like a photo of your own (site.css).
+  // Another painting takes the tulips' place: fading into the page in the dark theme, a framed print
+  // in the light one (site.css).
   const art = document.querySelector(".hero-art");
   art.style.backgroundImage = `url("${painting.img}")`;
-  art.classList.add("mine");
-  document.querySelector(".art-credit")?.classList.add("framed");
+  art.classList.add("painting");
+  if (painting.bright) art.classList.add("bright");
 }
 
 await mountSite("home");
