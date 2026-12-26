@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   weekOf, weekFromKey, shiftWeek, defaultWeek, reviewReady, inWeek, weekOpen, dateKey,
-  closeAsOf, weekMove, dayMoves, watchlistMoves, portfolioWeek, journalWeek, journalBase, notesWeek, calendarWeek,
+  closeAsOf, weekMove, dayMoves, watchlistMoves, portfolioWeek, journalWeek, journalBase, notesWeek, calendarWeek, journalInsights, journalBefore, beatMarket,
 } from "../public/js/week-review.js";
 
 // Runs fn with the computer's time zone set to tz (Node reads TZ again whenever it changes).
@@ -219,4 +219,51 @@ test("notes and calendar events in the week", () => {
     assert.deepEqual(calendarWeek(ev, shiftWeek(w, 1)).map((e) => e.title), ["Rates", "CPI"]);
     assert.deepEqual(calendarWeek(null, w), []);
   });
+});
+
+test("the journal's week: setups, mistakes cost, days, and the weeks before", () => {
+  inZone("America/New_York", () => {
+    const w = weekFromKey("2026-12-14");
+    const t = (d, h) => new Date(2026, 11, d, h).getTime() / 1000;
+    const fill = (sym, at, side, price) => ({ sym, t: at, side, qty: 10, price, fee: 0, cur: "USD", src: "generic" });
+    const id = (sym, at) => `${sym}@${at}@L`;
+    const fills = [
+      fill("US:AAA", t(15, 10), 1, 100), fill("US:AAA", t(15, 15), -1, 110), // +2R Breakout, Tuesday
+      fill("US:BBB", t(16, 10), 1, 50), fill("US:BBB", t(16, 15), -1, 45), // -2R Pullback, mistake, Wednesday
+      fill("US:CCC", t(16, 11), 1, 20), fill("US:CCC", t(16, 14), -1, 21), // +1R Pullback, Wednesday
+      fill("US:OLD", t(8, 10), 1, 10), fill("US:OLD", t(8, 15), -1, 11), // the week before: +1R
+      fill("US:OLD", t(1, 10), 1, 10), fill("US:OLD", t(1, 15), -1, 9), // two weeks before: -1R
+    ];
+    const doc = { fills, settings: {}, days: { "2026-12-15": { mood: "good" }, "2026-12-16": { note: "Chased the open" }, "2026-12-08": { note: "out of the week" } }, meta: {
+      [id("US:AAA", t(15, 10))]: { stop: 95, setup: "Breakout" },
+      [id("US:BBB", t(16, 10))]: { stop: 47.5, setup: "Pullback", mistakes: ["Chased"] },
+      [id("US:CCC", t(16, 11))]: { stop: 19, setup: "Pullback" },
+      [id("US:OLD", t(8, 10))]: { stop: 9 },
+      [id("US:OLD", t(1, 10))]: { stop: 9 },
+    } };
+    const j = journalWeek(doc, w);
+    const ins = journalInsights(doc, j, w);
+    assert.equal(ins.bestSetup.key, "Breakout");
+    assert.equal(ins.worstSetup.key, "Pullback");
+    assert.ok(Math.abs(ins.mistakeCost + 2) < 1e-9, "the tagged trade lost 2R");
+    assert.deepEqual(Object.keys(ins.days).sort(), ["2026-12-15", "2026-12-16"]);
+    assert.ok(Math.abs(ins.days["2026-12-16"].r + 1) < 1e-9, "Wednesday: -2R and +1R");
+    assert.deepEqual(ins.notes.map((d) => d.key), ["2026-12-15", "2026-12-16"]);
+    const before = journalBefore(doc, w);
+    assert.equal(before.last.trades, 1);
+    assert.equal(before.four.trades, 2);
+    assert.equal(before.four.winRate, 0.5);
+    assert.equal(journalBefore({ fills: [] }, w).last, null);
+    // a mistake-free week with one setup has no worst setup and no cost
+    const clean = journalInsights({}, { rows: j.rows.filter((x) => x.meta.setup === "Breakout") }, w);
+    assert.equal(clean.worstSetup, null);
+    assert.equal(clean.mistakeCost, null);
+  });
+});
+
+test("watchlist symbols against their own market", () => {
+  const rows = [{ symbol: "US:A", m: { pct: 3 } }, { symbol: "US:B", m: { pct: -1 } }, { symbol: "NSE:C", m: { pct: 2 } }, { symbol: "YAHOO:^GSPC", m: { pct: 1 } }, { symbol: "X:D", m: { pct: 9 } }];
+  const benchOf = (s) => (s === "YAHOO:^GSPC" ? { symbol: s, self: true } : s.startsWith("US:") ? { symbol: "SPX" } : s.startsWith("NSE:") ? { symbol: "NIFTY" } : null);
+  const moves = { SPX: { pct: 1 }, NIFTY: { pct: 2.5 } };
+  assert.deepEqual(beatMarket(rows, benchOf, (b) => moves[b] || null), { beat: 1, of: 3 });
 });

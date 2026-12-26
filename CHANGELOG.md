@@ -7,6 +7,7 @@ release on GitHub.
 
 ### Added
 
+- The weekly review opens with a sentence or two summing up the week, compares your portfolio with your market's benchmark and names the holdings that moved it most, counts the watchlist symbols that beat their market, and shows the journal's green days, best and worst setup, mistakes cost, day notes and how win rate, P&L and total R compare with last week and the four-week average.
 - Share cards in the Journal: a picture of one trade (its result in R and %, entry, exit and its chart) or of a month's calendar, wide or square, to copy or download. Money amounts stay off unless you tick them in.
 - The Journal is split into three tabs: Calendar, Trades and Stats, so each part has the page to itself. The summary numbers sit at the top of Stats, and the filters sit on the tab bar and apply to all three. Share buttons are labelled, and the whole page has a calmer look: plain headings, numbers in the page's own font, roomier rows and an open grid of trade figures.
 - Trades can be added to the Journal by hand, for brokers without a supported file: symbol, long or short, quantity, entry and exit, with an optional stop and fees. They can be edited or deleted later.

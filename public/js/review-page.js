@@ -4,14 +4,14 @@
 // and the next week's calendar for your markets. Each part is left out when it has nothing. It opens on
 // the last finished week (week-review.js defaultWeek); the arrows go back a year. "Save image" draws
 // the review on a canvas (PNG), "Copy image" puts that picture on the clipboard (as text where the
-// browser can't copy pictures). No written commentary: only the numbers and what they are.
+// browser can't copy pictures). A summary line on top puts the week in a sentence or two, from the same numbers; no advice.
 import { api, esc, fmtPct, ticker, download } from "./api.js";
 import { $, mountSite, badge, pageUrl, cls } from "./site.js";
 import { loc, lang } from "./i18n.js";
 import { country, countryCode, placeName } from "./country.js";
 import { currencyOf } from "./currency.js";
 import { currencySign, countryByCode } from "../lib/markets.js";
-import { BENCHMARKS, DAY_ORDER } from "./move-facts.js";
+import { BENCHMARKS, DAY_ORDER, benchmarkOf } from "./move-facts.js";
 import { openDailyMoveCard, openMoveCardFor } from "./move-card.js";
 import * as W from "./week-review.js";
 
@@ -100,6 +100,12 @@ async function portfolioPart(w) {
   ]);
   const r = W.portfolioWeek(hs, bars, fx, w, BASE);
   if (!r.rows.length) return null;
+  // Against the home market's benchmark, and the holdings that moved the total most.
+  const bench = BENCHMARKS[countryCode()];
+  const bm = bench ? W.weekMove(await barsOf(bench.symbol), w) : null;
+  const diff = bm && r.pct != null ? r.pct - bm.pct : null;
+  const vs = diff != null ? `${esc(loc("{index} the same week: {pct}", { index: bench.name, pct: fmtPct(bm.pct) }))} · <span class="${cls(diff)}">${esc(loc(diff >= 0 ? "ahead by {n} points" : "behind by {n} points", { n: Math.abs(diff).toFixed(1) }))}</span>` : "";
+  const movers = r.rows.length > 1 ? loc("Moved most by {list}", { list: r.rows.slice(0, 3).map((x) => `${label(x.symbol)} ${money(x.change, BASE, true)}`).join(", ") }) : "";
   const left = (own.portfolio.holdings.length - hs.length) + r.missing.length;
   const rows = r.rows.slice(0, 8).map((x) =>
     `<a class="hw-row wr-row" href="${esc(pageUrl(x.symbol))}">${badge(x.symbol, label(x.symbol))}<span class="hw-name"><b>${esc(label(x.symbol))}</b><small>${esc(money(x.end))}</small></span><span class="wr-amt ${cls(x.change)}">${esc(money(x.change, BASE, true))}</span><span class="hw-ch ${cls(x.pct)}">${fmtPct(x.pct)}</span></a>`).join("");
@@ -107,9 +113,12 @@ async function portfolioPart(w) {
     title: loc("Your portfolio"),
     html: `<div class="panel wr-pf"><div class="wr-big"><b class="${cls(r.change)}">${esc(money(r.change, BASE, true))}</b><span class="hw-ch ${cls(r.pct)}">${fmtPct(r.pct)}</span></div>
       <div class="wr-sub">${esc(loc("Value at the end of the week: {value}", { value: money(r.end) }))}</div>
+      ${vs ? `<div class="wr-sub">${vs}</div>` : ""}${movers ? `<div class="wr-sub">${esc(movers)}</div>` : ""}
       <div class="hw-rows">${rows}</div>
       <p class="wr-note">${esc(loc("Your holdings as they are now, at the closing prices and exchange rates of both weeks. Buys and sells during the week aren't counted."))}${left ? ` ${esc(loc(left === 1 ? "1 holding without a price is left out." : "{n} holdings without a price are left out.", { n: left }))}` : ""}</p></div>`,
+    facts: { pct: r.pct, bench: bm ? { name: bench.name, pct: bm.pct } : null },
     lines: [[loc("Change in value"), `${money(r.change, BASE, true)} (${fmtPct(r.pct)})`, r.change], [loc("Value at the end of the week"), money(r.end)],
+      ...(bm ? [[bench.name, fmtPct(bm.pct), bm.pct]] : []),
       ...r.rows.slice(0, 5).map((x) => [label(x.symbol), `${money(x.change, BASE, true)} (${fmtPct(x.pct)})`, x.change])],
   };
 }
@@ -125,9 +134,14 @@ async function watchlistPart(w) {
   const rows = shown.map(({ symbol, m }, k) =>
     `<div class="hw-row sn-row"><a class="sn-sym" href="${esc(pageUrl(symbol))}">${badge(symbol, label(symbol))}<span class="hw-name"><b>${esc(label(symbol))}</b><small>${esc(m.x != null ? loc("{x}× its usual weekly move", { x: m.x.toFixed(1) }) : "")}</small></span></a><span class="hw-ch ${cls(m.pct)}">${fmtPct(m.pct)}</span><button class="why-btn" data-wl="${k}" title="${esc(loc("Why did it move?"))}">${esc(loc("Why?"))}</button></div>`).join("");
   const up = wlRows.filter((r) => r.m.pct > 0).length, down = wlRows.filter((r) => r.m.pct < 0).length;
+  // Each symbol against its own market's benchmark over the same week.
+  const benchSyms = [...new Set(wlRows.map((x) => benchmarkOf(x.symbol)).filter((b) => b && !b.self).map((b) => b.symbol))];
+  const benchMoves = new Map(await Promise.all(benchSyms.map(async (b) => [b, W.weekMove(await barsOf(b), w)])));
+  const vs = W.beatMarket(wlRows, benchmarkOf, (b) => benchMoves.get(b) || null);
   return {
     title: loc("Your watchlist"),
-    small: `${loc("{n} up", { n: up })} · ${loc("{n} down", { n: down })}`,
+    small: `${loc("{n} up", { n: up })} · ${loc("{n} down", { n: down })}${vs.of ? ` · ${loc("{n} of {m} beat their market", { n: vs.beat, m: vs.of })}` : ""}`,
+    facts: vs,
     html: `<div class="panel hw-list"><div class="hw-rows">${rows}</div>${wlRows.length > WL_SHOWN ? `<div class="hw-more"><button class="hw-toggle" id="wrWlMore">${esc(wlOpen ? loc("Show less") : loc("Show all {n}", { n: wlRows.length }))}</button></div>` : ""}</div>`,
     lines: wlRows.slice(0, 8).map(({ symbol, m }) => [label(symbol), fmtPct(m.pct), m.pct]),
   };
@@ -164,7 +178,8 @@ async function journalPart(w) {
   if (!s.trades && !j.opened) return null;
   // P&L in one currency, at today's rates (as the journal page shows it); per currency while a rate is missing.
   const base = W.journalBase(j.rows, j.settings);
-  const curs = Object.keys(s.byCur).filter((c) => c !== base);
+  const before = W.journalBefore(doc, w), ins = W.journalInsights(doc, j, w);
+  const curs = [...new Set([s.byCur, before.last?.byCur, before.four?.byCur, ...Object.values(ins.days).map((d) => d.net)].flatMap((o) => Object.keys(o || {})))].filter((c) => c !== base);
   const rates = { [base]: 1 };
   if (curs.length) {
     try {
@@ -172,22 +187,45 @@ async function journalPart(w) {
       for (const c of curs) if (q?.[`YAHOO:${c}${base}=X`]?.price > 0) rates[c] = q[`YAHOO:${c}${base}=X`].price;
     } catch { /* per currency */ }
   }
-  const all = Object.keys(s.byCur).every((c) => c in rates);
-  const net = all ? Object.entries(s.byCur).reduce((a, [c, v]) => a + v.net * rates[c], 0) : null;
+  const inBase = (byCur, pick = (v) => v.net) => (byCur && Object.keys(byCur).every((c) => c in rates) ? Object.entries(byCur).reduce((a, [c, v]) => a + pick(v) * rates[c], 0) : null);
+  const net = inBase(s.byCur);
+  // Green days: by R when the day's trades have one, else by P&L at today's rates.
+  const dayVals = Object.values(ins.days).map((d) => (d.r ? d.r : inBase(d.net, (v) => v)));
+  const green = dayVals.filter((v) => v > 0).length;
+  // This week against last week and the average of the four before it.
+  const cmp = (now, last, avg, fmt) => {
+    if (now == null || (last == null && avg == null)) return "";
+    const arrow = last == null ? "" : `<i class="${cls(now - last)}">${now > last ? "▲" : now < last ? "▼" : "="}</i> `;
+    const bits = [last != null ? loc("Last week {v}", { v: fmt(last) }) : "", avg != null ? loc("4-week average {v}", { v: fmt(avg) }) : ""].filter(Boolean);
+    return `<small class="wr-cmp">${arrow}${esc(bits.join(" · "))}</small>`;
+  };
+  const pctText = (v) => `${Math.round(v * 100)}%`;
+  const L = before.last, F = before.four;
+  const cmpWin = s.trades && s.winRate != null ? cmp(s.winRate, L?.winRate ?? null, F?.winRate ?? null, pctText) : "";
+  const cmpR = s.trades ? cmp(s.totalR, L ? L.totalR : null, F ? F.totalR / 4 : null, fmtR) : "";
+  const lastNet = L ? inBase(L.byCur) : null, fourNet = F ? inBase(F.byCur) : null;
+  const cmpNet = s.trades && net != null ? cmp(net, lastNet, fourNet != null ? fourNet / 4 : null, (v) => money(v, base, true)) : "";
   const pnl = net != null ? money(net, base, true) : Object.entries(s.byCur).map(([c, v]) => money(v.net, c, true)).join(" · ") || "—";
   const winRate = s.winRate == null ? "—" : `${Math.round(s.winRate * 100)}%`;
-  const kpi = (k, v, c = "") => `<div class="wr-kpi"><span>${esc(k)}</span><b class="${c}">${esc(v)}</b></div>`;
+  const kpi = (k, v, c = "", extra = "") => `<div class="wr-kpi"><span>${esc(k)}</span><b class="${c}">${esc(v)}</b>${extra}</div>`;
   const tradeText = (x) => `${label(x.trade.sym)} · ${x.trade.side > 0 ? loc("Long") : loc("Short")}`;
   const tradeRow = (head, x) => `<div class="wr-li"><span class="wr-k">${esc(head)}</span><span class="wr-v">${esc(tradeText(x))}</span><b class="${cls(x.r ?? x.trade.net)}">${esc(x.r != null ? fmtR(x.r) : money(x.trade.net, x.trade.cur, true))}</b></div>`;
   // Mistake tags are your own words (Settings in the journal), shown as written.
+  const setupRow = (head, g) => `<div class="wr-li"><span class="wr-k">${esc(head)}</span><span class="wr-v">${esc(g.key)} <small>${esc(loc(g.trades === 1 ? "1 trade" : "{n} trades", { n: g.trades }))}</small></span><b class="${cls(g.totalR)}">${esc(fmtR(g.totalR))}</b></div>`;
+  const MOOD = { good: loc("Good day"), ok: loc("OK"), bad: loc("Off day") };
+  const dayNotes = ins.notes.map((d) => { const h = dayHead(d.key); return `<div class="wr-li wr-day"><span class="wr-k">${esc(`${h.wd} ${h.d}`)}</span><span class="wr-v">${d.mood ? `<b class="wr-mood">${esc(MOOD[d.mood] || d.mood)}</b> ` : ""}${esc(d.note || "")}</span></div>`; }).join("");
   const mistakes = j.mistakes.map((m) => `<div class="wr-li"><span class="wr-v">${esc(m.key)}</span><span class="wr-k">${esc(loc(m.trades === 1 ? "1 trade" : "{n} trades", { n: m.trades }))}</span><b class="${cls(m.totalR)}">${esc(fmtR(m.totalR))}</b></div>`).join("");
   return {
     title: loc("Your journal"),
     small: loc(j.opened === 1 ? "1 trade opened" : "{n} trades opened", { n: j.opened }),
     head: go("/journal", loc("Open the journal")),
-    html: `<div class="panel wr-jn"><div class="wr-kpis">${kpi(loc("Trades closed"), String(s.trades))}${kpi(loc("Win rate"), winRate)}${kpi(loc("P&L"), pnl, cls(net))}${kpi(loc("Average R"), fmtR(s.expectancy), cls(s.expectancy))}${kpi(loc("Total R"), s.trades ? fmtR(s.totalR) : "—", cls(s.totalR))}</div>
-      ${s.trades ? `<div class="wr-cols"><div>${j.best ? tradeRow(loc("Best trade"), j.best) : ""}${j.worst ? tradeRow(loc("Worst trade"), j.worst) : ""}</div>${mistakes ? `<div><div class="wr-h3">${esc(loc("Mistake tags"))}</div>${mistakes}</div>` : ""}</div>` : ""}</div>`,
-    lines: [[loc("Trades closed"), String(s.trades)], [loc("Win rate"), winRate], [loc("P&L"), pnl, net], [loc("Average R"), fmtR(s.expectancy), s.expectancy],
+    html: `<div class="panel wr-jn"><div class="wr-kpis">${kpi(loc("Trades closed"), String(s.trades))}${kpi(loc("Green days"), s.trades ? `${green} / ${dayVals.length}` : "—")}${kpi(loc("Win rate"), winRate, "", cmpWin)}${kpi(loc("P&L"), pnl, cls(net), cmpNet)}${kpi(loc("Average R"), fmtR(s.expectancy), cls(s.expectancy))}${kpi(loc("Total R"), s.trades ? fmtR(s.totalR) : "—", cls(s.totalR), cmpR)}</div>
+      ${s.trades ? `<div class="wr-cols"><div>${j.best ? tradeRow(loc("Best trade"), j.best) : ""}${j.worst ? tradeRow(loc("Worst trade"), j.worst) : ""}${ins.bestSetup ? setupRow(loc("Best setup"), ins.bestSetup) : ""}${ins.worstSetup ? setupRow(loc("Worst setup"), ins.worstSetup) : ""}</div>${mistakes || ins.mistakeCost != null ? `<div><div class="wr-h3">${esc(loc("Mistake tags"))}</div>${mistakes}${ins.mistakeCost != null ? `<div class="wr-li wr-cost"><span class="wr-v">${esc(loc("Mistakes cost"))}</span><b class="${cls(ins.mistakeCost)}">${esc(fmtR(ins.mistakeCost))}</b></div>` : ""}</div>` : ""}</div>` : ""}
+      ${dayNotes ? `<div class="wr-days"><div class="wr-h3">${esc(loc("Day notes"))}</div>${dayNotes}</div>` : ""}</div>`,
+    facts: { trades: s.trades, green, days: dayVals.length, cost: ins.mistakeCost },
+    lines: [[loc("Trades closed"), String(s.trades)], ...(s.trades ? [[loc("Green days"), `${green} / ${dayVals.length}`]] : []), [loc("Win rate"), winRate], [loc("P&L"), pnl, net], [loc("Average R"), fmtR(s.expectancy), s.expectancy],
+      ...(ins.bestSetup ? [[`${loc("Best setup")}: ${ins.bestSetup.key}`, fmtR(ins.bestSetup.totalR), ins.bestSetup.totalR]] : []),
+      ...(ins.mistakeCost != null ? [[loc("Mistakes cost"), fmtR(ins.mistakeCost), ins.mistakeCost]] : []),
       ...j.mistakes.slice(0, 4).map((m) => [m.key, `${m.trades} · ${fmtR(m.totalR)}`, m.totalR])],
   };
 }
@@ -225,6 +263,17 @@ async function aheadPart(w) {
   };
 }
 
+// ---------- the week in a sentence or two, from the parts' numbers ----------
+function summary() {
+  const out = [];
+  const pf = parts.portfolio?.facts, jn = parts.journal?.facts, wl = parts.watchlist?.facts;
+  if (pf?.pct != null) out.push(pf.bench ? loc("Your portfolio: {pct}, against {bench} for the {index}.", { pct: fmtPct(pf.pct), bench: fmtPct(pf.bench.pct), index: pf.bench.name }) : loc("Your portfolio: {pct}.", { pct: fmtPct(pf.pct) }));
+  if (jn?.trades) out.push(loc(jn.trades === 1 ? "1 trade closed, {g} of {d} days green." : "{n} trades closed, {g} of {d} days green.", { n: jn.trades, g: jn.green, d: jn.days }));
+  if (jn?.cost < 0) out.push(loc("Mistakes cost {r}.", { r: fmtR(jn.cost) }));
+  if (wl?.of) out.push(loc("{n} of {m} watchlist symbols beat their market.", { n: wl.beat, m: wl.of }));
+  return out.join(" ");
+}
+
 // ---------- drawing ----------
 const ORDER = ["portfolio", "markets", "watchlist", "journal", "notes", "ahead"];
 const RUN = { portfolio: portfolioPart, markets: marketsPart, watchlist: watchlistPart, journal: journalPart, notes: notesPart, ahead: aheadPart };
@@ -244,7 +293,8 @@ function drawBody() {
     $("#wrBody").innerHTML = loading ? '<div class="skeleton"></div>' : `<div class="panel wr-empty">${esc(loc("Nothing to show for this week: no prices, trades or notes in it."))}</div>`;
     return;
   }
-  $("#wrBody").innerHTML = shown.map((k) => {
+  const sum = summary();
+  $("#wrBody").innerHTML = (sum ? `<p class="wr-sum">${esc(sum)}</p>` : "") + shown.map((k) => {
     const p = parts[k];
     return `<section class="block wr-block" data-part="${k}"><div class="block-head"><h2>${esc(p.title)}${p.small ? ` <small>${esc(p.small)}</small>` : ""}</h2>${p.head || ""}</div>${p.html}</section>`;
   }).join("") + (loading ? '<div class="skeleton wr-more"></div>' : "");
@@ -302,6 +352,7 @@ const shownParts = () => ORDER.filter((k) => parts[k]).map((k) => parts[k]);
 const FOOT = () => loc("Worked out from your own data. Past moves don't predict future ones.");
 function asText() {
   const out = [`OpenWick · ${loc("Weekly review")} · ${rangeText(week)}`, ""];
+  if (summary()) out.push(summary(), "");
   for (const p of shownParts()) {
     out.push(p.title);
     for (const [l, r] of p.lines) out.push(r ? `  ${l}: ${r}` : `  ${l}`);
@@ -318,7 +369,19 @@ function asCanvas() {
   const font = getComputedStyle(document.body).fontFamily || "system-ui, sans-serif";
   const WIDTH = 760, PAD = 40, ROW = 30, S = 2;
   const list = shownParts();
-  const h = PAD + 70 + list.reduce((a, p) => a + 58 + p.lines.length * ROW, 0) + 34 + PAD;
+  // The summary, wrapped to the card's width (by words, or by characters where there are no spaces).
+  const sumLines = [];
+  {
+    const m = document.createElement("canvas").getContext("2d");
+    m.font = `500 15px ${font}`;
+    let line = "";
+    for (const word of summary().split(/(?<=\s)/u).flatMap((wd) => (m.measureText(wd).width > WIDTH - PAD * 2 ? [...wd] : [wd]))) {
+      if (line && m.measureText(line + word).width > WIDTH - PAD * 2) { sumLines.push(line.trim()); line = ""; }
+      line += word;
+    }
+    if (line.trim()) sumLines.push(line.trim());
+  }
+  const h = PAD + 70 + (sumLines.length ? 14 + sumLines.length * 22 : 0) + list.reduce((a, p) => a + 58 + p.lines.length * ROW, 0) + 34 + PAD;
   const cv = document.createElement("canvas");
   cv.width = WIDTH * S;
   cv.height = h * S;
@@ -342,6 +405,10 @@ function asCanvas() {
   y += 26;
   text(`${rangeText(week)}${W.weekOpen(week, NOW()) ? ` (${loc("so far")})` : ""}`, PAD, y, C.muted, "500 15px");
   y += 18;
+  if (sumLines.length) {
+    y += 14;
+    for (const l of sumLines) { y += 22; text(l, PAD, y - 6, C.text, "500 15px"); }
+  }
   for (const p of list) {
     y += 22;
     g.strokeStyle = C.border;

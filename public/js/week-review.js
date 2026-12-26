@@ -4,7 +4,7 @@
 // week is its bars dated Monday to Sunday; journal trades and notes are placed by their own time.
 import { resample } from "../lib/series.js";
 import { moveAt } from "./big-moves.js";
-import { matchTrades, applyCharges, rOf, tradeStats, breakdown, DEFAULT_SETTINGS } from "../lib/journal.js";
+import { matchTrades, applyCharges, rOf, tradeStats, breakdown, dailyPnl, DEFAULT_SETTINGS } from "../lib/journal.js";
 
 const pad = (n) => String(n).padStart(2, "0");
 // A local date as "2026-12-14".
@@ -120,6 +120,43 @@ export function journalWeek(doc, w) {
   const mistakes = breakdown(rows, "mistake").filter((g) => g.key !== "No mistake");
   return { stats: tradeStats(rows), mistakes, best: byScore[0] || null, worst: byScore.length > 1 ? byScore.at(-1) : null, opened, rows, settings };
 }
+// What the journal's week shows beyond its totals: the best and worst named setup by total R (the
+// worst only when it differs), what trades tagged with a mistake cost (their losses in R, as the
+// journal page counts them; null when none is tagged), each day's result (dailyPnl, by the exchange's
+// date) and the notes and moods written for the week's days.
+export function journalInsights(doc, j, w) {
+  const setups = breakdown(j.rows, "setup").filter((g) => g.key !== "No setup" && Number.isFinite(g.totalR)).sort((a, b) => b.totalR - a.totalR);
+  const tagged = j.rows.filter((x) => x.meta.mistakes?.length && x.r != null);
+  return {
+    bestSetup: setups[0] || null,
+    worstSetup: setups.length > 1 && setups.at(-1).totalR < setups[0].totalR ? setups.at(-1) : null,
+    mistakeCost: tagged.length ? tagged.reduce((a, x) => a + Math.min(0, x.r), 0) : null,
+    days: dailyPnl(j.rows),
+    notes: w.days.map((key) => ({ key, ...(doc?.days?.[key] || {}) })).filter((d) => d.note || d.mood),
+  };
+}
+// The weeks before, to compare with: last week's stats, and the four weeks before this one with their
+// trades pooled (so the win rate is over all of them; divide totals by 4 for a week's average). Null
+// when they had no closed trades.
+export function journalBefore(doc, w) {
+  const weeks = [1, 2, 3, 4].map((n) => journalWeek(doc, shiftWeek(w, -n)));
+  const rows = weeks.flatMap((x) => x.rows);
+  return { last: weeks[0].stats.trades ? weeks[0].stats : null, four: rows.length ? tradeStats(rows) : null };
+}
+// How many symbols beat their own market over the week. rows: watchlistMoves; benchOf(symbol): its
+// benchmark ({ symbol, self }) or null; benchMove(benchSymbol): that benchmark's weekMove or null.
+// Benchmarks themselves, and symbols without one, aren't counted.
+export function beatMarket(rows, benchOf, benchMove) {
+  let beat = 0, of = 0;
+  for (const { symbol, m } of rows) {
+    const b = benchOf(symbol), bm = b && !b.self ? benchMove(b.symbol) : null;
+    if (!bm) continue;
+    of++;
+    if (m.pct > bm.pct) beat++;
+  }
+  return { beat, of };
+}
+
 // The currency the journal's totals are shown in: its setting, or the one most of the trades are in.
 export function journalBase(rows, settings) {
   if (settings?.base) return settings.base;
