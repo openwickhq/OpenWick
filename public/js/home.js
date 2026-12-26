@@ -10,19 +10,33 @@ import { recentSymbols } from "./sym-search.js";
 import { trackVisit, visitFrom } from "./last-visit.js";
 import { movesSince } from "./big-moves.js";
 import { openDailyMoveCard } from "./move-card.js";
-import { homePicture } from "./home-picture.js";
+import { homePicture, homePainting } from "./home-picture.js";
 import { reportsWithin } from "./company-dates.js";
 
 // Your own photo in place of the painting, if you picked one (Settings → Appearance).
 const myPicture = homePicture();
+const painting = homePainting();
 if (myPicture) {
   const art = document.querySelector(".hero-art");
   art.style.backgroundImage = `url("${myPicture}")`;
   art.classList.add("mine");
   document.querySelector(".art-credit")?.remove();
+} else if (painting.id !== "tulips") {
+  // Another painting hangs as a framed print in both themes, like a photo of your own (site.css).
+  const art = document.querySelector(".hero-art");
+  art.style.backgroundImage = `url("${painting.img}")`;
+  art.classList.add("mine");
+  document.querySelector(".art-credit")?.classList.add("framed");
 }
 
 await mountSite("home");
+if (!myPicture && painting.id !== "tulips") {
+  const credit = document.querySelector(".art-credit");
+  if (credit) {
+    credit.href = painting.page;
+    credit.innerHTML = `<b>${esc(loc(painting.title))}</b><span>${esc(loc(painting.note))}</span>`;
+  }
+}
 onThemeChange(() => drawTiles());
 wireSearch($("#heroQ"), $("#heroResults"));
 const H = home(), C = country(), INDIA = countryCode() === "IN";

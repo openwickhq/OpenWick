@@ -36,7 +36,7 @@ import { loc, locx, LANGS, lang, savedLang, setLang } from "./i18n.js";
 import { PRICE_X, LOOKBACK, VOL_X, VOL_PRICE_X } from "./big-moves.js";
 import "./selects.js";
 import { initTopbarFit } from "./topbar-fit.js";
-import { homePicture, setHomePicture, clearHomePicture } from "./home-picture.js";
+import { homePicture, setHomePicture, PAINTINGS, homePainting, setHomePainting } from "./home-picture.js";
 import { trackVisit } from "./last-visit.js";
 import { openShareCard } from "./share-card.js";
 import { backupSettings, reloadWithoutSaving } from "./backup-settings.js";
@@ -1792,12 +1792,12 @@ class App {
       note(esc(loc("A dotted line under terms such as P/E, RSI or drawdown in the screener, stock pages, calculators, journal and portfolio. Point at one, or tap it, for a short explanation. Every OpenWick page follows this choice.")));
     const homePic = () => {
       const mine = homePicture();
+      const on = mine ? null : homePainting().id;
+      const tile = (p) => `<button type="button" class="hp-art${p.id === on ? " on" : ""}" data-hp-art="${p.id}" title="${esc(loc(p.title))}" aria-label="${esc(loc(p.title))}" aria-pressed="${p.id === on}" style="background-image:url('${p.img}')"></button>`;
       return head(loc("Home page picture")) +
-        `<div class="hp-row"><span class="hp-thumb${mine ? "" : " hp-default"}"${mine ? ` style="background-image:url('${mine}')"` : ""}></span><div class="hp-acts">` +
-        `<button class="btn" data-hp-pick>${esc(loc("Choose a photo…"))}</button>` +
-        (mine ? `<button class="btn" data-hp-clear>${esc(loc("Use the painting"))}</button>` : "") +
-        `<input type="file" accept="image/*" data-hp-file hidden></div></div>` +
-        note(esc(loc("Your photo hangs in the same frame beside the headline on the home page. It's kept on this computer and changes straight away.")));
+        `<div class="hp-grid">${PAINTINGS.map(tile).join("")}${mine ? `<button type="button" class="hp-art on" data-hp-pick title="${esc(loc("Your photo"))}" aria-label="${esc(loc("Your photo"))}" aria-pressed="true" style="background-image:url('${mine}')"></button>` : ""}</div>` +
+        `<div class="hp-acts"><button class="btn" data-hp-pick>${esc(loc("Choose a photo…"))}</button><input type="file" accept="image/*" data-hp-file hidden></div>` +
+        note(esc(loc("A painting, or a photo of your own, hangs beside the headline on the home page. Every painting is in the public domain. Your photo is kept on this computer.")));
     };
     const thFoot = () =>
       `<div class="th-foot"><button class="btn" data-th-reset ${th.edits[thId()] ? "" : "disabled"}>${esc(loc("Reset to preset"))}</button><span>${esc(loc("Saved on this computer. Every OpenWick page and pop-up uses it."))}</span></div>`;
@@ -1953,8 +1953,9 @@ class App {
     // The home page picture changes straight away, apart from Ok and Cancel (home-picture.js).
     card.addEventListener("click", (e) => {
       if (e.target.closest("[data-hp-pick]")) card.querySelector("[data-hp-file]").click();
-      if (e.target.closest("[data-hp-clear]")) {
-        clearHomePicture();
+      const art = e.target.closest("[data-hp-art]");
+      if (art) {
+        setHomePainting(art.dataset.hpArt);
         draw();
       }
     });

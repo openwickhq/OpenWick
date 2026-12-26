@@ -2351,11 +2351,14 @@ body:has(> .main) :is(.tb, .drawbar button, .side-tabs button, .view-tabs button
 /* "Why did it move?" under a fired alert in the Alerts tab (panels.js). */
 #alLog .al-why { margin-top: 8px; }
 
-/* Settings → Appearance → Home page picture: a small framed preview and its buttons */
-.hp-row { display: flex; align-items: center; gap: 16px; padding: 6px 0; }
-.hp-thumb { flex: none; width: 64px; height: 78px; border: 4px solid #fbf8f1; border-radius: 3px; background: center top / cover no-repeat; box-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 18%, transparent); }
-.hp-thumb.hp-default { background-image: url("/img/tulips-1x.webp"); }
+/* Settings → Appearance → Home page picture */
 .hp-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+/* The paintings to pick from, each a small framed print; the one on the home page is outlined. */
+.hp-grid { display: grid; grid-template-columns: repeat(auto-fill, 58px); gap: 12px; padding: 6px 0 12px; }
+.hp-art { width: 58px; height: 72px; padding: 0; border: 3px solid #fbf8f1; border-radius: 3px; background: center / cover no-repeat; cursor: pointer;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 18%, transparent); }
+.hp-art.on { box-shadow: 0 0 0 2px var(--accent); }
+.hp-art:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* "Find similar past moments" (similar-card.js): the closest past paths of the same symbol, and what followed. */
 .sim-card { position: fixed; z-index: 60; width: 330px; max-width: calc(100vw - 12px); max-height: calc(100vh - 12px); overflow-y: auto; box-sizing: border-box; padding: 12px 14px; background: var(--bg); color: var(--text); border: 1.5px solid var(--card-border); border-radius: 12px; box-shadow: var(--shadow); font-size: 12.5px; }
