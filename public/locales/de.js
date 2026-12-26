@@ -3309,4 +3309,5 @@ export default {
   "The R lost on losing trades you tagged with a mistake, added up: what those mistakes cost in units of risk. Winning trades with a mistake tag count as nothing.": "Das R, das Verlust-Trades mit einem Fehler-Tag verloren haben, zusammengezählt: was diese Fehler in Risikoeinheiten gekostet haben. Gewinn-Trades mit Fehler-Tag zählen als null.",
   "Back to my journal": "Zurück zu meinem Journal",
   "Show money amounts": "Geldbeträge zeigen",
+  "Stats": "Statistik",
 };

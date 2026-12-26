@@ -57,7 +57,14 @@
         <div class="jn-kpis" id="cards"></div>
 
         <!-- the month at a glance: each day's result, and the month or the picked day in numbers -->
-        <section class="jn-panel jn-month">
+        <!-- three tabs, so each part has the page to itself -->
+        <div class="jn-tabs" id="jnTabs" role="tablist">
+          <button type="button" role="tab" data-tab="calendar">Calendar</button>
+          <button type="button" role="tab" data-tab="trades">Trades <span class="jn-tab-n" id="tabCount"></span></button>
+          <button type="button" role="tab" data-tab="stats">Stats</button>
+        </div>
+
+        <section class="jn-panel jn-month" data-pane="calendar">
           <div class="jn-phead"><span class="jn-label">Calendar</span><span class="spacer"></span><button class="jn-ibtn" id="calShare" title="Share card"><svg viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4" /><path d="M8 11H6a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-2" /></svg></button></div>
           <div class="jn-month-body">
             <div class="jn-cal-wrap" id="pCalendar"></div>
@@ -66,7 +73,7 @@
         </section>
 
         <!-- the trades and the one picked, side by side -->
-        <div class="jn-work">
+        <div class="jn-work" data-pane="trades">
           <section class="jn-panel jn-list">
             <div class="jn-phead"><span class="jn-label">Trades</span><span class="jn-count" id="tradeCount"></span><span class="spacer"></span><span class="jn-keys" title="Move through the trades"><kbd>↑</kbd><kbd>↓</kbd></span></div>
             <div class="jn-scroll"><table class="jn-table" id="trades"></table></div>
@@ -112,7 +119,7 @@
         </div>
 
         <!-- how it adds up -->
-        <div class="jn-analytics">
+        <div class="jn-analytics" data-pane="stats">
           <section class="jn-panel jn-perf">
             <div class="jn-phead"><span class="jn-label">Performance</span><span class="spacer"></span><div class="seg small" id="perfTabs"></div></div>
             <div class="jn-perfbody" id="perfBody"></div>

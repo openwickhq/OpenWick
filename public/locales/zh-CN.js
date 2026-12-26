@@ -3309,4 +3309,5 @@ export default {
   "The R lost on losing trades you tagged with a mistake, added up: what those mistakes cost in units of risk. Winning trades with a mistake tag count as nothing.": "把标记了错误的亏损交易所亏的 R 加总：这些错误以风险单位计算的代价。标记了错误的盈利交易记为零。",
   "Back to my journal": "返回我的交易日志",
   "Show money amounts": "显示金额",
+  "Stats": "统计",
 };

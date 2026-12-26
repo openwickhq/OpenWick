@@ -3309,4 +3309,5 @@ export default {
   "The R lost on losing trades you tagged with a mistake, added up: what those mistakes cost in units of risk. Winning trades with a mistake tag count as nothing.": "실수 태그를 단 손실 거래에서 잃은 R의 합계: 그 실수들이 위험 단위로 얼마의 비용이었는지입니다. 실수 태그가 있어도 이익 거래는 0으로 셉니다.",
   "Back to my journal": "내 일지로 돌아가기",
   "Show money amounts": "금액 표시",
+  "Stats": "통계",
 };

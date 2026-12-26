@@ -3309,4 +3309,5 @@ export default {
   "The R lost on losing trades you tagged with a mistake, added up: what those mistakes cost in units of risk. Winning trades with a mistake tag count as nothing.": "ミスのタグを付けた負けトレードで失ったRの合計：それらのミスがリスク単位でいくらかかったか。ミスのタグ付きでも勝ちトレードはゼロとして数えます。",
   "Back to my journal": "自分のトレード日誌に戻る",
   "Show money amounts": "金額を表示",
+  "Stats": "統計",
 };

@@ -130,7 +130,30 @@ let selId = null; // the picked trade
 const ui = { period: "all", q: "", side: "", group: "setup", curve: "R", perf: "equity", month: "", sort: { k: "entry", dir: -1 } };
 try { Object.assign(ui, JSON.parse(localStorage.getItem("ow-journal-ui") || "{}")); } catch { /* defaults */ }
 ui.q = ""; ui.side = ""; ui.month = "";
-const remember = () => { try { localStorage.setItem("ow-journal-ui", JSON.stringify({ period: ui.period, group: ui.group, curve: ui.curve, perf: ui.perf, sort: ui.sort })); } catch { /* fine */ } };
+const remember = () => { try { localStorage.setItem("ow-journal-ui", JSON.stringify({ period: ui.period, group: ui.group, curve: ui.curve, perf: ui.perf, sort: ui.sort, tab: ui.tab })); } catch { /* fine */ } };
+// ---------- tabs: Calendar, Trades and Stats, one at a time under the summary ----------
+const TABS = ["calendar", "trades", "stats"];
+function setTab(t) {
+  if (!TABS.includes(t)) t = "calendar";
+  ui.tab = t;
+  remember();
+  $("#jnTabs").querySelectorAll("[data-tab]").forEach((b) => {
+    b.classList.toggle("on", b.dataset.tab === t);
+    b.setAttribute("aria-selected", String(b.dataset.tab === t));
+  });
+  document.querySelectorAll("[data-pane]").forEach((el) => (el.hidden = el.dataset.pane !== t));
+  if (location.hash.slice(1) !== t) history.replaceState(null, "", `${location.pathname}${location.search}#${t}`);
+  // A chart drawn while its tab was hidden had no width: frame it again now that it shows.
+  requestAnimationFrame(() => {
+    if (t === "trades" && tChart && view && view.shown === view.n) tChart.timeScale().setVisibleLogicalRange({ from: Math.max(-2, view.entryAt - 45), to: Math.min(view.n + 4, view.exitAt + 20) });
+    if (t === "stats" && curveChart && ui.perf === "equity") curveChart.timeScale().fitContent();
+  });
+}
+$("#jnTabs").onclick = (e) => {
+  const b = e.target.closest("[data-tab]");
+  if (b) setTab(b.dataset.tab);
+};
+window.addEventListener("hashchange", () => setTab(location.hash.slice(1)));
 
 const metaOf = (id) => doc.meta[id] || {};
 function setMeta(id, patch) {
@@ -380,6 +403,7 @@ function sorted() {
 function drawTable() {
   order = sorted();
   $("#tradeCount").textContent = shown.length === rows.length ? `${rows.length}` : `${shown.length} / ${rows.length}`;
+  $("#tabCount").textContent = $("#tradeCount").textContent;
   $("#trades").innerHTML = `<thead><tr>${COLS.map(([k, t, c]) => `<th data-k="${k}" class="${c || ""} ${ui.sort.k === k ? "sorted" : ""}">${t}${ui.sort.k === k ? (ui.sort.dir > 0 ? " ↑" : " ↓") : ""}</th>`).join("")}</tr></thead>
     <tbody>${order.map((x, i) => {
       const t = x.trade, m = x.meta;
@@ -583,7 +607,10 @@ $("#pCalendar").addEventListener("click", (e) => {
 });
 $("#perfBody").addEventListener("click", (e) => {
   const dot = e.target.closest("circle[data-id]");
-  if (dot) select(dot.dataset.id, true);
+  if (dot) {
+    setTab("trades");
+    select(dot.dataset.id, true);
+  }
 });
 function pickDay(key) {
   pickedDay = key;
@@ -636,7 +663,10 @@ $("#dayBox").addEventListener("click", (e) => {
     return drawCalendarDots();
   }
   const pick = e.target.closest("[data-pick]");
-  if (pick) select(pick.dataset.pick, true);
+  if (pick) {
+    setTab("trades");
+    select(pick.dataset.pick, true);
+  }
 });
 $("#dayBox").addEventListener("input", (e) => {
   if (e.target.id !== "dayNote") return;
@@ -744,6 +774,7 @@ $("#breakdown").onclick = (e) => {
   if (!tr || !tr.dataset.filter) return;
   ui.q = tr.dataset.filter;
   $("#filterQ").value = ui.q;
+  setTab("trades");
   draw();
   window.scrollTo({ top: 0, behavior: "smooth" });
 };
@@ -1044,6 +1075,7 @@ $("#addForm").addEventListener("submit", async (e) => {
   $("#addDlg").close();
   await save();
   selId = newId;
+  setTab("trades");
   draw();
   if (await loadFx()) draw();
   select(newId, true);
@@ -1287,7 +1319,7 @@ $("#dMistakes").onclick = (e) => {
 $("#dPrev").onclick = () => move(-1);
 $("#dNext").onclick = () => move(1);
 document.addEventListener("keydown", (e) => {
-  if ($("#content").hidden || $("#setDlg").open || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
+  if ($("#content").hidden || ui.tab !== "trades" || $("#setDlg").open || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.key === "ArrowUp" || e.key === "ArrowLeft" || e.key === "k") move(-1);
   else if (e.key === "ArrowDown" || e.key === "ArrowRight" || e.key === "j") move(1);
   else if (e.key === ",") step(-1);
@@ -1467,6 +1499,7 @@ onTheme = () => {
 
 // /journal?trade=<id> picks one trade (from the chart's trade markers); otherwise the newest.
 selId = new URLSearchParams(location.search).get("trade");
+setTab(location.hash.slice(1) || (selId ? "trades" : ui.tab) || "calendar");
 draw();
 if (doc.fills.length) saved(false);
 if (await loadFx()) draw();

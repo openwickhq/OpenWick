@@ -8,6 +8,7 @@ release on GitHub.
 ### Added
 
 - Share cards in the Journal: a picture of one trade (its result in R and %, entry, exit and its chart) or of a month's calendar, wide or square, to copy or download. Money amounts stay off unless you tick them in.
+- The Journal is split into three tabs under the summary: Calendar, Trades and Stats, so each part has the page to itself. The filters and summary apply to all three.
 - Trades can be added to the Journal by hand, for brokers without a supported file: symbol, long or short, quantity, entry and exit, with an optional stop and fees. They can be edited or deleted later.
 - **Learn.** A new page in the menu (☰) for reading Wikipedia's articles on money and markets inside OpenWick: search any term, or start from a reading list of about 80 articles in 11 sections, from saving and inflation to charts, options, crypto and famous crashes. Articles open in the app's language where Wikipedia has them, in a clean layout with their contents beside them, and the ones you read stay on your computer to read again without internet. The home page ends with a few first articles, and the finance tips link to them.
 - **Earnings and dividend dates on stock pages.** A stock's page shows its next earnings date, marked expected until the company confirms it, and its next or last ex-dividend date, for all six markets.
