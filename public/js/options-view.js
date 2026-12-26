@@ -31,8 +31,10 @@ const strikeText = (k) => k.toLocaleString(lang, { maximumFractionDigits: 2 });
 const daysTo = (exp) => Math.max(0, (exp * 1000 - Date.now()) / 86400e3);
 // Years until trading stops in this chain's expiry (expiresAt: e.g. 16:00 New York for US options).
 const yearsLeft = (c) => daysTo(c.expiresAt ?? c.expiry) / 365;
-const expiryText = (exp) => {
-  const d = daysTo(exp);
+// `close`: seconds from an expiry's date to when its trading stops (the same for every expiry of a
+// chain), so the menu counts days the way the Days left card does.
+const expiryText = (exp, close = 0) => {
+  const d = daysTo(exp + close);
   const date = new Date(exp * 1000).toLocaleDateString(lang, { day: "numeric", month: "short", year: new Date(exp * 1000).getUTCFullYear() !== new Date().getUTCFullYear() ? "numeric" : undefined, timeZone: "UTC" });
   return `${date} · ${d < 1 ? loc("today") : loc("{n}d", { n: Math.round(d) })}`;
 };
@@ -89,7 +91,7 @@ export function drawOptions(el, sym, opts = {}) {
     const priceLabel = c.source === "Deribit" ? loc("Futures price") : loc("Price");
     body.innerHTML = `
       <div class="opt-bar">
-        <label>${loc("Expiry")}<select data-o="expiry">${c.expiries.map((e) => `<option value="${e}" ${e === c.expiry ? "selected" : ""}>${esc(expiryText(e))}</option>`).join("")}</select></label>
+        <label>${loc("Expiry")}<select data-o="expiry">${c.expiries.map((e) => `<option value="${e}" ${e === c.expiry ? "selected" : ""}>${esc(expiryText(e, (c.expiresAt ?? c.expiry) - c.expiry))}</option>`).join("")}</select></label>
         <label>${loc("Strikes")}<select data-o="range">${RANGES.map((n) => `<option value="${n}" ${n === state.range ? "selected" : ""}>${n ? loc("{n} each side", { n }) : loc("All")}</option>`).join("")}</select></label>
         <label class="opt-check"><input type="checkbox" data-o="greeks" ${state.greeks ? "checked" : ""}>${loc("All Greeks")}</label>
       </div>
