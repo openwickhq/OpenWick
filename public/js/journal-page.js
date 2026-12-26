@@ -298,18 +298,36 @@ function refreshSoon() {
   }, 350);
 }
 
+// Where each broker keeps its trade file: pick one and only its steps show. The menu names are the
+// brokers' own, in English, as their sites show them. The choice is kept on this computer.
+const BROKER_KEY = "ow.journal.broker";
 function drawHowTo() {
   const tz = esc(doc.settings.ibkrTz || "America/New_York");
-  const b = (name, how) => `<div><b>${name}</b>${how}</div>`;
-  $("#howTo").innerHTML = [
-    b("Binance · Bybit · Coinbase · Kraken", loc("Binance: Orders → Trade History → Export. Bybit: Orders → Spot → Trade History → Export (CSV). Coinbase: Statements → Transaction history (CSV). Kraken: Profile → Documents → Create export → Trades (CSV).")),
-    b("Interactive Brokers", loc("Statements → Activity → CSV, or a Flex Query with Trades (Executions). Times are read as {tz} (Settings).", { tz })),
-    b("Robinhood · Schwab · Webull", loc("Robinhood: Reports and statements → Reports. Schwab: History → Export. Webull: Orders → Export.")),
-    b("Trading 212 · Groww", loc("Trading 212: History → Export (CSV). Groww: Reports → Stocks order history.")),
-    b("Zerodha", loc("Console → Reports → Tradebook → Equity, or F&amp;O. Pick dates from your first trade, then Download (CSV or Excel).")),
-    b(loc("Any other broker"), loc("A CSV with {columns}; {optional} optional. Symbols like {examples}.", { columns: "<code>Date</code>, <code>Time</code>, <code>Symbol</code>, <code>Side</code>, <code>Quantity</code>, <code>Price</code>", optional: "<code>Fees</code>, <code>Currency</code>", examples: "<code>AAPL</code> (US), <code>SHEL.L</code>, <code>7203.T</code>, <code>BINANCE:BTCUSDT</code>" })),
-    `<div class="full">${loc("Buys and sells become trades by themselves: one opens when you go from flat to a position and closes when you're flat again.")} ${DEMO ? loc("Files are read in your browser and stay there.") : loc("Files are read in your browser; the trades are kept in {file} on this computer and sent nowhere.", { file: "<code>data/journal.json</code>" })}</div>`,
-  ].join("");
+  const steps = {
+    binance: ["Binance", "Orders → Trade History → Export"],
+    bybit: ["Bybit", "Orders → Spot → Trade History → Export (CSV)"],
+    coinbase: ["Coinbase", "Statements → Transaction history (CSV)"],
+    groww: ["Groww", "Reports → Stocks order history"],
+    ibkr: ["Interactive Brokers", loc("Statements → Activity → CSV, or a Flex Query with Trades (Executions). Times are read as {tz} (Settings).", { tz })],
+    kraken: ["Kraken", "Profile → Documents → Create export → Trades (CSV)"],
+    robinhood: ["Robinhood", "Reports and statements → Reports"],
+    schwab: ["Schwab", "History → Export"],
+    t212: ["Trading 212", "History → Export (CSV)"],
+    webull: ["Webull", "Orders → Export"],
+    zerodha: ["Zerodha", loc("Console → Reports → Tradebook → Equity, or F&amp;O. Pick dates from your first trade, then Download (CSV or Excel).")],
+    other: [loc("Any other broker"), loc("A CSV with {columns}; {optional} optional. Symbols like {examples}.", { columns: "<code>Date</code>, <code>Time</code>, <code>Symbol</code>, <code>Side</code>, <code>Quantity</code>, <code>Price</code>", optional: "<code>Fees</code>, <code>Currency</code>", examples: "<code>AAPL</code> (US), <code>SHEL.L</code>, <code>7203.T</code>, <code>BINANCE:BTCUSDT</code>" })],
+  };
+  let picked = localStorage.getItem(BROKER_KEY);
+  if (!steps[picked]) picked = "";
+  const opts = `<option value="" ${picked ? "" : "selected"} disabled>${loc("Choose your broker")}</option>` +
+    Object.entries(steps).map(([id, [name]]) => `<option value="${id}" ${id === picked ? "selected" : ""}>${esc(name)}</option>`).join("");
+  const how = picked ? steps[picked][1] : loc("Pick your broker to see where it keeps the file.");
+  $("#howTo").innerHTML = `<div class="jn-bk"><label><b>${loc("Which broker?")}</b><select class="st-select" id="howBroker">${opts}</select></label><p class="jn-bk-how">${how}</p></div>` +
+    `<div class="full">${loc("Buys and sells become trades by themselves: one opens when you go from flat to a position and closes when you're flat again.")} ${DEMO ? loc("Files are read in your browser and stay there.") : loc("Files are read in your browser; the trades are kept in {file} on this computer and sent nowhere.", { file: "<code>data/journal.json</code>" })}</div>`;
+  $("#howBroker").onchange = (e) => {
+    localStorage.setItem(BROKER_KEY, e.target.value);
+    drawHowTo();
+  };
 }
 
 // ---------- key numbers ----------
