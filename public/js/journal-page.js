@@ -977,12 +977,12 @@ function openAdd(t = null) {
 }
 $("#addBtn").onclick = () => openAdd();
 $("#addFirst").onclick = () => openAdd();
-// Suggestions as you type, from the app's symbol search (not in the website demo, which has no server).
+// Suggestions as you type, from the app's symbol search (the website's demo has none: no suggestions).
 let symTimer = null;
 $("#aSym").addEventListener("input", () => {
   clearTimeout(symTimer);
   const q = $("#aSym").value.trim();
-  if (DEMO || q.length < 1 || q.includes(":")) return;
+  if (q.length < 1 || q.includes(":")) return;
   symTimer = setTimeout(async () => {
     try {
       symHits = (await req("GET", `/api/search?q=${encodeURIComponent(q)}`)).slice(0, 8);
@@ -995,8 +995,8 @@ async function symbolOf(raw) {
   const v = raw.trim().toUpperCase();
   if (!v) return "";
   if (v.includes(":")) return v;
-  if (DEMO) return symbolId(v) || "";
-  const hits = await req("GET", `/api/search?q=${encodeURIComponent(v)}`).catch(() => []);
+  const hits = await req("GET", `/api/search?q=${encodeURIComponent(v)}`).catch(() => null);
+  if (!Array.isArray(hits)) return DEMO ? symbolId(v) || "" : ""; // the website's demo: read as typed
   const tick = (h) => String(h.symbol).split(":").pop().replace(/\.[A-Z]+$/, "");
   return (hits.find((h) => tick(h) === v) || hits[0])?.symbol || "";
 }
