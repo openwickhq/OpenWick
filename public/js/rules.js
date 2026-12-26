@@ -183,3 +183,14 @@ export const defaultRule = () => ({
   right: { kind: "ind", id: "ema", params: { length: 50 }, output: "value" },
 });
 
+// The tester rules that trade a coded strategy's position output: long while above 0, short below.
+export function signalRules(id, params = {}) {
+  const ind = { signal: { id, params, output: "position" } };
+  return {
+    indicators: ind,
+    entryLong: [{ left: "signal", op: ">", right: 0 }],
+    exitLong: [{ left: "signal", op: "<=", right: 0 }],
+    entryShort: [{ left: "signal", op: "<", right: 0 }],
+    exitShort: [{ left: "signal", op: ">=", right: 0 }],
+  };
+}

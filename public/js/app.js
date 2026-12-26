@@ -27,7 +27,6 @@ import { History, chartSnapshot, UI_ONLY_SETTINGS } from "./history.js";
 import { UNNAMED, cleanName, layoutEntry, describeLayout } from "./layouts.js";
 import { parseIntervalInput, shortcutSections } from "./keys.js";
 import { FUND_INDICATORS } from "../lib/fund-metrics.js";
-import { openIndicatorPicker as openPicker } from "./ind-picker.js";
 import { openSymbolSearch, rememberSymbol } from "./sym-search.js";
 import { initPickMenus, syncPickMenus } from "./pick-menus.js";
 import { mountChartPalette } from "./palette-chart.js";
@@ -38,7 +37,6 @@ import "./selects.js";
 import { initTopbarFit } from "./topbar-fit.js";
 import { homePicture, setHomePicture, PAINTINGS, homePainting, setHomePainting } from "./home-picture.js";
 import { trackVisit } from "./last-visit.js";
-import { openShareCard } from "./share-card.js";
 import { backupSettings, reloadWithoutSaving } from "./backup-settings.js";
 import { startGlossary, glossaryOn, setGlossary } from "./glossary.js";
 import { phoneSettings } from "./phone-settings.js";
@@ -972,7 +970,7 @@ class App {
       const name = `${ticker(p.cfg.symbol)}-${p.cfg.tf}.png`;
       p.screenshot().toBlob((b) => { if (b) download(name, b); });
     };
-    $("#shareBtn").onclick = () => openShareCard(this.active);
+    $("#shareBtn").onclick = () => import("./share-card.js").then((m) => m.openShareCard(this.active));
     $("#csvBtn").onclick = () => this.exportCsv();
     $("#themeBtn").onclick = () => toggleTheme();
     $("#settingsBtn").onclick = () => this.openSettings();
@@ -1518,7 +1516,7 @@ class App {
   }
 
   openIndicatorPicker() {
-    openPicker(this);
+    import("./ind-picker.js").then((m) => m.openIndicatorPicker(this));
   }
 
   /** Wait for a click on the chart and anchor indicator `uid` there (Anchored VWAP). Escape keeps the current anchor. */

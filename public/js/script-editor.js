@@ -13,6 +13,9 @@ import { backtest } from "../lib/backtest.js";
 import { ask } from "./dialog.js";
 import { loc, locx } from "./i18n.js";
 import { publishScript } from "./community-publish.js";
+import { signalRules } from "./rules.js";
+
+export { signalRules };
 
 const LW = window.LightweightCharts;
 const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
@@ -797,14 +800,3 @@ export async function openScriptEditor(app, { fresh = false, file = null, templa
   ta.focus();
 }
 
-// The tester rules that trade a coded strategy's position output: long while above 0, short below.
-export function signalRules(id, params = {}) {
-  const ind = { signal: { id, params, output: "position" } };
-  return {
-    indicators: ind,
-    entryLong: [{ left: "signal", op: ">", right: 0 }],
-    exitLong: [{ left: "signal", op: "<=", right: 0 }],
-    entryShort: [{ left: "signal", op: "<", right: 0 }],
-    exitShort: [{ left: "signal", op: ">=", right: 0 }],
-  };
-}

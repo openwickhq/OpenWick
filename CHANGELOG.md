@@ -24,7 +24,7 @@ release on GitHub.
 ### Changed
 
 - Coins in the Binance pairs list now have their logos too, not only the top 500, and futures quoted per 1,000 coins (1000PEPE) use the coin's logo.
-- Pages load faster, most of all on the phone over Wi-Fi: the app's files are sent compressed, and files that haven't changed aren't sent again.
+- Pages load faster, most of all on the phone over Wi-Fi: the app's files are sent compressed, files that haven't changed aren't sent again, and the chart page loads the code for its tabs, the script editor, the indicator picker and the share card only when you first open them.
 - **Light mode by default.** OpenWick now starts in the Chalk theme until you pick another, instead of following the computer's light or dark setting. A theme you already picked stays as it is, and Settings → Appearance or the moon button in the top bar switch to Dark or any other theme.
 - **A simpler first chart.** A new install's first chart opens with Volume and a 21-period EMA, without the RSI pane. Indicators adds it back.
 - **Slimmer page headers.** The title at the top of Markets, Screener, News, Journal and the other main pages takes about half the space, so what you came for starts higher.

@@ -17,7 +17,6 @@ import { holidayOn } from "../lib/markets.js";
 import { currencyOf } from "./currency.js";
 import { fiatOf } from "./fx.js";
 import { parseTf } from "../lib/series.js";
-import { openShareCard } from "./share-card.js";
 
 // ---------- the card ----------
 const cache = new Map(); // "symbol|tf" -> { at, limit, bars: Promise }
@@ -107,7 +106,7 @@ export function openMoveCard(pane, time, x, y) {
     symbol: sym, tf: pane.cfg.tf, bars: pane.replay ? pane.bars.slice(0, pane.replay.index + 1) : pane.bars,
     label: pane.app.panels?.labelOf?.(sym), utc: pane.app.settings.utc, fx: pane.fx,
     // A share card of the chart with this bar's facts (share-card.js).
-    share: () => openShareCard(pane, { time }),
+    share: () => import("./share-card.js").then((m) => m.openShareCard(pane, { time })),
     // The dots can be turned off from here, where people meet them (Settings → Marks turns them back on).
     hideDots: pane.app.settings.bigMoves === false ? null : () => {
       const app = pane.app;

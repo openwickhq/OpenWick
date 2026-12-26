@@ -1,10 +1,15 @@
 // Full-screen views of the chart's symbol, picked from the tabs in the middle of the
 // top bar: Chart (the normal workspace), Financials, Seasonals, News, Technicals, Options and Notes.
-import { renderNews, renderSeasonals, renderFinancials } from "./research.js";
-import { drawTechnicals, TECH_TFS } from "./technicals-view.js";
 import { loc, locx } from "./i18n.js";
-import { notesPanel } from "./notes.js";
-import { drawOptions } from "./options-view.js";
+
+// Each view's code loads the first time its tab is opened, so the chart starts with less to load.
+const load = {
+  research: () => import("./research.js"),
+  technicals: () => import("./technicals-view.js"),
+  options: () => import("./options-view.js"),
+  notes: () => import("./notes.js"),
+};
+const PART = { financials: "research", seasonals: "research", news: "research", technicals: "technicals", options: "options", notes: "notes" };
 
 const VIEWS = [
   ["chart", locx("Chart"), '<path d="M4 19h16M7 15V9M11 15V6M15 15v-4M19 15V8"/>'],
@@ -64,26 +69,37 @@ export function initViews(app, P) {
     draw();
   }
 
-  function draw() {
+  async function draw() {
+    const v = current;
     host.innerHTML = '<div class="fv-inner"></div>';
     const el = host.firstChild;
-    if (current === "financials") renderFinancials(el, app);
-    else if (current === "seasonals") renderSeasonals(el, app);
-    else if (current === "news") renderNews(el, app);
-    else if (current === "technicals") renderTechnicals(el);
-    else if (current === "options") {
-      const sym = app.active?.cfg.symbol;
-      drawOptions(el, sym, { stale: () => current !== "options" || app.active?.cfg.symbol !== sym });
+    let m;
+    try {
+      m = await load[PART[v]]();
+    } catch {
+      el.innerHTML = `<p><button type="button" class="btn">${loc("Try again")}</button></p>`;
+      el.querySelector("button").onclick = () => current === v && draw();
+      return;
     }
-    else if (current === "notes") {
+    // Another tab was picked, or this one redrawn, while the code was loading.
+    if (current !== v || host.firstChild !== el) return;
+    if (v === "financials") m.renderFinancials(el, app);
+    else if (v === "seasonals") m.renderSeasonals(el, app);
+    else if (v === "news") m.renderNews(el, app);
+    else if (v === "technicals") renderTechnicals(el, m);
+    else if (v === "options") {
+      const sym = app.active?.cfg.symbol;
+      m.drawOptions(el, sym, { stale: () => current !== "options" || app.active?.cfg.symbol !== sym });
+    }
+    else if (v === "notes") {
       el.classList.add("fv-notes");
-      notes = notesPanel(el, app);
+      notes = m.notesPanel(el, app);
       notes.render();
     }
   }
 
   // ---------- technicals ----------
-  function renderTechnicals(el) {
+  function renderTechnicals(el, { drawTechnicals, TECH_TFS }) {
     const chartTf = app.active?.cfg.tf;
     const sym = app.active?.cfg.symbol;
     drawTechnicals(el, sym, {

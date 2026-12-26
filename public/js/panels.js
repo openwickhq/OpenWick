@@ -19,7 +19,9 @@ import {
   logoImg,
 } from "./api.js";
 import { BY_ID, INDICATORS } from "../lib/indicators.js";
-import { openScriptEditor, signalRules } from "./script-editor.js";
+import { signalRules } from "./rules.js";
+// The script editor loads when it is first opened.
+const openScriptEditor = (...args) => import("./script-editor.js").then((m) => m.openScriptEditor(...args));
 import { marketStatus as sharedStatus } from "./market-status.js";
 import { initViews } from "./views.js";
 import { loadStockCard, stockCardHtml, cardInfo } from "./stock-card.js";
