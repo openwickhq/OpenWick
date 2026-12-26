@@ -313,3 +313,34 @@ kbd { font-family: var(--jn-mono); }
   .jn-breakdown .jn-hbar { display: none; }
   .jn-breakdown .jn-table td, .jn-breakdown .jn-table th { padding: 7px 8px; }
 }
+
+/* ---------- adding a trade by hand ---------- */
+button.jn-link { border: 0; background: transparent; padding: 0; font: inherit; font-size: 13px; cursor: pointer; }
+.jn-add-top { display: grid; grid-template-columns: minmax(0, 1.5fr) auto minmax(0, 1fr); gap: 12px; align-items: end; }
+.jn-add-top.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.jn-add-side { flex-wrap: nowrap; padding: 3px; }
+.jn-add-side button { padding: 5px 12px; }
+.jn-add-side button.on { color: var(--text); background: var(--accent-soft); }
+.jn-add-legs { display: grid; grid-template-columns: auto minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1.2fr); gap: 8px 10px; align-items: center; }
+.jn-add-legs input, .jn-add-top input { width: 100%; box-sizing: border-box; font: inherit; font-size: 13px; color: var(--text); background: var(--input); border: 1px solid var(--border); border-radius: 9px; padding: 7px 10px; outline: 0; min-width: 0; }
+.jn-add-legs input:focus { border-color: var(--accent); }
+.jn-add-hint { color: var(--muted); margin-top: -8px; }
+.jn-add-err { margin: 0; color: var(--down); font-size: 13px; line-height: 1.5; }
+.jn-add-err[hidden] { display: none; }
+@media (max-width: 560px) {
+  .jn-add-top { grid-template-columns: 1fr 1fr; }
+  .jn-add-sym { grid-column: 1 / -1; }
+  .jn-add-legs { gap: 8px 6px; }
+  .jn-add-legs input { padding: 7px 6px; font-size: 12.5px; }
+}
+
+/* ---------- the year as 12 months, above the calendar ---------- */
+.jn-year { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; margin-bottom: 14px; }
+.jn-year .ym { min-width: 0; border: 1px solid var(--border); border-radius: 8px; background: transparent; padding: 5px 7px; text-align: left; font: inherit; font-size: 11px; color: var(--muted); cursor: pointer; }
+.jn-year .ym:hover:not(:disabled) { border-color: var(--muted); }
+.jn-year .ym:disabled { opacity: .45; cursor: default; }
+.jn-year .ym b { display: block; min-height: 15px; font-family: var(--jn-mono); font-size: 11.5px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jn-year .ym.win { background: color-mix(in srgb, var(--up) var(--a, 18%), var(--panel)); border-color: transparent; color: var(--text); }
+.jn-year .ym.loss { background: color-mix(in srgb, var(--down) var(--a, 18%), var(--panel)); border-color: transparent; color: var(--text); }
+.jn-year .ym.on, .jn-year .ym.on:hover { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); }
+@media (max-width: 760px) { .jn-year { grid-template-columns: repeat(6, minmax(0, 1fr)); } }

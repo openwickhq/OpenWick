@@ -24,6 +24,9 @@
         </div>
         <span class="spacer"></span>
         <div class="jn-actions">
+          <button class="jn-btn" id="addBtn" title="Type in a trade yourself">
+            <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>Add a trade
+          </button>
           <button class="jn-btn primary" id="importBtn" title="Add trades from your broker's file">
             <svg viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4M5 15v4h14v-4" /></svg>Import trades
           </button>
@@ -42,6 +45,7 @@
             <b>Drop your broker's trade file here</b>
             <button class="jn-btn primary" id="pick">Choose a file</button>
             <small>CSV or Excel. Read on this computer, never uploaded.</small>
+            <button class="jn-link" id="addFirst" type="button">Or add a trade by hand →</button>
             <a class="jn-link" id="tryDemo" href="/journal?demo=1">Or look around with sample trades →</a>
           </div>
           <div class="jn-brokers" id="howTo"></div>
@@ -74,6 +78,8 @@
               <span class="spacer"></span>
               <button class="jn-ibtn" id="dPrev" title="Newer trade (↑)"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6" /></svg></button>
               <button class="jn-ibtn" id="dNext" title="Older trade (↓)"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" /></svg></button>
+              <button class="jn-btn" id="dEdit" hidden>Edit</button>
+              <button class="jn-btn" id="dDelete" hidden>Delete</button>
               <button class="jn-btn" id="dWhy" title="The day the trade closed (or opened, while it's open): its move next to its market, sector and the news">Why did it move?</button>
               <a class="jn-btn" id="dOpenChart" target="_blank" title="Open on the full chart, with Replay started at the entry">Open on chart</a>
             </div>
@@ -143,6 +149,35 @@
           <span class="spacer"></span>
           <button value="cancel" class="jn-btn">Cancel</button>
           <button value="ok" class="jn-btn primary">Save</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- a trade typed in by hand: the entry and, once it's closed, the exit -->
+    <dialog class="jn-dlg" id="addDlg">
+      <form method="dialog" class="jn-set" id="addForm" novalidate>
+        <h3 id="addTitle">Add a trade</h3>
+        <div class="jn-add-top">
+          <label class="jn-field jn-add-sym"><span class="jn-label">Symbol</span><input id="aSym" list="aSymList" placeholder="AAPL, SHEL, 7203, BTCUSDT…" autocomplete="off" spellcheck="false" /></label>
+          <datalist id="aSymList"></datalist>
+          <div class="jn-field"><span class="jn-label">Side</span><div class="seg small jn-add-side" id="aSide"><button type="button" data-side="1">Long</button><button type="button" data-side="-1">Short</button></div></div>
+          <label class="jn-field"><span class="jn-label">Quantity</span><input id="aQty" type="number" min="0" step="any" inputmode="decimal" /></label>
+        </div>
+        <div class="jn-add-legs">
+          <span></span><span class="jn-label">Date</span><span class="jn-label">Time</span><span class="jn-label">Price</span>
+          <span class="jn-label">Entry</span><input id="aInDate" type="date" aria-label="Entry date" /><input id="aInTime" type="time" aria-label="Entry time" /><input id="aInPx" type="number" min="0" step="any" inputmode="decimal" aria-label="Entry price" />
+          <span class="jn-label">Exit</span><input id="aOutDate" type="date" aria-label="Exit date" /><input id="aOutTime" type="time" aria-label="Exit time" /><input id="aOutPx" type="number" min="0" step="any" inputmode="decimal" aria-label="Exit price" />
+        </div>
+        <small class="jn-add-hint">Leave the exit empty while the trade is still open. The time is optional.</small>
+        <div class="jn-add-top two">
+          <label class="jn-field"><span class="jn-label">Stop price <small>optional</small></span><input id="aStop" type="number" min="0" step="any" inputmode="decimal" /></label>
+          <label class="jn-field"><span class="jn-label">Fees <small>optional</small></span><input id="aFee" type="number" min="0" step="any" inputmode="decimal" /></label>
+        </div>
+        <p class="jn-add-err" id="aErr" hidden></p>
+        <div class="jn-dlg-btns">
+          <span class="spacer"></span>
+          <button value="cancel" class="jn-btn" formnovalidate>Cancel</button>
+          <button type="submit" class="jn-btn primary" id="aSave">Save</button>
         </div>
       </form>
     </dialog>

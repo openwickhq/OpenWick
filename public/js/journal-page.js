@@ -10,6 +10,7 @@
 import {
   readFills, detectBroker, mergeFills, matchTrades, applyCharges, riskOf, rOf, excursion, candlePlan, tradeStats, equityCurve,
   breakdown, dailyPnl, streaks, holdTimes, rHistogram, dayKey, isDerivative, GROUPS, BROKERS, summarise, tzOf, DEFAULT_SETTINGS,
+  manualFills, manualProblems, zonedToUnix, symbolId,
 } from "../lib/journal.js";
 import { readRowsFile } from "./holdings-import.js";
 import { localTime, countryOf, currencySign, plainTicker, exchangeOf } from "../lib/markets.js";
@@ -510,7 +511,9 @@ function drawCalendar() {
     return ($("#pCalendar").innerHTML = `<p class="jn-caption">${loc("No closed trades in this view.")}</p>`);
   }
   $("#dayBox").hidden = false;
-  if (!ui.month || (!keys.some((k) => k.startsWith(ui.month)) && !Object.keys(doc.days).some((k) => k.startsWith(ui.month)))) ui.month = keys.at(-1).slice(0, 7);
+  // Any month from the first trade's to this one can be shown, empty ones too; otherwise the latest.
+  const lo = [keys[0], ...Object.keys(doc.days)].sort()[0].slice(0, 7), hi = [keys.at(-1).slice(0, 7), new Date().toISOString().slice(0, 7)].sort().at(-1);
+  if (!ui.month || ui.month < lo || ui.month > hi) ui.month = keys.at(-1).slice(0, 7);
   const [y, mo] = ui.month.split("-").map(Number);
   const first = new Date(Date.UTC(y, mo - 1, 1)), startDow = (first.getUTCDay() + 6) % 7; // weeks start on Monday
   const inMonth = keys.filter((k) => k.startsWith(ui.month));
@@ -539,8 +542,18 @@ function drawCalendar() {
   }
   const monthName = first.toLocaleString(DATE_LANG, { month: "long", year: "numeric", timeZone: "UTC" });
   const ranked = [...inMonth].sort((a, b) => val(days[b]) - val(days[a]));
+  // The year as 12 months, each green or red by its total; click one to open it.
+  const yearKeys = keys.filter((k) => k.startsWith(`${y}-`));
+  const yMoney = yearKeys.every((k) => toBase(days[k].net) != null);
+  const yFmt = (v) => (yMoney ? money(v, baseCur(), true, true) : fmtR(v, 1));
+  const months = Array.from({ length: 12 }, (_, i) => {
+    const ym = `${y}-${String(i + 1).padStart(2, "0")}`, ks = yearKeys.filter((k) => k.startsWith(ym));
+    return { ym, n: ks.length, v: ks.reduce((a, k) => a + (yMoney ? toBase(days[k].net) : days[k].r), 0), name: new Date(Date.UTC(y, i, 1)).toLocaleString(DATE_LANG, { month: "short", timeZone: "UTC" }) };
+  });
+  const yMax = Math.max(...months.map((m) => Math.abs(m.v)), 1e-9);
+  const yearRow = `<div class="jn-year">${months.map((m) => `<button class="ym ${m.n ? (m.v > 0 ? "win" : m.v < 0 ? "loss" : "") : ""} ${m.ym === ui.month ? "on" : ""}" data-ym="${m.ym}"${m.ym < lo || m.ym > hi ? " disabled" : ""}${m.n ? ` data-a="${Math.round(22 + (Math.abs(m.v) / yMax) * 40)}"` : ""}><span>${esc(m.name)}</span><b>${m.n ? yFmt(m.v) : ""}</b></button>`).join("")}</div>`;
   monthStats = { name: monthName, total, green, n: inMonth.length, trades: inMonth.reduce((a, k) => a + days[k].n, 0), best: ranked[0], worst: ranked.at(-1), val: (k) => val(days[k]), day: (k) => days[k], fmt };
-  $("#pCalendar").innerHTML = `<div class="jn-cal-nav"><button class="jn-ibtn" data-m="-1" title="${loc("Previous month")}">${ICON.left}</button><b>${monthName}</b><button class="jn-ibtn" data-m="1" title="${loc("Next month")}">${ICON.right}</button>
+  $("#pCalendar").innerHTML = `${yearRow}<div class="jn-cal-nav"><button class="jn-ibtn" data-m="-1" title="${loc("Previous month")}">${ICON.left}</button><b>${monthName}</b><button class="jn-ibtn" data-m="1" title="${loc("Next month")}">${ICON.right}</button>
       <span class="sum">${loc("{n} of {of} days green", { n: green, of: inMonth.length })}</span></div>
     <div class="jn-cal">${cells}</div>
     <p class="jn-caption">${loc("By the day each trade closed, in the exchange's own date. Click a day for its trades and a note.")}</p>`;
@@ -554,6 +567,12 @@ $("#pCalendar").addEventListener("click", (e) => {
     const [y, mo] = ui.month.split("-").map(Number);
     const d = new Date(Date.UTC(y, mo - 1 + Number(m.dataset.m), 1));
     ui.month = d.toISOString().slice(0, 7);
+    pickedDay = "";
+    return drawCalendar();
+  }
+  const ym = e.target.closest("[data-ym]");
+  if (ym) {
+    ui.month = ym.dataset.ym;
     pickedDay = "";
     return drawCalendar();
   }
@@ -698,7 +717,7 @@ function drawBreakdown() {
   const maxAbs = Math.max(...groups.map((g) => Math.abs(g.totalR)), 0.0001);
   $("#breakdown").innerHTML = !groups.length
     ? `<p class="jn-caption">&nbsp;${ui.group === "hour" ? loc("No times of day in these trades: the file had dates only.") : loc("No closed trades in this view.")}</p>`
-    : `<table class="jn-table"><thead><tr><th class="l">${libText(GROUPS[ui.group].label)}</th><th>${loc("Trades")}</th><th>${loc("Win")}</th><th>${loc("Avg R")}</th><th>${loc("Total")}</th><th class="jn-hbar"></th></tr></thead><tbody>${groups.map((g) => `<tr data-filter="${esc(ui.group === "symbol" ? label(g.key) : ui.group === "setup" || ui.group === "mistake" ? (/^No /.test(g.key) ? "" : g.key) : "")}">
+    : `<table class="jn-table"><thead><tr><th class="l">${libText(GROUPS[ui.group].label)}</th><th>${loc("Trades")}</th><th data-gloss="winRate">${loc("Win")}</th><th>${loc("Avg R")}</th><th>${loc("Total")}</th><th class="jn-hbar"></th></tr></thead><tbody>${groups.map((g) => `<tr data-filter="${esc(ui.group === "symbol" ? label(g.key) : ui.group === "setup" || ui.group === "mistake" ? (/^No /.test(g.key) ? "" : g.key) : "")}">
       <td class="l">${name(g.key)}</td><td>${g.trades}</td><td>${pct(g.winRate)}</td><td class="${cls(g.expectancy)}">${fmtR(g.expectancy)}</td><td class="${cls(g.totalR)}">${fmtR(g.totalR, 1)}</td>
       <td class="jn-hbar"><span class="${g.totalR >= 0 ? "up" : "down"}" data-w="${Math.round((Math.abs(g.totalR) / maxAbs) * 100)}"></span></td></tr>`).join("")}</tbody></table>`;
   $("#breakdown").querySelectorAll("[data-w]").forEach((el) => (el.style.width = `${el.dataset.w}%`));
@@ -916,6 +935,131 @@ $("#sClear").onclick = async () => {
   draw();
 };
 
+// ---------- a trade added by hand ----------
+// The form makes the trade's fills (lib/journal.js manualFills), kept apart from imported ones by
+// their own imp id; editing replaces them and keeps the trade's tags and note.
+let editing = null; // the trade being edited, or null for a new one
+let symHits = []; // the symbol search's last suggestions
+// manualProblems' messages, marked here for translation.
+locx("Pick a symbol."); locx("Enter the quantity."); locx("Enter the entry date."); locx("Enter the entry price.");
+locx("Enter the exit date, or leave the exit empty while the trade is open."); locx("The exit is before the entry.");
+locx("Enter the exit price, or leave the exit empty while the trade is open.");
+const SIDE = () => Number($("#aSide .on")?.dataset.side || 1);
+const setSide = (v) => $("#aSide").querySelectorAll("button").forEach((b) => b.classList.toggle("on", Number(b.dataset.side) === v));
+$("#aSide").onclick = (e) => {
+  const b = e.target.closest("button");
+  if (b) setSide(Number(b.dataset.side));
+};
+const localParts = (t, sym) => {
+  const l = localTime(tzOf(sym), t * 1000);
+  return { date: l.date, time: `${String(Math.floor(l.mins / 60)).padStart(2, "0")}:${String(l.mins % 60).padStart(2, "0")}` };
+};
+function openAdd(t = null) {
+  editing = t;
+  $("#addTitle").textContent = t ? loc("Edit trade") : loc("Add a trade");
+  $("#aErr").hidden = true;
+  const set = (id, v) => ($(id).value = v ?? "");
+  set("#aSym", t?.sym || "");
+  setSide(t ? t.side : 1);
+  set("#aQty", t ? +t.qty.toFixed(8) : "");
+  const inP = t ? localParts(t.entryTime, t.sym) : { date: new Date().toLocaleDateString("en-CA"), time: "" };
+  set("#aInDate", inP.date);
+  set("#aInTime", t && !t.dateOnly ? inP.time : "");
+  set("#aInPx", t ? +t.avgEntry.toFixed(8) : "");
+  const outP = t?.exitTime ? localParts(t.exitTime, t.sym) : null;
+  set("#aOutDate", outP?.date);
+  set("#aOutTime", outP && !t.dateOnly ? outP.time : "");
+  set("#aOutPx", t?.exitTime ? +t.avgExit.toFixed(8) : "");
+  set("#aStop", t ? metaOf(t.id).stop : "");
+  set("#aFee", t?.fees ? +t.fees.toFixed(8) : "");
+  $("#addDlg").showModal();
+  $(t ? "#aQty" : "#aSym").focus();
+}
+$("#addBtn").onclick = () => openAdd();
+$("#addFirst").onclick = () => openAdd();
+// Suggestions as you type, from the app's symbol search (not in the website demo, which has no server).
+let symTimer = null;
+$("#aSym").addEventListener("input", () => {
+  clearTimeout(symTimer);
+  const q = $("#aSym").value.trim();
+  if (DEMO || q.length < 1 || q.includes(":")) return;
+  symTimer = setTimeout(async () => {
+    try {
+      symHits = (await req("GET", `/api/search?q=${encodeURIComponent(q)}`)).slice(0, 8);
+      $("#aSymList").innerHTML = symHits.map((h) => `<option value="${esc(h.symbol)}">${esc(h.name)} · ${esc(h.exchange)}</option>`).join("");
+    } catch { /* typing still works without suggestions */ }
+  }, 180);
+});
+// What was typed -> a symbol id: a picked suggestion as it is, otherwise the best search match.
+async function symbolOf(raw) {
+  const v = raw.trim().toUpperCase();
+  if (!v) return "";
+  if (v.includes(":")) return v;
+  if (DEMO) return symbolId(v) || "";
+  const hits = await req("GET", `/api/search?q=${encodeURIComponent(v)}`).catch(() => []);
+  const tick = (h) => String(h.symbol).split(":").pop().replace(/\.[A-Z]+$/, "");
+  return (hits.find((h) => tick(h) === v) || hits[0])?.symbol || "";
+}
+const whenOf = (date, time, sym) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date || "");
+  if (!m) return { t: 0 };
+  const [h, mi] = (time || "0:0").split(":").map(Number);
+  return { t: zonedToUnix(+m[1], +m[2], +m[3], h || 0, mi || 0, 0, tzOf(sym)), dateOnly: !time };
+};
+$("#addForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const raw = $("#aSym").value;
+  const sym = await symbolOf(raw);
+  const num = (id) => Number($(id).value) || 0;
+  const hasExit = ["#aOutDate", "#aOutTime", "#aOutPx"].some((id) => $(id).value.trim());
+  const x = {
+    sym, side: SIDE(), qty: num("#aQty"), fee: num("#aFee"),
+    entry: { ...whenOf($("#aInDate").value, $("#aInTime").value, sym), price: num("#aInPx") },
+    exit: hasExit ? { ...whenOf($("#aOutDate").value, $("#aOutTime").value, sym), price: num("#aOutPx") } : null,
+  };
+  const problems = manualProblems(x);
+  if (raw.trim() && !sym) problems[0] = loc("{symbol} isn't on OpenWick's lists. Pick one of the suggestions.", { symbol: raw.trim() });
+  if (problems.length) {
+    $("#aErr").textContent = problems.map((k) => loc(k)).join(" ");
+    $("#aErr").hidden = false;
+    return;
+  }
+  const imp = editing?.imp || `m${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  const fills = manualFills(x, imp);
+  const newId = matchTrades(fills)[0].id;
+  if (editing) {
+    doc.fills = doc.fills.filter((f) => f.imp !== imp);
+    if (editing.id !== newId && doc.meta[editing.id]) {
+      doc.meta[newId] = doc.meta[editing.id];
+      delete doc.meta[editing.id];
+    }
+  }
+  doc.fills = [...doc.fills, ...fills];
+  const stop = num("#aStop");
+  // A changed trade's MAE and MFE are worked out again (fillExcursions).
+  setMeta(newId, { stop: stop > 0 ? stop : undefined, exc: undefined });
+  $("#addDlg").close();
+  await save();
+  selId = newId;
+  draw();
+  if (await loadFx()) draw();
+  select(newId, true);
+  fillExcursions();
+});
+$("#dEdit").onclick = () => {
+  const t = order[cur]?.trade;
+  if (t?.src === "manual") openAdd(t);
+};
+$("#dDelete").onclick = async () => {
+  const t = order[cur]?.trade;
+  if (t?.src !== "manual" || !(await ask(loc("Delete this trade, with its tags and note? This can't be undone."), { ok: loc("Delete"), danger: true }))) return;
+  doc.fills = doc.fills.filter((f) => f.imp !== t.imp);
+  delete doc.meta[t.id];
+  selId = null;
+  await save();
+  draw();
+};
+
 // ---------- the picked trade: chart, replay, tags ----------
 let cur = -1, tChart = null, tSeries = null, tMarkers = null, tLines = [], view = null, playTimer = null, loadedId = null;
 const shift = (t, tz) => t + localTime(tz, t * 1000).offset; // the chart shows the exchange's own clock
@@ -939,13 +1083,14 @@ function select(id, reveal = false) {
   const x = order[i], t = x.trade;
   const name = source.name(t.sym);
   const pnl = t.open && !t.exits.length ? "" : `<span class="pnl ${cls(t.net)}">${money(t.net, t.cur)}</span>`;
-  $("#dTitle").innerHTML = `<b>${esc(label(t.sym))}</b><span class="jn-side big ${t.side > 0 ? "long" : "short"}">${(t.side > 0 ? loc("Long") : loc("Short")).toUpperCase()}</span>${pnl}<span class="muted">${esc(name || market(t.sym))} · ${when(t.entryTime, t.sym, !t.dateOnly)}${t.exitTime ? ` → ${when(t.exitTime, t.sym, !t.dateOnly)}` : " · still open"}</span>`;
+  $("#dTitle").innerHTML = `<b>${esc(label(t.sym))}</b><span class="jn-side big ${t.side > 0 ? "long" : "short"}">${(t.side > 0 ? loc("Long") : loc("Short")).toUpperCase()}</span>${pnl}<span class="muted">${esc(name || market(t.sym))} · ${when(t.entryTime, t.sym, !t.dateOnly)}${t.exitTime ? ` → ${when(t.exitTime, t.sym, !t.dateOnly)}` : ` · ${loc("still open")}`}</span>`;
   $("#dPrev").disabled = i === 0;
   $("#dNext").disabled = i === order.length - 1;
   const a = $("#dOpenChart");
   a.hidden = DEMO || isDerivative(t.sym);
   a.href = `/chart?symbol=${encodeURIComponent(t.sym)}&tf=${chartTf(t)}&replay=${t.entryTime}`;
   $("#dWhy").hidden = a.hidden;
+  $("#dEdit").hidden = $("#dDelete").hidden = t.src !== "manual";
   drawSide();
   if (loadedId !== id) {
     loadedId = id;

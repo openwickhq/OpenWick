@@ -13,7 +13,7 @@ import { EXCHANGES, exchangeOf, localTime } from "./markets.js";
 
 export const BROKERS = {
   zerodha: "Zerodha", ibkr: "Interactive Brokers", binance: "Binance", bybit: "Bybit", coinbase: "Coinbase", kraken: "Kraken", robinhood: "Robinhood",
-  schwab: "Charles Schwab", webull: "Webull", trading212: "Trading 212", groww: "Groww", generic: "CSV",
+  schwab: "Charles Schwab", webull: "Webull", trading212: "Trading 212", groww: "Groww", generic: "CSV", manual: "Added by hand",
 };
 export const DEFAULT_SETTINGS = {
   defaultStopPct: 2, // trades without a stop count 1R as this far from the entry
@@ -485,8 +485,9 @@ export const FILES = {
 
 // ---------- merging an import into what's saved ----------
 // Match and deduplicate within the same broker, symbol and currency. Source identifies
-// the importer, not an account: generic CSVs all share one source.
-const bookKey = (f) => JSON.stringify([f.src || "generic", f.sym, f.cur || "USD"]);
+// the importer, not an account: generic CSVs all share one source. A trade added by hand is a book
+// of its own (its imp id), so two of them in one symbol are never matched together.
+const bookKey = (f) => JSON.stringify([f.src || "generic", f.sym, f.cur || "USD", ...(f.src === "manual" ? [f.imp || ""] : [])]);
 const fillKey = (f) => bookKey(f) + (f.id ? `#${f.id}` : `|${f.t}|${f.side}|${f.qty}|${f.price}`);
 // New fills not already saved. Identical fills without a broker id count as a multiset, so a file
 // with two equal executions keeps both, and importing the same file twice adds nothing.
@@ -505,6 +506,41 @@ export function mergeFills(saved, incoming) {
   return { fills: [...saved, ...added], added: added.length, dupes: incoming.length - added.length };
 }
 
+// ---------- trades added by hand ----------
+// The currency a symbol trades in: its exchange's, or for a crypto or forex pair its quote (USDT,
+// USDC and FDUSD count as USD, as in the broker files).
+export function currencyFor(sym) {
+  const ex = EXCHANGES[exchangeOf(sym)];
+  if (ex?.cur) return ex.cur;
+  const s = String(sym).split(":").pop().replace(/\.P$/, "");
+  if (/^FX:/.test(sym)) return s.slice(3, 6) || "USD";
+  const q = s.match(/(FDUSD|USDT|USDC|USD|EUR|GBP|JPY|TRY|BRL|INR|BTC|ETH)$/)?.[1];
+  return !q || /USD/.test(q) ? "USD" : q;
+}
+
+// A trade typed into the form -> its fills: the entry and, once it's closed, the exit. The fees go
+// on the entry. { sym, side, qty, fee, entry: { t, price, dateOnly }, exit: { t, price, dateOnly } | null }
+export function manualFills(x, imp) {
+  const base = { sym: x.sym, cur: x.cur || currencyFor(x.sym), src: "manual", imp };
+  const fill = (w, side, fee) => ({ ...base, t: w.t, side, qty: x.qty, price: w.price, fee, ...(w.dateOnly ? { dateOnly: true } : {}) });
+  return [fill(x.entry, x.side, Math.abs(x.fee || 0)), ...(x.exit ? [fill(x.exit, -x.side, 0)] : [])];
+}
+
+// What's wrong with a typed trade, as message keys; empty when it can be saved.
+export function manualProblems(x) {
+  const out = [];
+  if (!x.sym) out.push("Pick a symbol.");
+  if (!(x.qty > 0)) out.push("Enter the quantity.");
+  if (!(x.entry?.t > 0)) out.push("Enter the entry date.");
+  if (!(x.entry?.price > 0)) out.push("Enter the entry price.");
+  if (x.exit) {
+    if (!(x.exit.t > 0)) out.push("Enter the exit date, or leave the exit empty while the trade is open.");
+    else if (x.entry?.t > 0 && x.exit.t < x.entry.t) out.push("The exit is before the entry.");
+    if (!(x.exit.price > 0)) out.push("Enter the exit price, or leave the exit empty while the trade is open.");
+  }
+  return out;
+}
+
 // ---------- fills -> trades ----------
 export function matchTrades(fills) {
   const books = new Map();
@@ -518,7 +554,7 @@ export function matchTrades(fills) {
     list.sort((a, b) => a.t - b.t || a.k - b.k);
     let pos = 0, cur = null;
     const open = (f, qty) => {
-      cur = { sym: f.sym, side: f.side, cur: f.cur, src: f.src, ...(f.kind ? { kind: f.kind } : {}), entries: [], exits: [], dateOnly: false };
+      cur = { sym: f.sym, side: f.side, cur: f.cur, src: f.src, ...(f.kind ? { kind: f.kind } : {}), ...(f.src === "manual" ? { imp: f.imp } : {}), entries: [], exits: [], dateOnly: false };
       add(f, qty, "entries");
     };
     const add = (f, qty, kind) => {

@@ -7,6 +7,7 @@ release on GitHub.
 
 ### Added
 
+- Trades can be added to the Journal by hand, for brokers without a supported file: symbol, long or short, quantity, entry and exit, with an optional stop and fees. They can be edited or deleted later.
 - **Learn.** A new page in the menu (☰) for reading Wikipedia's articles on money and markets inside OpenWick: search any term, or start from a reading list of about 80 articles in 11 sections, from saving and inflation to charts, options, crypto and famous crashes. Articles open in the app's language where Wikipedia has them, in a clean layout with their contents beside them, and the ones you read stay on your computer to read again without internet. The home page ends with a few first articles, and the finance tips link to them.
 - **Earnings and dividend dates on stock pages.** A stock's page shows its next earnings date, marked expected until the company confirms it, and its next or last ex-dividend date, for all six markets.
 - **Earnings on the chart.** Daily, weekly and monthly stock charts mark the last four quarterly reports with an E, green when earnings per share beat the analysts' estimate and red when they fell short, and show the next report's date after the last bar. Turn it off under Settings, Marks.
@@ -25,7 +26,7 @@ release on GitHub.
 
 - Coins in the Binance pairs list now have their logos too, not only the top 500, and futures quoted per 1,000 coins (1000PEPE) use the coin's logo.
 - Pages load faster, most of all on the phone over Wi-Fi: the app's files are sent compressed, files that haven't changed aren't sent again, and the chart page loads the code for its tabs, the script editor, the indicator picker and the share card only when you first open them.
-- The Journal shows a month calendar right under the summary, each day green or red by its result, with the month's best, worst and average day beside it. Click a day for its trades, how it went and a note.
+- The Journal shows a month calendar right under the summary, each day green or red by its result, with the month's best, worst and average day beside it and the year as 12 months above it. Click a day for its trades, how it went and a note. Captured and Mistakes cost now have plain explanations too.
 - **Light mode by default.** OpenWick now starts in the Chalk theme until you pick another, instead of following the computer's light or dark setting. A theme you already picked stays as it is, and Settings → Appearance or the moon button in the top bar switch to Dark or any other theme.
 - **A simpler first chart.** A new install's first chart opens with Volume and a 21-period EMA, without the RSI pane. Indicators adds it back.
 - **Slimmer page headers.** The title at the top of Markets, Screener, News, Journal and the other main pages takes about half the space, so what you came for starts higher.

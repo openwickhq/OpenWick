@@ -8,7 +8,7 @@ import { loc } from "../public/js/i18n.js";
 import {
   indiaCharges, applyCharges, dailyPnl, streaks, holdTimes, rHistogram, dayKey, tzOf,
   readFills, detectBroker, parseWhen, zonedToUnix, symbolId, mergeFills, matchTrades, riskOf, rOf,
-  excursion, candlePlan, tradeStats, equityCurve, breakdown, BROKERS, summarise,
+  excursion, candlePlan, tradeStats, equityCurve, breakdown, BROKERS, summarise, manualFills, manualProblems, currencyFor,
 } from "../public/lib/journal.js";
 import { demoJournal, demoCandles } from "../public/js/journal-demo.js";
 
@@ -517,4 +517,26 @@ test("daily P&L, streaks, hold times and the R distribution", () => {
   const bins = rHistogram(rows, 0.5);
   assert.equal(bins.reduce((a, b) => a + b.n, 0), 5);
   assert.equal(bins[0].from, -1);
+});
+
+test("trades added by hand: their fills, their own book, the currency and what's missing", () => {
+  const entry = { t: zonedToUnix(2026, 11, 2, 10, 0, 0, "America/New_York"), price: 100 };
+  const exit = { t: zonedToUnix(2026, 11, 4, 0, 0, 0, "America/New_York"), price: 110, dateOnly: true };
+  const a = manualFills({ sym: "US:AAPL", side: 1, qty: 10, fee: 2, entry, exit }, "ma");
+  assert.deepEqual(a.map((f) => [f.side, f.qty, f.price, f.fee, f.cur, f.src, f.imp, !!f.dateOnly]), [[1, 10, 100, 2, "USD", "manual", "ma", false], [-1, 10, 110, 0, "USD", "manual", "ma", true]]);
+  // Two overlapping trades in one symbol stay two trades, each with its own result.
+  const b = manualFills({ sym: "US:AAPL", side: -1, qty: 5, entry: { t: entry.t + 3600, price: 105 }, exit: { t: entry.t + 7200, price: 100 } }, "mb");
+  const trades = matchTrades([...a, ...b]);
+  assert.equal(trades.length, 2);
+  assert.deepEqual(trades.map((t) => [t.side, t.imp, Math.round(t.net)]).sort(), [[-1, "mb", 25], [1, "ma", 98]]);
+  // Still open: no exit fill, an open trade.
+  const open = matchTrades(manualFills({ sym: "BINANCE:BTCUSDT", side: 1, qty: 0.5, entry: { t: entry.t, price: 90000 }, exit: null }, "mc"));
+  assert.equal(open.length, 1);
+  assert.equal(open[0].open, true);
+  assert.equal(open[0].cur, "USD");
+  assert.equal(BROKERS.manual, "Added by hand");
+  assert.deepEqual(["YAHOO:SHEL.L", "YAHOO:7203.T", "YAHOO:SAP.DE", "YAHOO:0700.HK", "YAHOO:RELIANCE.NS", "BINANCE:ETHBTC", "BINANCE:SOLUSDC", "FX:EURJPY"].map(currencyFor), ["GBP", "JPY", "EUR", "HKD", "INR", "BTC", "USD", "JPY"]);
+  assert.deepEqual(manualProblems({ sym: "US:AAPL", side: 1, qty: 1, entry, exit }), []);
+  assert.deepEqual(manualProblems({ sym: "", side: 1, qty: 0, entry: {}, exit: null }), ["Pick a symbol.", "Enter the quantity.", "Enter the entry date.", "Enter the entry price."]);
+  assert.deepEqual(manualProblems({ sym: "US:AAPL", side: 1, qty: 1, entry, exit: { t: entry.t - 86400, price: 1 } }), ["The exit is before the entry."]);
 });
