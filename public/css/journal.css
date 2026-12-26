@@ -163,27 +163,26 @@ kbd { font-family: var(--jn-mono); }
 .jn-cal-nav b { font-size: 14px; min-width: 120px; }
 .jn-cal-nav .jn-ibtn { width: 28px; height: 28px; }
 .jn-cal-nav .sum { margin-left: auto; font-family: var(--jn-mono); font-size: 12px; color: var(--muted); }
-/* The days as one block: solid green or red for a day that made or lost money, the days parted by
-   clear dark lines (the panel's darkest shade in dark themes). */
-.jn-month { --cal-line: color-mix(in srgb, var(--text) 82%, var(--panel)); --cal-cell: var(--panel); }
-[data-theme="dark"] .jn-month { --cal-line: var(--bg); --cal-cell: color-mix(in srgb, var(--text) 7%, var(--panel)); }
-.jn-cal-h, .jn-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)) minmax(0, .95fr); }
-.jn-cal-h { padding: 0 3px 6px; }
-.jn-cal { gap: 2px; background: var(--cal-line); border: 2px solid var(--cal-line); border-radius: 12px; overflow: hidden; }
+/* The days as rounded boxes, each with a clear edge; a day that made or lost money is tinted green or
+   red (one shade for all, whatever the size) with its figure in strong green or red. */
+.jn-month { --cal-edge: color-mix(in srgb, var(--text) 16%, var(--panel)); --cal-up: color-mix(in srgb, var(--up) 90%, var(--text)); --cal-down: color-mix(in srgb, var(--down) 90%, var(--text)); }
+.jn-cal-h, .jn-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)) minmax(0, .95fr); gap: 5px; }
+.jn-cal-h { padding-bottom: 6px; }
 .jn-cal-h .h { font-size: 10.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); text-align: center; }
-.jn-cal .d { position: relative; min-height: 64px; display: flex; flex-direction: column; gap: 1px; border: 0; border-radius: 0; background: var(--cal-cell); padding: 6px 8px 7px; font-size: 12px; color: var(--muted); text-align: left; font-family: inherit; }
+.jn-cal .d { position: relative; min-height: 70px; display: flex; flex-direction: column; align-items: stretch; gap: 1px; border-radius: 10px; background: var(--panel); padding: 7px 9px 8px; font-size: 12px; color: var(--muted); border: 1.5px solid var(--cal-edge); text-align: left; font-family: inherit; }
 .jn-cal .d .dn { font-size: 11.5px; font-weight: 600; }
-.jn-cal .d.out { color: transparent; }
-.jn-cal .d.out .dn { color: var(--muted); opacity: .35; }
+.jn-cal .d.out { opacity: .3; border-color: transparent; background: transparent; }
 .jn-cal .d.has { cursor: pointer; }
-.jn-cal .d.has:hover { box-shadow: inset 0 0 0 2px var(--muted); }
-.jn-cal .d.sel, .jn-cal .d.sel:hover { box-shadow: inset 0 0 0 3px var(--text); }
-.jn-cal .d.win { background: var(--up); color: #fff; }
-.jn-cal .d.loss { background: var(--down); color: #fff; }
-.jn-cal .d .p { margin-top: auto; font-family: var(--jn-mono); font-weight: 800; font-size: 15.5px; letter-spacing: -.02em; line-height: 1.15; color: inherit; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.jn-cal .d .n { font-size: 10.5px; color: inherit; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.jn-cal .d .note { position: absolute; top: 9px; right: 9px; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .8; }
-.jn-cal .wk { background: var(--cal-cell); padding: 6px 9px; font-family: var(--jn-mono); font-size: 13.5px; font-weight: 800; display: flex; flex-direction: column; justify-content: center; align-items: flex-end; gap: 1px; }
+.jn-cal .d.has:hover { border-color: var(--muted); }
+.jn-cal .d.sel, .jn-cal .d.sel:hover { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); }
+.jn-cal .d.win { background: color-mix(in srgb, var(--up) 14%, var(--panel)); border-color: color-mix(in srgb, var(--up) 60%, var(--panel)); color: var(--cal-up); }
+.jn-cal .d.loss { background: color-mix(in srgb, var(--down) 14%, var(--panel)); border-color: color-mix(in srgb, var(--down) 60%, var(--panel)); color: var(--cal-down); }
+.jn-cal .d .p { margin-top: auto; font-family: var(--jn-mono); font-weight: 800; font-size: 16px; letter-spacing: -.02em; line-height: 1.15; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jn-cal .d.win .p { color: var(--cal-up); }
+.jn-cal .d.loss .p { color: var(--cal-down); }
+.jn-cal .d .n { font-size: 10.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jn-cal .d .note { position: absolute; top: 9px; right: 9px; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .7; }
+.jn-cal .wk { border-radius: 10px; padding: 7px 9px; font-family: var(--jn-mono); font-size: 13.5px; font-weight: 800; display: flex; flex-direction: column; justify-content: center; align-items: flex-end; gap: 1px; border: 1.5px dashed var(--cal-edge); }
 .jn-cal .wk small { font-family: inherit; font-weight: 400; color: var(--muted); font-size: 10.5px; }
 .jn-month { margin-bottom: 14px; }
 .jn-month-body { display: grid; grid-template-columns: minmax(0, 1fr) 300px; }
@@ -292,7 +291,8 @@ kbd { font-family: var(--jn-mono); }
   .jn-facts > div:nth-child(3) { border-left: 0; }
   .jn-facts > div:nth-child(n+3) { border-top: 1px solid var(--border); }
   .jn-search input { width: 120px; }
-  .jn-cal .d { min-height: 50px; padding: 4px 5px; }
+  .jn-cal, .jn-cal-h { gap: 3px; }
+  .jn-cal .d { min-height: 50px; padding: 4px 5px; border-radius: 7px; }
   .jn-cal .d .dn { font-size: 10.5px; }
   .jn-cal .d .n { display: none; }
   .jn-cal-wrap { padding: 10px; }
@@ -349,8 +349,9 @@ button.jn-link { border: 0; background: transparent; padding: 0; font: inherit; 
 .jn-year .ym:hover:not(:disabled) { border-color: var(--muted); }
 .jn-year .ym:disabled { opacity: .45; cursor: default; }
 .jn-year .ym b { display: block; min-height: 15px; font-family: var(--jn-mono); font-size: 11.5px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.jn-year .ym.win { background: var(--up); border-color: var(--up); color: #fff; }
-.jn-year .ym.loss { background: var(--down); border-color: var(--down); color: #fff; }
-.jn-year .ym.win b, .jn-year .ym.loss b { color: #fff; font-weight: 800; }
-.jn-year .ym.on, .jn-year .ym.on:hover { border-color: var(--text); box-shadow: 0 0 0 1.5px var(--text); }
+.jn-year .ym.win { background: color-mix(in srgb, var(--up) 14%, var(--panel)); border-color: color-mix(in srgb, var(--up) 60%, var(--panel)); }
+.jn-year .ym.win b { color: color-mix(in srgb, var(--up) 90%, var(--text)); }
+.jn-year .ym.loss { background: color-mix(in srgb, var(--down) 14%, var(--panel)); border-color: color-mix(in srgb, var(--down) 60%, var(--panel)); }
+.jn-year .ym.loss b { color: color-mix(in srgb, var(--down) 90%, var(--text)); }
+.jn-year .ym.on, .jn-year .ym.on:hover { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); }
 @media (max-width: 760px) { .jn-year { grid-template-columns: repeat(6, minmax(0, 1fr)); } }

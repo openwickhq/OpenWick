@@ -297,53 +297,33 @@ export async function drawMonthCard(m, opts) {
     m.sub.forEach(([k, v], i) => stat(ctx, c, k, v, P + i * ((w - 2 * P) / m.sub.length), 330, (w - 2 * P) / m.sub.length - 20, c.text, 32));
     grid = { x: P, y: 470, w: w - 2 * P, h: h - 470 - P };
   }
-  // the calendar: one block, solid green or red days, parted by clear dark lines as on the page
-  const dark = document.documentElement.dataset.theme === "dark";
-  const rows = Math.ceil(m.cells.length / 7), gap = 3, headH = 40;
-  const cw = (grid.w - gap * 8) / 7, ch = Math.min(140, (grid.h - headH - gap * (rows + 1)) / rows);
+  // the calendar
+  const rows = Math.ceil(m.cells.length / 7), gap = 10, headH = 36;
+  const cw = (grid.w - gap * 6) / 7, ch = Math.min(150, (grid.h - headH - gap * (rows - 1)) / rows);
   ctx.font = `600 18px ${c.sans}`;
   ctx.fillStyle = c.muted;
   ctx.textAlign = "center";
-  m.dayNames.forEach((d, i) => ctx.fillText(d.toUpperCase(), grid.x + gap + i * (cw + gap) + cw / 2, grid.y + 22));
+  m.dayNames.forEach((d, i) => ctx.fillText(d.toUpperCase(), grid.x + i * (cw + gap) + cw / 2, grid.y + 22));
   ctx.textAlign = "left";
-  const bx = grid.x, by = grid.y + headH, bw = grid.w, bh = rows * ch + (rows + 1) * gap;
-  ctx.save();
-  roundRect(ctx, bx, by, bw, bh, 18);
-  ctx.clip();
-  ctx.fillStyle = dark ? c.bg : c.text;
-  ctx.fillRect(bx, by, bw, bh);
-  if (!dark) {
-    // light themes: the text colour softened a little, as on the page
-    ctx.fillStyle = c.panel;
-    ctx.globalAlpha = 0.18;
-    ctx.fillRect(bx, by, bw, bh);
-    ctx.globalAlpha = 1;
-  }
   m.cells.forEach((d, i) => {
-    const x = bx + gap + (i % 7) * (cw + gap), y = by + gap + Math.floor(i / 7) * (ch + gap);
-    const v = opts.money && d.money ? d.money : d.r, sign = d.out ? 0 : opts.money && d.money ? d.mSign : d.rSign;
-    ctx.beginPath();
-    ctx.rect(x, y, cw, ch);
-    if (sign) {
-      ctx.fillStyle = tone(c, sign);
-      ctx.fill();
-    } else {
-      ctx.fillStyle = c.panel;
-      ctx.fill();
-      if (dark) paint(ctx, c.text, 0.07);
-    }
+    const x = grid.x + (i % 7) * (cw + gap), y = grid.y + headH + Math.floor(i / 7) * (ch + gap);
     if (d.out) return;
+    const v = opts.money && d.money ? d.money : d.r, sign = opts.money && d.money ? d.mSign : d.rSign;
+    const col = tone(c, sign);
+    roundRect(ctx, x, y, cw, ch, 14);
+    if (sign) paint(ctx, col, 0.13);
+    ctx.lineWidth = 2;
+    paint(ctx, sign ? col : c.border, sign ? 0.55 : 1, "stroke");
     ctx.textBaseline = "alphabetic";
-    ctx.font = `700 20px ${c.sans}`;
-    ctx.fillStyle = sign ? "#ffffff" : c.muted;
+    ctx.font = `600 20px ${c.sans}`;
+    ctx.fillStyle = sign ? col : c.muted;
     ctx.fillText(String(d.day), x + 14, y + 32);
-    if (v && sign) {
-      fitSize(ctx, v, (s) => `800 ${s}px ${c.mono}`, Math.min(32, ch * 0.3), cw - 24);
-      ctx.fillStyle = "#ffffff";
+    if (v) {
+      fitSize(ctx, v, (s) => `800 ${s}px ${c.mono}`, Math.min(30, ch * 0.3), cw - 24);
+      ctx.fillStyle = col;
       ctx.fillText(v, x + 12, y + ch - 18);
     }
   });
-  ctx.restore();
   return cv;
 }
 
