@@ -12,6 +12,7 @@ import { movesSince } from "./big-moves.js";
 import { openDailyMoveCard } from "./move-card.js";
 import { homePicture, homePainting } from "./home-picture.js";
 import { reportsWithin } from "./company-dates.js";
+import { learnHref, preferredWiki, titleText } from "./learn-link.js";
 
 // Your own photo in place of the painting, if you picked one (Settings → Appearance).
 const myPicture = homePicture();
@@ -420,3 +421,20 @@ setInterval(async () => {
 // The country's movers, breadth and sectors once a minute (the server's lists are a minute old at most).
 setInterval(() => !document.hidden && loadIndia(), 60e3);
 
+// Learn the basics: a few first articles from Learn's reading list, by their titles in the Wikipedia
+// Learn reads (the app's language unless picked there). Hidden when the list can't be had.
+const LEARN_PICKS = ["Compound interest", "Inflation", "Diversification (finance)", "Candlestick chart", "Price–earnings ratio", "Exchange-traded fund", "Bitcoin", "Tulip mania"];
+(async () => {
+  const w = preferredWiki();
+  let t;
+  try {
+    t = await api.get(`/api/learn/topics?w=${w}`);
+  } catch {
+    return;
+  }
+  const items = new Map(t.sections.flatMap((s) => s.items).map((it) => [it.en, it]));
+  const picks = LEARN_PICKS.map((en) => items.get(en)).filter((it) => it?.title);
+  if (picks.length < 4) return;
+  $("#learnRow").innerHTML = picks.map((it) => `<a class="learn-chip" href="${esc(learnHref(it.title, { w }))}">${esc(titleText(it.title))}</a>`).join("");
+  $("#learnBlock").hidden = false;
+})();

@@ -3279,4 +3279,6 @@ export default {
   "Options and futures": "옵션과 선물",
   "The economy": "경제",
   "Bubbles and crashes": "거품과 폭락",
+  "Learn the basics": "기초 배우기",
+  "Open Learn": "배우기 열기",
 };

@@ -37,5 +37,6 @@ export function learnHref(title, { w = preferredWiki(), en = false } = {}) {
 }
 // The id a section heading has in Learn (lib/learn.js anchor()).
 export const sectionId = (name) => `s-${String(name).replace(/ /g, "_")}`.replace(/[^\w\-.:%\u00a0-\uffff]/gu, "_").slice(0, 120);
-// What to call an article that is a section of another: the section's name.
-export const titleText = (title) => String(title).split("#").pop();
+// What to call an article in a list: a section of another by the section's name, and without the
+// bracket Wikipedia adds to tell same-named articles apart ("Bond (finance)" → "Bond").
+export const titleText = (title) => String(title).split("#").pop().replace(/\s*[(（][^()（）]+[)）]$/u, "") || String(title);

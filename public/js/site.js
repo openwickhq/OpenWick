@@ -50,7 +50,6 @@ const LINKS = [
   ["journal", "/journal", loc("Journal")],
   ["calculators", "/calculators", loc("Calculators")],
   ["practice", "/practice", loc("Practice")],
-  ["learn", "/learn", loc("Learn")],
 ];
 const MENU_ICON = '<svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" /></svg>';
 const MOON_ICON = '<svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" /></svg>';
@@ -286,7 +285,7 @@ function openLangMenu(btn) {
   wireMenu(m, btn);
 }
 
-// The site menu (☰, before the brand): Portfolio, Notes, Practice, the language and Settings, and on a narrow
+// The site menu (☰, before the brand): Portfolio, Net worth, Notes, Weekly review, Learn, the language and Settings, and on a narrow
 // window the page links too. The language row opens the list of languages in the same panel, with a
 // way back; Settings opens the chart's Settings window.
 const MM = {
@@ -317,7 +316,7 @@ function menuMain(active, header) {
   const hidden = (sel) => { const el = header.querySelector(sel); return !el || !el.offsetParent; };
   const pages = hidden(".h-links") ? [...LINKS, ...(hidden(".h-btn") ? [["chart", "/chart", loc("Charts")]] : [])] : [];
   return (pages.length ? pages.map(link).join("") + '<div class="mm-sep"></div>' : "") +
-    [["portfolio", "/portfolio", loc("Portfolio")], ["networth", "/net-worth", loc("Net worth")], ["notes", "/notes", loc("Notes")], ["review", "/review", loc("Weekly review")]].map(link).join("") +
+    [["portfolio", "/portfolio", loc("Portfolio")], ["networth", "/net-worth", loc("Net worth")], ["notes", "/notes", loc("Notes")], ["review", "/review", loc("Weekly review")], ["learn", "/learn", loc("Learn")]].map(link).join("") +
     '<div class="mm-sep"></div>' +
     `<button role="menuitem" class="mm-row" data-lang>${mmIcon("lang")}<span class="mm-name">${loc("Language")}</span><span class="mm-val">${esc(langName())}</span>${mmIcon("next", "mm-go")}</button>` +
     `<button role="menuitem" class="mm-row" data-href="/chart#settings/appearance">${mmIcon("settings")}<span class="mm-name">${loc("Settings")}</span></button>` +
@@ -401,7 +400,7 @@ export async function mountSite(active) {
   trackVisit();
   await firstRun();
   const header = $("header.h-nav");
-  header.innerHTML = `<button class="h-icon h-menu${["portfolio", "networth", "notes", "review"].includes(active) ? " active" : ""}" id="menuBtn" title="${loc("Menu")}" aria-label="${loc("Menu")}" aria-haspopup="menu" aria-expanded="false">${MENU_ICON}</button>
+  header.innerHTML = `<button class="h-icon h-menu${["portfolio", "networth", "notes", "review", "learn"].includes(active) ? " active" : ""}" id="menuBtn" title="${loc("Menu")}" aria-label="${loc("Menu")}" aria-haspopup="menu" aria-expanded="false">${MENU_ICON}</button>
     <a class="h-brand" href="/">${LOGO}<span>OpenWick</span></a>
     <nav class="h-links">${LINKS.map(([k, href, label]) => `<a href="${href}" class="${k === active ? "active" : ""}"${k === active ? ' aria-current="page"' : ""}>${label}</a>`).join("")}</nav>
     <span class="spacer"></span>

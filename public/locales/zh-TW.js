@@ -3279,4 +3279,6 @@ export default {
   "Options and futures": "選擇權與期貨",
   "The economy": "經濟",
   "Bubbles and crashes": "泡沫與崩盤",
+  "Learn the basics": "學習基礎知識",
+  "Open Learn": "開啟學習",
 };

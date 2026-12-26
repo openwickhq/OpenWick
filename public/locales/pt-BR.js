@@ -3279,4 +3279,6 @@ export default {
   "Options and futures": "Opções e futuros",
   "The economy": "A economia",
   "Bubbles and crashes": "Bolhas e quebras",
+  "Learn the basics": "Aprenda o básico",
+  "Open Learn": "Abrir Aprender",
 };

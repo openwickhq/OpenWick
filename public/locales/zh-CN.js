@@ -3279,4 +3279,6 @@ export default {
   "Options and futures": "期权与期货",
   "The economy": "经济",
   "Bubbles and crashes": "泡沫与崩盘",
+  "Learn the basics": "学习基础知识",
+  "Open Learn": "打开学习",
 };

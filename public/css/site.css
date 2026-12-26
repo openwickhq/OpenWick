@@ -1628,3 +1628,7 @@ body.pz-full #pgMain { max-width: 1680px; padding: 0 20px 32px; }
 #newsBlock .news a.lead b { font-size: 18px; font-weight: 700; line-height: 1.3; letter-spacing: -0.01em; }
 #newsBlock .news a.lead p { margin: 2px 0 0; color: var(--muted); font-size: 13px; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 #newsBlock .news a:hover b { color: inherit; }
+
+/* Home: Learn the basics, a few first articles from Learn as flat pills. */
+.learn-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.learn-chip { padding: 9px 16px; border: 1.5px solid var(--card-border); border-radius: 999px; color: var(--text); text-decoration: none; font-size: 14px; }

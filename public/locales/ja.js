@@ -3279,4 +3279,6 @@ export default {
   "Options and futures": "オプションと先物",
   "The economy": "経済",
   "Bubbles and crashes": "バブルと暴落",
+  "Learn the basics": "基本を学ぶ",
+  "Open Learn": "「学ぶ」を開く",
 };
