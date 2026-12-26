@@ -38,6 +38,7 @@ release on GitHub.
 
 ### Fixed
 
+- Logos for companies in your holdings and watchlists from the US, UK, Japan, Germany and Hong Kong are now downloaded even if you never open that market's pages, and are kept while you hold or watch them.
 - **Pane resizing under dialogs.** The strip for resizing indicator panes showed through Settings and other dialogs and could be dragged there. It now stays under them.
 - **The chart after a share card.** Making a share card left the chart at the card's height, empty below it, until the window was resized, and a window made bigger later could cut the chart off. The chart now keeps its size.
 

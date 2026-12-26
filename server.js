@@ -1097,6 +1097,14 @@ if (isMain) {
     fx: async (pairs) => Object.fromEntries(Object.entries(await data.yahooSpark(pairs)).map(([k, v]) => [k, v.price])),
     logos: (c) => logos.countryNow(c, (m) => console.log(`  ${m}`)),
     forgetLogos: (c) => logos.forgetCountry(c),
+    // The countries of your watchlist symbols and holdings, so their logos come without opening them.
+    held: () => {
+      const syms = [
+        ...Object.values(store.read("state", {})?.watchlists || {}).flat(),
+        ...(ledger.portfolioView(store.read("portfolio", { holdings: [] }))?.holdings || []).map((h) => h.symbol),
+      ].filter((x) => typeof x === "string" && !x.startsWith("###"));
+      return new Set(syms.map((x) => countryOf(x)?.code).filter(Boolean));
+    },
   });
   markets.startUpkeep((m) => console.log(`  ${m}`));
   if (phoneLan.enabled) phoneLan.listen().catch((e) => bgLog(`Phone access: ${e.message}`));
