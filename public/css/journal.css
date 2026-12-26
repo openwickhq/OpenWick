@@ -357,7 +357,11 @@ button.jn-link { border: 0; background: transparent; padding: 0; font: inherit; 
 @media (max-width: 760px) { .jn-year { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 
 /* ---------- tabs: Calendar, Trades, Stats ---------- */
-.jn-tabs { display: flex; gap: 26px; margin: 4px 2px 14px; border-bottom: 1px solid var(--border); }
+.jn-tabbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; margin: 0 2px 16px; border-bottom: 1px solid var(--border); }
+.jn-tabs { display: flex; gap: 26px; }
+.jn-tabbar .jn-filters { gap: 6px; padding: 6px 0; }
+.jn-tabbar .jn-search, .jn-tabbar .jn-select { height: 30px; }
+.jn-tabbar .jn-search input { width: 150px; }
 .jn-tabs button { position: relative; border: 0; background: transparent; padding: 10px 2px 12px; font: inherit; font-size: 14.5px; font-weight: 600; color: var(--muted); cursor: pointer; display: inline-flex; align-items: center; gap: 7px; }
 .jn-tabs button:hover { color: var(--text); }
 .jn-tabs button.on { color: var(--text); }
@@ -367,3 +371,10 @@ button.jn-link { border: 0; background: transparent; padding: 0; font: inherit; 
 [data-pane][hidden] { display: none !important; }
 /* Share: a labelled button in the accent colour, so it reads as an action, not decoration */
 .jn-btn.jn-share { height: 32px; padding: 0 12px; gap: 6px; border: 1.5px solid var(--text); color: var(--text); }
+@media (max-width: 900px) {
+  .jn-tabbar { border-bottom: 0; }
+  .jn-tabs { width: 100%; border-bottom: 1px solid var(--border); }
+  .jn-tabbar .jn-filters { width: 100%; padding: 0; }
+  .jn-tabbar .jn-search { flex: 1; }
+  .jn-tabbar .jn-search input { width: 100%; min-width: 0; }
+}

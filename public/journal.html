@@ -14,14 +14,9 @@
   <body>
     <header class="h-nav"></header>
     <main class="wrap wide jn">
-      <!-- one bar: title, what's shown, and the three actions -->
+      <!-- one quiet bar: where it's saved on the left, the actions on the right -->
       <div class="jn-bar">
         <div class="jn-brand"><h1>Journal</h1><span class="jn-save" id="saveState"></span></div>
-        <div class="jn-filters" id="filters">
-          <div class="seg small" id="period"></div>
-          <label class="jn-search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></svg><input id="filterQ" placeholder="Symbol, setup, tag…" autocomplete="off" /></label>
-          <select class="jn-select" id="filterSide" title="Long and short trades"><option value="">Long + short</option><option value="1">Long</option><option value="-1">Short</option></select>
-        </div>
         <span class="spacer"></span>
         <div class="jn-actions">
           <button class="jn-btn" id="addBtn" title="Type in a trade yourself">
@@ -53,12 +48,19 @@
       </section>
 
       <section id="content" hidden>
-        <!-- the month at a glance: each day's result, and the month or the picked day in numbers -->
         <!-- three tabs, so each part has the page to itself -->
-        <div class="jn-tabs" id="jnTabs" role="tablist">
-          <button type="button" role="tab" data-tab="calendar">Calendar</button>
-          <button type="button" role="tab" data-tab="trades">Trades <span class="jn-tab-n" id="tabCount"></span></button>
-          <button type="button" role="tab" data-tab="stats">Stats</button>
+        <div class="jn-tabbar">
+          <div class="jn-tabs" id="jnTabs" role="tablist">
+            <button type="button" role="tab" data-tab="calendar">Calendar</button>
+            <button type="button" role="tab" data-tab="trades">Trades <span class="jn-tab-n" id="tabCount"></span></button>
+            <button type="button" role="tab" data-tab="stats">Stats</button>
+          </div>
+          <!-- what's shown, for all three tabs -->
+          <div class="jn-filters" id="filters">
+            <div class="seg small" id="period"></div>
+            <label class="jn-search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></svg><input id="filterQ" placeholder="Symbol, setup, tag…" autocomplete="off" /></label>
+            <select class="jn-select" id="filterSide" title="Long and short trades"><option value="">Long + short</option><option value="1">Long</option><option value="-1">Short</option></select>
+          </div>
         </div>
 
         <section class="jn-panel jn-month" data-pane="calendar">
