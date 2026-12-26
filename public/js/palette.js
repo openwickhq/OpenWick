@@ -25,7 +25,7 @@ export const paletteKeys = () => (mac ? "⌘K" : "Ctrl K");
 const PAGES = [
   ["/", locx("Home")], ["/movers", locx("Markets")], ["/world", locx("World")], ["/heatmap", locx("Heatmap")], ["/breadth", locx("Breadth")],
   ["/crypto", locx("Crypto")], ["/screener", locx("Screener")], ["/news", locx("News")], ["/journal", locx("Journal")], ["/notes", locx("Notes")],
-  ["/portfolio", locx("Portfolio")], ["/net-worth", locx("Net worth")], ["/review", locx("Weekly review")], ["/practice", locx("Practice")],
+  ["/portfolio", locx("Portfolio")], ["/net-worth", locx("Net worth")], ["/review", locx("Weekly review")], ["/practice", locx("Practice")], ["/learn", locx("Learn")],
   ["/calculators", locx("Calculators")], ["/chart", locx("Charts")], ["/whats-new", locx("What's new")],
 ];
 // The calculators (public/js/calculators-page.js CALCS), opened at /calculators#<id>.

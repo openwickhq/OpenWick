@@ -50,6 +50,7 @@ const LINKS = [
   ["journal", "/journal", loc("Journal")],
   ["calculators", "/calculators", loc("Calculators")],
   ["practice", "/practice", loc("Practice")],
+  ["learn", "/learn", loc("Learn")],
 ];
 const MENU_ICON = '<svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" /></svg>';
 const MOON_ICON = '<svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" /></svg>';
@@ -300,6 +301,7 @@ const MM = {
   networth: '<path d="M4 19.5h16M6 16.5v-4M10 16.5V9M14 16.5v-5.5M18 16.5V6" /><path d="M5.5 9.5 10 5.5l4 3 4.5-4" />',
   review: '<rect x="4" y="5.5" width="16" height="14" rx="2" /><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4M8 14.5l2.5 2 5-4.5" />',
   practice: '<circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="4" /><path d="M12 12h.01" />',
+  learn: '<path d="M12 6.5c-2-1.4-4.6-2-7.5-2v13c2.9 0 5.5.6 7.5 2 2-1.4 4.6-2 7.5-2v-13c-2.9 0-5.5.6-7.5 2zM12 6.5v13" />',
   lang: '<path d="M4 5.5h9M8.5 3.5v2M11 5.5c-.6 3.4-2.8 6.4-6.5 8.5M6.5 9c1.2 2.2 3 3.8 5.2 4.8M12.5 20.5l4-9 4 9M14 17.5h5" />',
   settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
   palette: '<rect x="3.5" y="5" width="17" height="14" rx="2" /><path d="M7.5 10l2.5 2-2.5 2M12 14.5h4.5" />',
@@ -430,6 +432,7 @@ export async function mountSite(active) {
     networth: ["#nwHeroAt", loc("Net worth"), loc("What you own, what you owe, and how it changes month by month."), "stacks"],
     notes: ["main .pg-head", loc("Notes"), loc("Trade plans, ideas and lessons, tagged and kept on this computer."), "cards"],
     review: ["main.wr .pg-head", loc("Weekly review"), loc("Your week in one place: markets, holdings, trades and notes."), "week"],
+    learn: ["main.lw .pg-head", loc("Learn"), loc("Markets, money and investing explained, from Wikipedia."), "book"],
   }[active];
   const heroAt = hero && document.querySelector(hero[0]);
   if (heroAt) import("./page-hero.js").then((m) => m.mountHero(heroAt, hero[1], hero[2], hero[3]));

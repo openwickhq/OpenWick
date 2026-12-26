@@ -9,7 +9,7 @@ import { lang } from "./i18n.js";
 
 const W = 360, H = 120;
 const VIEW = { globe: [178, 0, 144, 120], funnel: [164, 0, 172, 120], paper: [170, 2, 192, 116], notebook: [180, 0, 182, 120], keypad: [184, 0, 178, 120],
-  ring: [176, 0, 180, 120], stacks: [176, 0, 180, 120], cards: [178, 0, 180, 120], week: [174, 4, 184, 112] };
+  ring: [176, 0, 180, 120], stacks: [176, 0, 180, 120], cards: [178, 0, 180, 120], week: [174, 4, 184, 112], book: [186, 12, 132, 96] };
 const ms = (v) => `style="--d:${Math.round(v)}ms"`;
 
 // The header goes in front of `before`; the page's own title there is then hidden (.has-ph).
@@ -22,7 +22,7 @@ export function mountHero(before, title, text, kind) {
   drawArt(box.querySelector(".ph-art"), kind);
 }
 export function drawArt(fig, kind) {
-  const scene = { globe, funnel, paper, notebook, keypad, ring, stacks, cards, week }[kind];
+  const scene = { globe, funnel, paper, notebook, keypad, ring, stacks, cards, week, book }[kind];
   if (!scene) return (fig.hidden = true);
   // Each scene is drawn on the right of a 360 by 120 sheet; the view crops to it so it fills its space.
   const [x, y, w, h] = VIEW[kind];
@@ -174,4 +174,20 @@ function week() {
   out += `<line class="ph-ln" x1="${x0}" x2="${end}" y1="${top + bh / 2}" y2="${top + bh / 2}" />`;
   out += `<path class="ph-arc" pathLength="1" ${ms(1900)} d="M${x0} ${top + bh + 14} L${end} ${top + bh + 14}" />`;
   return out + `<circle class="ph-dot ph-late" ${ms(2700)} cx="${end}" cy="${top + bh + 14}" r="3" /><circle class="ph-ping" ${ms(3000)} cx="${end}" cy="${top + bh + 14}" r="8" />`;
+}
+
+// Learn: an open book whose lines write themselves in, one line marked, and a ribbon in the page.
+function book() {
+  const cx = 252, top = 26, bottom = 100, w = 56;
+  const page = (s) => `<path class="ph-rim" d="M${cx} ${top + 6} C${cx - s * 16} ${top - 2} ${cx - s * 36} ${top - 3} ${cx - s * w} ${top} L${cx - s * w} ${bottom - 6} C${cx - s * 36} ${bottom - 9} ${cx - s * 16} ${bottom - 8} ${cx} ${bottom} Z" />`;
+  const lines = [];
+  let k = 0;
+  for (const s of [-1, 1])
+    for (let i = 0; i < 6; i++) {
+      const x = s < 0 ? cx - w + 8 : cx + 8, len = [36, 40, 30, 38, 26, 34][(i + (s > 0 ? 2 : 0)) % 6];
+      lines.push(`<rect class="ph-write" ${ms(350 + k++ * 230)} x="${x}" y="${top + 13 + i * 10}" width="${len}" height="2.6" rx="1.3" />`);
+    }
+  const mark = `<g class="ph-tag" ${ms(350 + k * 230 + 200)}><rect x="${cx + 5}" y="${top + 30}" width="44" height="8.5" rx="2.5" /></g>`;
+  const ribbon = `<rect class="ph-pick" ${ms(250)} x="${cx + 36}" y="${top - 4}" width="6" height="22" rx="1" />`;
+  return page(1) + page(-1) + mark + lines.join("") + ribbon;
 }

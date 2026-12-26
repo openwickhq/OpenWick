@@ -55,6 +55,7 @@ import * as dividends from "./lib/dividends.js";
 import * as companyDates from "./lib/company-dates.js";
 import * as options from "./lib/options.js";
 import * as community from "./lib/community.js";
+import * as learn from "./lib/learn.js";
 import { stockId, COUNTRIES, countryOf } from "./public/lib/markets.js";
 import { screenerUniverse, pickPeers } from "./public/lib/peers.js";
 import * as phoneWifi from "./lib/phone-wifi.js";
@@ -449,6 +450,7 @@ async function handle(req, res) {
     if (p === "/journal") return serveStatic(res, PUBLIC, "journal.html");
     if (p === "/calculators") return serveStatic(res, PUBLIC, "calculators.html");
     if (p === "/practice") return serveStatic(res, PUBLIC, "practice.html");
+    if (p === "/learn") return serveStatic(res, PUBLIC, "learn.html");
     if (p === "/chart" || p === "/chart/" || p === "/index.html")
       return serveStatic(res, PUBLIC, "index.html");
     if (p.startsWith("/custom/")) {
@@ -589,6 +591,23 @@ async function handle(req, res) {
       const sym = String(q.symbol || ""), from = Number(q.from), to = Number(q.to);
       if (!sym || !Number.isFinite(from) || !Number.isFinite(to)) throw httpError(400, "Give a symbol, from and to");
       return send(res, 200, await headlinesAround(sym, from, to));
+    }
+    // Learn: Wikipedia's articles read here (lib/learn.js). Pictures come through this server, so the
+    // page's security policy stays as it is; an SVG can't run anything when opened on its own.
+    if (p === "/api/learn/topics") return send(res, 200, await learn.topics(learn.wiki(q.w)));
+    if (p === "/api/learn/search") return send(res, 200, await learn.search(q.q, learn.wiki(q.w)));
+    if (p === "/api/learn/article") return send(res, 200, await learn.article(q.a, learn.wiki(q.w), q.from || null));
+    if (p === "/api/learn/saved") {
+      if (req.method === "DELETE") return send(res, 200, learn.clearSaved());
+      return send(res, 200, learn.saved(Math.min(Number(q.limit) || 12, 50)));
+    }
+    if (p === "/api/learn/img") {
+      const img = await learn.image(q.u);
+      res.writeHead(200, {
+        "Content-Type": img.type, "Content-Length": img.body.length, "Cache-Control": "private, max-age=604800",
+        "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+      });
+      return res.end(img.body);
     }
     if (p === "/api/financials") return send(res, 200, await info.financials(q.symbol, q.frequency));
     // Portfolio page: your holdings (imported from a Zerodha CSV/XLSX in the browser) stay in data/portfolio.json.
