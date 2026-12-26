@@ -3311,4 +3311,5 @@ export default {
   "Show money amounts": "顯示金額",
   "Stats": "統計",
   "Share": "分享",
+  "{n} min read": "約 {n} 分鐘讀完",
 };

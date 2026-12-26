@@ -3311,4 +3311,5 @@ export default {
   "Show money amounts": "金額を表示",
   "Stats": "統計",
   "Share": "共有",
+  "{n} min read": "約{n}分で読めます",
 };

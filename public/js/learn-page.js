@@ -35,6 +35,20 @@ function langInUi(w) {
     return wikiName(w);
   }
 }
+// Articles opened from here, kept in this browser so the reading list can tick them off.
+const READ_KEY = "ow.learn.read";
+const readSet = () => { try { return new Set(JSON.parse(localStorage.getItem(READ_KEY) || "[]")); } catch { return new Set(); } };
+function markRead(...keys) {
+  const s = readSet();
+  keys.forEach((k) => s.add(k));
+  try { localStorage.setItem(READ_KEY, JSON.stringify([...s].slice(-600))); } catch { /* full or blocked */ }
+}
+// About how long an article takes to read: words for most languages, characters for Chinese and Japanese.
+function readMinutes(html, w) {
+  const text = html.replace(/<(math|table|figure)[\s\S]*?<\/\1>/g, " ").replace(/<[^>]+>/g, " ").replace(/&[a-z#0-9]+;/gi, " ");
+  const n = /^(zh|ja)/.test(w) ? text.replace(/\s+/g, "").length / 500 : text.split(/\s+/).filter(Boolean).length / 230;
+  return Math.max(1, Math.round(n));
+}
 const dateText = (ms) => new Date(ms).toLocaleDateString(document.documentElement.lang || undefined, { day: "numeric", month: "short", year: "numeric" });
 
 // ---------- moving between views ----------
@@ -119,11 +133,17 @@ async function drawTopics() {
     return;
   }
   if (!box || topicsData.w !== wiki) return;
-  box.innerHTML = topicsData.sections.map((s) => `<section class="lw-card"><h2>${esc(SECTION[s.id] || s.id)}</h2><ol>${s.items.map((it) => {
-    const href = it.title ? learnHref(it.title, { w: wiki }) : learnHref(it.en, { w: wiki, en: true });
-    const tag = it.title || wiki === "en" ? "" : ` <span class="lw-tag" lang="en">${esc(wikiName("en"))}</span>`;
-    return `<li><a href="${esc(href)}"${it.title ? "" : ' lang="en"'}>${esc(titleText(it.title || it.en))}</a>${tag}</li>`;
-  }).join("")}</ol></section>`).join("");
+  const read = readSet();
+  const page = (t) => String(t).split("#")[0];
+  const isRead = (it) => read.has(it.title ? `${wiki}:${page(it.title)}` : `en:${page(it.en)}`);
+  box.innerHTML = topicsData.sections.map((s) => {
+    const done = s.items.filter(isRead).length;
+    return `<section class="lw-card"><div class="lw-card-head"><h2>${esc(SECTION[s.id] || s.id)}</h2><span class="lw-count${done === s.items.length ? " all" : ""}">${done ? `${done} / ` : ""}${s.items.length}</span></div><ol>${s.items.map((it) => {
+      const href = it.title ? learnHref(it.title, { w: wiki }) : learnHref(it.en, { w: wiki, en: true });
+      const tag = it.title || wiki === "en" ? "" : ` <span class="lw-tag" lang="en">${esc(wikiName("en"))}</span>`;
+      return `<li${isRead(it) ? ' class="read"' : ""}><a href="${esc(href)}"${it.title ? "" : ' lang="en"'}>${esc(titleText(it.title || it.en))}</a>${tag}${isRead(it) ? '<svg class="lw-done" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>' : ""}</li>`;
+    }).join("")}</ol></section>`;
+  }).join("");
 }
 
 async function drawRecent() {
@@ -139,7 +159,9 @@ async function drawRecent() {
     `<a class="lw-chip" href="${esc(learnHref(s.title, { w: s.w }))}"><span>${esc(s.display || s.title)}</span>${s.w === wiki ? "" : `<small>${esc(wikiName(s.w))}</small>`}</a>`).join("")}</div>`;
   $("#lwClear").onclick = async () => {
     await fetch("/api/learn/saved", { method: "DELETE", headers: { "x-ow": "1" } }).catch(() => {});
+    try { localStorage.removeItem(READ_KEY); } catch { /* fine */ }
     drawRecent();
+    drawTopics();
   };
 }
 
@@ -192,6 +214,7 @@ async function showArticle(title, w, from) {
   const now = new URLSearchParams(location.search);
   if (now.get("a") !== title) return; // another article was asked for meanwhile
   document.title = `${a.display} · ${loc("Learn")} · OpenWick`;
+  markRead(`${w}:${title}`, `${a.w}:${a.title || title}`, ...(from === "en" ? [`en:${title}`] : []));
   const others = WIKIS.filter(([c]) => a.langs?.[c]);
   const langPick = others.length > 1
     ? `<label class="lw-lang"><span>${loc("Read in")}</span><select class="st-select" id="lwLang">${others.map(([c, n]) => `<option value="${c}" ${c === a.w ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></label>`
@@ -212,7 +235,8 @@ async function showArticle(title, w, from) {
   app.innerHTML = `<article class="lw-art">
     <nav class="lw-crumbs"><a href="/learn">${loc("Back to Learn")}</a></nav>
     <header class="lw-head"${dir}><h1 class="lw-title">${esc(a.display)}</h1></header>
-    <div class="lw-meta"><span>${loc("From Wikipedia, the free encyclopedia")}</span><a href="${esc(a.url)}" target="_blank" rel="noopener noreferrer">${loc("Open on Wikipedia")}</a>${langPick}</div>
+    <div class="lw-progress" aria-hidden="true"><i></i></div>
+    <div class="lw-meta"><span>${loc("From Wikipedia, the free encyclopedia")}</span><span>${loc("{n} min read", { n: readMinutes(a.html, a.w) })}</span><a href="${esc(a.url)}" target="_blank" rel="noopener noreferrer">${loc("Open on Wikipedia")}</a>${langPick}</div>
     ${notes}
     <div class="lw-layout${toc ? "" : " no-toc"}"><div class="lw-body"${dir}>${a.html}</div>${toc}</div>
     <footer class="lw-lic">${credit}</footer>
@@ -224,6 +248,14 @@ async function showArticle(title, w, from) {
   if (location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
   watchToc();
 }
+
+// A thin line along the top of the window fills as the article is read.
+addEventListener("scroll", () => {
+  const bar = app.querySelector(".lw-progress i"), body = app.querySelector(".lw-body");
+  if (!bar || !body) return;
+  const r = body.getBoundingClientRect(), span = r.height - innerHeight * 0.6;
+  bar.style.transform = `scaleX(${span > 0 ? Math.min(1, Math.max(0, -r.top / span)) : 1})`;
+}, { passive: true });
 
 // The section being read is marked in Contents.
 function watchToc() {

@@ -3311,4 +3311,5 @@ export default {
   "Show money amounts": "금액 표시",
   "Stats": "통계",
   "Share": "공유",
+  "{n} min read": "{n}분 분량",
 };

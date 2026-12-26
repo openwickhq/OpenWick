@@ -3311,4 +3311,5 @@ export default {
   "Show money amounts": "Mostrar importes",
   "Stats": "Estadísticas",
   "Share": "Compartir",
+  "{n} min read": "{n} min de lectura",
 };
