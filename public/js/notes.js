@@ -100,8 +100,10 @@ export function notesView({ listEl, editEl, app, onPick }) {
     onPick?.(notes);
   }
   function drawPlaceholder() {
-    editEl.innerHTML = `<div class="nt-pick"><b>${notes.length ? loc("Pick a note on the left, or start a new one.") : loc("Your first note")}</b><span>${loc("Write down a trade plan before you take it, why you bought a stock, or what you learned today. Notes stay on this computer.")}</span><button class="btn primary" id="ntNew2">${loc("+ New note")}</button></div>`;
-    editEl.querySelector("#ntNew2").onclick = () => openEditor(null);
+    editEl.innerHTML = `<div class="nt-pick"><b>${notes.length ? loc("Pick a note on the left, or start a new one.") : loc("Your first note")}</b><span>${loc("Write down a trade plan before you take it, why you bought a stock, or what you learned today. Notes stay on this computer.")}</span>${page ? "" : `<button class="btn primary" id="ntNew2">${loc("+ New note")}</button>`}</div>`;
+    // The Notes page has its own New note button just above; the chart's panel needs this one.
+    const nb = editEl.querySelector("#ntNew2");
+    if (nb) nb.onclick = () => openEditor(null);
   }
 
   // ---------- list ----------
