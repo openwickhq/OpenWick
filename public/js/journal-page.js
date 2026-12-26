@@ -524,10 +524,10 @@ function drawCalendar() {
   const val = (d) => toBase(d.net) ?? d.r;
   const useMoney = inMonth.every((k) => toBase(days[k].net) != null);
   const fmt = (v) => (useMoney ? money(v, baseCur(), true, true) : fmtR(v, 1));
-  const maxAbs = Math.max(...inMonth.map((k) => Math.abs(val(days[k]))), 1e-9);
   const total = inMonth.reduce((a, k) => a + val(days[k]), 0);
   const green = inMonth.filter((k) => val(days[k]) > 0).length;
-  let cells = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => `<div class="h">${libText(d)}</div>`).join("") + `<div class="h wkh">${loc("Week")}</div>`;
+  const head = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => `<div class="h">${libText(d)}</div>`).join("") + `<div class="h wkh">${loc("Week")}</div>`;
+  let cells = "";
   let week = 0, weekN = 0;
   for (let i = 0; i < 42; i++) {
     const date = new Date(Date.UTC(y, mo - 1, 1 + i - startDow));
@@ -536,7 +536,7 @@ function drawCalendar() {
     const note = doc.days[key]?.note || doc.days[key]?.mood;
     if (d && !out) {
       const v = val(d);
-      cells += `<button class="d has ${v > 0 ? "win" : v < 0 ? "loss" : ""} ${key === pickedDay ? "sel" : ""}" data-day="${key}" data-a="${Math.round(8 + (Math.abs(v) / maxAbs) * 20)}" title="${fmtR(d.r, 1)}"><span class="dn">${date.getUTCDate()}</span>${note ? `<i class="note"></i>` : ""}<span class="p ${cls(v)}">${fmt(v)}</span><span class="n">${d.n === 1 ? loc("1 trade") : loc("{n} trades", { n: d.n })}</span></button>`;
+      cells += `<button class="d has ${v > 0 ? "win" : v < 0 ? "loss" : ""} ${key === pickedDay ? "sel" : ""}" data-day="${key}" title="${fmtR(d.r, 1)}"><span class="dn">${date.getUTCDate()}</span>${note ? `<i class="note"></i>` : ""}<span class="p ${cls(v)}">${fmt(v)}</span><span class="n">${d.n === 1 ? loc("1 trade") : loc("{n} trades", { n: d.n })}</span></button>`;
     } else cells += `<button class="d ${out ? "out" : "has"} ${key === pickedDay ? "sel" : ""}" ${out ? "disabled" : `data-day="${key}"`}><span class="dn">${date.getUTCDate()}</span>${note && !out ? `<i class="note"></i>` : ""}</button>`;
     if (i % 7 === 6) {
       cells += `<div class="wk">${weekN ? `<span class="${cls(week)}">${fmt(week)}</span><small>${weekN === 1 ? loc("1 trade") : loc("{n} trades", { n: weekN })}</small>` : ""}</div>`;
@@ -554,14 +554,12 @@ function drawCalendar() {
     const ym = `${y}-${String(i + 1).padStart(2, "0")}`, ks = yearKeys.filter((k) => k.startsWith(ym));
     return { ym, n: ks.length, v: ks.reduce((a, k) => a + (yMoney ? toBase(days[k].net) : days[k].r), 0), name: new Date(Date.UTC(y, i, 1)).toLocaleString(DATE_LANG, { month: "short", timeZone: "UTC" }) };
   });
-  const yMax = Math.max(...months.map((m) => Math.abs(m.v)), 1e-9);
-  const yearRow = `<div class="jn-year">${months.map((m) => `<button class="ym ${m.n ? (m.v > 0 ? "win" : m.v < 0 ? "loss" : "") : ""} ${m.ym === ui.month ? "on" : ""}" data-ym="${m.ym}"${m.ym < lo || m.ym > hi ? " disabled" : ""}${m.n ? ` data-a="${Math.round(8 + (Math.abs(m.v) / yMax) * 20)}"` : ""}><span>${esc(m.name)}</span><b>${m.n ? yFmt(m.v) : ""}</b></button>`).join("")}</div>`;
+  const yearRow = `<div class="jn-year">${months.map((m) => `<button class="ym ${m.n ? (m.v > 0 ? "win" : m.v < 0 ? "loss" : "") : ""} ${m.ym === ui.month ? "on" : ""}" data-ym="${m.ym}"${m.ym < lo || m.ym > hi ? " disabled" : ""}><span>${esc(m.name)}</span><b>${m.n ? yFmt(m.v) : ""}</b></button>`).join("")}</div>`;
   monthStats = { name: monthName, total, green, n: inMonth.length, trades: inMonth.reduce((a, k) => a + days[k].n, 0), best: ranked[0], worst: ranked.at(-1), val: (k) => val(days[k]), day: (k) => days[k], fmt };
   $("#pCalendar").innerHTML = `${yearRow}<div class="jn-cal-nav"><button class="jn-ibtn" data-m="-1" title="${loc("Previous month")}">${ICON.left}</button><b>${monthName}</b><button class="jn-ibtn" data-m="1" title="${loc("Next month")}">${ICON.right}</button>
       <span class="sum">${loc("{n} of {of} days green", { n: green, of: inMonth.length })}</span></div>
-    <div class="jn-cal">${cells}</div>
+    <div class="jn-cal-h">${head}</div><div class="jn-cal">${cells}</div>
     <p class="jn-caption">${loc("By the day each trade closed, in the exchange's own date. Click a day for its trades and a note.")}</p>`;
-  $("#pCalendar").querySelectorAll("[data-a]").forEach((el) => el.style.setProperty("--a", `${el.dataset.a}%`));
   if (pickedDay && !pickedDay.startsWith(ui.month)) pickedDay = "";
   drawDay();
 }

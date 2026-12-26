@@ -163,22 +163,27 @@ kbd { font-family: var(--jn-mono); }
 .jn-cal-nav b { font-size: 14px; min-width: 120px; }
 .jn-cal-nav .jn-ibtn { width: 28px; height: 28px; }
 .jn-cal-nav .sum { margin-left: auto; font-family: var(--jn-mono); font-size: 12px; color: var(--muted); }
-.jn-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)) minmax(0, .95fr); gap: 6px; }
-.jn-cal .h { font-size: 10.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); text-align: center; padding-bottom: 2px; }
-.jn-cal .d { position: relative; min-height: 86px; display: flex; flex-direction: column; align-items: stretch; gap: 2px; border-radius: 10px; background: var(--panel); padding: 8px 10px 9px; font-size: 12px; color: var(--muted); border: 1px solid var(--border); text-align: left; font-family: inherit; }
-.jn-cal .d .dn { font-size: 12px; font-weight: 600; }
-.jn-cal .d.out { opacity: .28; border-color: transparent; background: transparent; }
+/* The days as one block: solid green or red for a day that made or lost money, the days parted by
+   clear dark lines (the panel's darkest shade in dark themes). */
+.jn-month { --cal-line: color-mix(in srgb, var(--text) 82%, var(--panel)); --cal-cell: var(--panel); }
+[data-theme="dark"] .jn-month { --cal-line: var(--bg); --cal-cell: color-mix(in srgb, var(--text) 7%, var(--panel)); }
+.jn-cal-h, .jn-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)) minmax(0, .95fr); }
+.jn-cal-h { padding: 0 3px 6px; }
+.jn-cal { gap: 2px; background: var(--cal-line); border: 2px solid var(--cal-line); border-radius: 12px; overflow: hidden; }
+.jn-cal-h .h { font-size: 10.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); text-align: center; }
+.jn-cal .d { position: relative; min-height: 64px; display: flex; flex-direction: column; gap: 1px; border: 0; border-radius: 0; background: var(--cal-cell); padding: 6px 8px 7px; font-size: 12px; color: var(--muted); text-align: left; font-family: inherit; }
+.jn-cal .d .dn { font-size: 11.5px; font-weight: 600; }
+.jn-cal .d.out { color: transparent; }
+.jn-cal .d.out .dn { color: var(--muted); opacity: .35; }
 .jn-cal .d.has { cursor: pointer; }
-.jn-cal .d.has:hover { border-color: var(--muted); }
-.jn-cal .d.sel, .jn-cal .d.sel:hover { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); }
-.jn-cal .d.win { background: color-mix(in srgb, var(--up) var(--a, 14%), var(--panel)); border-color: color-mix(in srgb, var(--up) 45%, var(--panel)); color: color-mix(in srgb, var(--up) 70%, var(--text)); }
-.jn-cal .d.loss { background: color-mix(in srgb, var(--down) var(--a, 14%), var(--panel)); border-color: color-mix(in srgb, var(--down) 45%, var(--panel)); color: color-mix(in srgb, var(--down) 70%, var(--text)); }
-.jn-cal .d .p { margin-top: auto; font-family: var(--jn-mono); font-weight: 700; font-size: 17px; letter-spacing: -.02em; line-height: 1.15; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.jn-cal .d.win .p { color: color-mix(in srgb, var(--up) 82%, var(--text)); }
-.jn-cal .d.loss .p { color: color-mix(in srgb, var(--down) 82%, var(--text)); }
-.jn-cal .d .n { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.jn-cal .d .note { position: absolute; top: 10px; right: 10px; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .7; }
-.jn-cal .wk { border-radius: 10px; padding: 8px 10px; font-family: var(--jn-mono); font-size: 14px; font-weight: 700; display: flex; flex-direction: column; justify-content: center; align-items: flex-end; gap: 2px; border: 1px dashed var(--border); }
+.jn-cal .d.has:hover { box-shadow: inset 0 0 0 2px var(--muted); }
+.jn-cal .d.sel, .jn-cal .d.sel:hover { box-shadow: inset 0 0 0 3px var(--text); }
+.jn-cal .d.win { background: var(--up); color: #fff; }
+.jn-cal .d.loss { background: var(--down); color: #fff; }
+.jn-cal .d .p { margin-top: auto; font-family: var(--jn-mono); font-weight: 800; font-size: 15.5px; letter-spacing: -.02em; line-height: 1.15; color: inherit; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jn-cal .d .n { font-size: 10.5px; color: inherit; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jn-cal .d .note { position: absolute; top: 9px; right: 9px; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .8; }
+.jn-cal .wk { background: var(--cal-cell); padding: 6px 9px; font-family: var(--jn-mono); font-size: 13.5px; font-weight: 800; display: flex; flex-direction: column; justify-content: center; align-items: flex-end; gap: 1px; }
 .jn-cal .wk small { font-family: inherit; font-weight: 400; color: var(--muted); font-size: 10.5px; }
 .jn-month { margin-bottom: 14px; }
 .jn-month-body { display: grid; grid-template-columns: minmax(0, 1fr) 300px; }
@@ -287,14 +292,13 @@ kbd { font-family: var(--jn-mono); }
   .jn-facts > div:nth-child(3) { border-left: 0; }
   .jn-facts > div:nth-child(n+3) { border-top: 1px solid var(--border); }
   .jn-search input { width: 120px; }
-  .jn-cal { gap: 4px; }
-  .jn-cal .d { min-height: 52px; padding: 4px 5px; border-radius: 7px; }
+  .jn-cal .d { min-height: 50px; padding: 4px 5px; }
   .jn-cal .d .dn { font-size: 10.5px; }
   .jn-cal .d .n { display: none; }
   .jn-cal-wrap { padding: 10px; }
   .jn-cal .d .p { font-size: 10.5px; letter-spacing: -.03em; }
-  .jn-cal { grid-template-columns: repeat(7, minmax(0, 1fr)); }
-  .jn-cal .wk, .jn-cal .h.wkh { display: none; }
+  .jn-cal, .jn-cal-h { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .jn-cal .wk, .jn-cal-h .h.wkh { display: none; }
   .jn-actions .jn-btn.primary { padding: 0 11px; }
 }
 
@@ -345,9 +349,8 @@ button.jn-link { border: 0; background: transparent; padding: 0; font: inherit; 
 .jn-year .ym:hover:not(:disabled) { border-color: var(--muted); }
 .jn-year .ym:disabled { opacity: .45; cursor: default; }
 .jn-year .ym b { display: block; min-height: 15px; font-family: var(--jn-mono); font-size: 11.5px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.jn-year .ym.win { background: color-mix(in srgb, var(--up) var(--a, 14%), var(--panel)); border-color: color-mix(in srgb, var(--up) 45%, var(--panel)); }
-.jn-year .ym.win b { color: color-mix(in srgb, var(--up) 82%, var(--text)); }
-.jn-year .ym.loss { background: color-mix(in srgb, var(--down) var(--a, 14%), var(--panel)); border-color: color-mix(in srgb, var(--down) 45%, var(--panel)); }
-.jn-year .ym.loss b { color: color-mix(in srgb, var(--down) 82%, var(--text)); }
-.jn-year .ym.on, .jn-year .ym.on:hover { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); }
+.jn-year .ym.win { background: var(--up); border-color: var(--up); color: #fff; }
+.jn-year .ym.loss { background: var(--down); border-color: var(--down); color: #fff; }
+.jn-year .ym.win b, .jn-year .ym.loss b { color: #fff; font-weight: 800; }
+.jn-year .ym.on, .jn-year .ym.on:hover { border-color: var(--text); box-shadow: 0 0 0 1.5px var(--text); }
 @media (max-width: 760px) { .jn-year { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
