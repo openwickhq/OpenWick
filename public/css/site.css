@@ -1494,13 +1494,13 @@ body.pz-full #pgMain { max-width: 1680px; padding: 0 20px 32px; }
 
 /* ---------- the small header of the main pages (page-hero.js): the page name and a line about it
    on the left, a small picture drawn in once on the right; as on the Practice start screen. ---------- */
-.ph { display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 0; margin: 18px 0 4px; padding: 12px 24px; border: 1.5px solid var(--card-border); border-radius: 14px; }
+.ph { display: flex; align-items: center; justify-content: space-between; gap: 32px; min-height: 0; margin: 20px 0 6px; padding: 16px 44px 16px 36px; border: 1.5px solid var(--card-border); border-radius: 14px; }
 .ph-text { min-width: 0; }
-.ph-text h1 { margin: 0; font-size: 28px; line-height: 1.1; letter-spacing: -0.035em; color: var(--text); }
-.ph-text p { margin: 4px 0 0; max-width: 560px; color: var(--muted); font-size: 14px; line-height: 1.45; }
+.ph-text h1 { margin: 0; font-size: 36px; line-height: 1.08; letter-spacing: -0.035em; color: var(--text); }
+.ph-text p { margin: 8px 0 0; max-width: 560px; color: var(--muted); font-size: 15.5px; line-height: 1.5; }
 .has-ph .pg-head > h1, .has-ph .jn-brand > h1 { display: none; }
 .ph + .pg-head, .ph + .jn-bar { padding-top: 8px; }
-.ph-art { position: relative; flex: none; display: flex; justify-content: flex-end; height: 64px; margin: 0; }
+.ph-art { position: relative; flex: none; display: flex; justify-content: flex-end; height: 112px; margin: 0; }
 .ph-art:not(.on) { visibility: hidden; }
 .ph-art svg { display: block; width: auto; height: 100%; overflow: visible; }
 .ph-art svg svg { overflow: hidden; }
@@ -1578,8 +1578,8 @@ body.pz-full #pgMain { max-width: 1680px; padding: 0 20px 32px; }
 @keyframes ph-tape { to { transform: translateX(-276px); } }
 @keyframes ph-press { 0% { fill: transparent; } 30% { fill: var(--card-border); } 100% { fill: transparent; } }
 @keyframes ph-press-eq { 0% { fill: transparent; } 100% { fill: var(--up); fill-opacity: 0.25; } }
-@media (max-width: 980px) { .ph-art { height: 56px; } .ph { padding: 10px 20px; } }
-@media (max-width: 760px) { .ph-art { display: none; } .ph-text h1 { font-size: 24px; } }
+@media (max-width: 980px) { .ph-art { height: 88px; } .ph { padding: 14px 28px; } .ph-text h1 { font-size: 32px; } }
+@media (max-width: 760px) { .ph-art { display: none; } .ph { padding: 14px 20px; } .ph-text h1 { font-size: 28px; } }
 @media (prefers-reduced-motion: reduce) {
   .ph-art * { animation: none !important; }
   .ph-arc, .ph-pen, .ph-mark { stroke-dashoffset: 0; }
