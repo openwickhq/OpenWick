@@ -23,6 +23,30 @@ test('health and the app page load', async () => {
   assert.equal(lib.status, 200);
 });
 
+test('app files are sent compressed and answered as not modified when unchanged', async () => {
+  const { default: http } = await import('node:http');
+  const { default: zlib } = await import('node:zlib');
+  const get = (p, headers = {}) => new Promise((resolve, reject) => http.get(`${base}${p}`, { headers }, (r) => {
+    const parts = []; r.on('data', (c) => parts.push(c)); r.on('end', () => resolve({ status: r.statusCode, headers: r.headers, body: Buffer.concat(parts) }));
+  }).on('error', reject));
+  const plain = await get('/js/app.js');
+  assert.equal(plain.status, 200);
+  assert.equal(plain.headers['content-encoding'], undefined, 'no gzip unless asked');
+  const gz = await get('/js/app.js', { 'Accept-Encoding': 'gzip, deflate, br' });
+  assert.equal(gz.headers['content-encoding'], 'gzip');
+  assert.ok(gz.body.length < plain.body.length / 2);
+  assert.deepEqual(zlib.gunzipSync(gz.body), plain.body);
+  assert.equal(gz.headers.etag, plain.headers.etag);
+  assert.equal((await get('/js/app.js', { 'If-None-Match': plain.headers.etag })).status, 304);
+  assert.equal((await get('/js/app.js', { 'If-None-Match': 'W/"other"' })).status, 200);
+  const page = await get('/chart', { 'If-None-Match': (await get('/chart')).headers.etag });
+  assert.equal(page.status, 304);
+  assert.ok(page.headers['content-security-policy'], 'pages keep their security policy');
+  const pic = await get('/img/tulips-1x.webp', { 'Accept-Encoding': 'gzip' });
+  assert.equal(pic.headers['content-type'], 'image/webp');
+  assert.equal(pic.headers['content-encoding'], undefined, 'pictures are already compressed');
+});
+
 test('the page says so when the chart library is blocked or the file is opened directly', async () => {
   const page = await (await fetch(`${base}/chart`)).text();
   const script = page.match(/<script>([\s\S]*?LightweightCharts[\s\S]*?)<\/script>/)[1];

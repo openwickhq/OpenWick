@@ -9,6 +9,7 @@ import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import crypto from "node:crypto";
+import zlib from "node:zlib";
 import { spawn } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import * as data from "./lib/providers.js";
@@ -118,6 +119,7 @@ const MIME = {
   ".json": "application/json",
   ".svg": "image/svg+xml",
   ".png": "image/png",
+  ".webp": "image/webp",
   ".ico": "image/x-icon",
   ".txt": "text/plain; charset=utf-8",
 };
@@ -297,19 +299,50 @@ function pageHeaders(file, st) {
   return { "Content-Security-Policy": hit[1], "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer" };
 }
 
+// Text files go out gzip-compressed when the browser accepts it, about a quarter of the size, which
+// matters most for the phone view over Wi-Fi. Each compressed copy is kept until its file changes.
+const COMPRESS = new Set([".html", ".js", ".mjs", ".css", ".json", ".svg", ".txt"]);
+const gzCache = new Map(); // file -> [mtimeMs, size, gzip bytes]
+function gzipped(file, st) {
+  const hit = gzCache.get(file);
+  if (hit && hit[0] === st.mtimeMs && hit[1] === st.size) return hit[2];
+  const body = zlib.gzipSync(fs.readFileSync(file));
+  gzCache.set(file, [st.mtimeMs, st.size, body]);
+  return body;
+}
+
+// Files carry a tag made of their size and change time. The browser still asks each time
+// (no-cache), so an update shows at once, but an unchanged file is answered with a short
+// "not modified" instead of being sent again.
 function serveStatic(res, baseDir, rel) {
   const file = path.normalize(path.join(baseDir, rel));
   if (!file.startsWith(baseDir + path.sep)) return send(res, 403, "Forbidden");
   fs.stat(file, (err, st) => {
     if (err || !st.isFile()) return send(res, 404, "Not found");
-    res.writeHead(200, {
-      "Content-Type": MIME[path.extname(file)] || "application/octet-stream",
+    const ext = path.extname(file);
+    const tag = `W/"${st.size.toString(36)}-${Math.floor(st.mtimeMs).toString(36)}"`;
+    const headers = {
+      "Content-Type": MIME[ext] || "application/octet-stream",
       "Cache-Control": rel.startsWith("vendor/")
         ? "public, max-age=86400"
         : "no-cache",
+      ETag: tag,
+      Vary: "Accept-Encoding",
       "X-Content-Type-Options": "nosniff",
-      ...(path.extname(file) === ".html" ? pageHeaders(file, st) : {}),
-    });
+      ...(ext === ".html" ? pageHeaders(file, st) : {}),
+    };
+    const ask = res.req?.headers || {};
+    if (String(ask["if-none-match"] || "").split(",").some((t) => t.trim() === tag)) {
+      res.writeHead(304, headers);
+      return res.end();
+    }
+    if (COMPRESS.has(ext) && st.size > 1024 && /\bgzip\b/.test(ask["accept-encoding"] || "")) {
+      let body;
+      try { body = gzipped(file, st); } catch { return send(res, 404, "Not found"); }
+      res.writeHead(200, { ...headers, "Content-Encoding": "gzip", "Content-Length": body.length });
+      return res.end(body);
+    }
+    res.writeHead(200, headers);
     fs.createReadStream(file).pipe(res);
   });
 }
