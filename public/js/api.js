@@ -150,7 +150,9 @@ export function logoUrl(sym) {
   if (!COIN_EX.includes(exchange(s))) return null;
   const base = s.split(":")[1].toUpperCase().replace(/\.P$|-PERP$/, "").replace(/-.*$/, "")
     .replace(/(USDT|USDC|FDUSD|TUSD|BUSD|USD|EUR|INR|TRY|BRL)$/, "").replace(/^XBT$/, "BTC").replace(/^XDG$/, "DOGE");
-  return LOGOS.c?.[base] ? `/logos/${LOGOS.c[base]}` : null;
+  // Futures quoted per 1,000 or a million coins (1000PEPE, 1000000MOG, 1MBABYDOGE) use the coin's logo.
+  const f = LOGOS.c?.[base] || LOGOS.c?.[base.replace(/^(1000000|10000|1000|1M)(?=[A-Z])/, "")];
+  return f ? `/logos/${f}` : null;
 }
 // The <img> part of a badge; if the file fails, the badge goes back to its letters and colour.
 const WIDE = new Set((LOGOS.w || []).map((f) => `/logos/${f}`));

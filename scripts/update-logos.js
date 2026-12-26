@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Downloads logos once into data/logos/ so pages show them without going online:
-//   • coins (the top-500 list): CoinGecko's 64-pixel coin images
+//   • coins (the top-500 list, then Binance's other USDT pairs): CoinGecko's 64-pixel coin images
 //   • NIFTY 500 companies: Financial Modeling Prep's public logo for SYMBOL.NS. When that's a wide
 //     wordmark, a square icon from the company's own website (found through Wikidata, by NSE ticker
 //     or company name) is used instead if there is one. Failing both: the company's logo from
@@ -319,6 +319,73 @@ if (only !== "stocks") {
     log(`Coins: ${n} logos saved`);
   }
 }
+// The rest of the USDT pairs Binance trades (the screener's full pairs list). CoinGecko's list of Binance's own
+// pairs names the exact coin behind each ticker, so coins that share a ticker aren't confused. Coins it
+// doesn't know (stock tokens, very new listings) are asked about again after 25 days. When Binance or
+// CoinGecko can't be read, nothing is marked and the next daily check tries again.
+const sleep = (ms) => new Promise((r2) => setTimeout(r2, ms));
+async function cgJson(url) {
+  for (let tries = 0; ; tries++) {
+    try {
+      return JSON.parse((await get(url, { accept: "application/json", limit: 10e6, timeout: 60000 })).buf.toString("utf8"));
+    } catch (e) {
+      if (!/429/.test(e.message) || tries === 2) throw e;
+      await sleep(60000); // CoinGecko's free API is rate limited
+    }
+  }
+}
+async function binanceCoins() {
+  let bases = null;
+  for (const host of ["https://api.binance.com", "https://data-api.binance.vision", "https://api.binance.us"]) {
+    try {
+      const info = JSON.parse((await get(`${host}/api/v3/exchangeInfo?permissions=SPOT&symbolStatus=TRADING`, { accept: "application/json", limit: 30e6, timeout: 90000 })).buf.toString("utf8"));
+      bases = [...new Set(info.symbols.filter((x) => x.status === "TRADING" && x.quoteAsset === "USDT" && /^[A-Z0-9]{1,20}$/.test(x.baseAsset) && !/(UP|DOWN|BULL|BEAR)$/.test(x.baseAsset)).map((x) => x.baseAsset))];
+      break;
+    } catch { /* next host */ }
+  }
+  if (!bases) return log("Other Binance coins: Binance wasn't reachable, so they wait for the next run");
+  const misses = (index.miss["c:pairs"] ||= {});
+  const retryAfter = Date.now() - 25 * 86400e3;
+  const todo = bases.filter((b) => !index.c[b] && !(misses[b] > retryAfter)).slice(0, limit);
+  log(`Other Binance coins: ${bases.length}, ${todo.length} to look for`);
+  if (todo.length) {
+    const idOf = {};
+    let complete = false;
+    for (let page = 1; page <= 40; page++) {
+      if (page > 1) await sleep(2500);
+      const r = await cgJson(`https://api.coingecko.com/api/v3/exchanges/binance/tickers?page=${page}`).catch((e) => (log("CoinGecko:", e.message), null));
+      if (!r) break;
+      if (!r.tickers?.length) { complete = true; break; }
+      for (const x of r.tickers) if (x.coin_id && x.base) idOf[String(x.base).toUpperCase()] ||= x.coin_id;
+    }
+    if (!Object.keys(idOf).length) return log("Other Binance coins: CoinGecko's pair list wasn't available, so they wait for the next run");
+    const ids = [...new Set(todo.map((b) => idOf[b]).filter(Boolean))];
+    const imgOf = {}, answered = new Set();
+    for (let i = 0; i < ids.length; i += 250) {
+      await sleep(3000);
+      const rows = await cgJson(`https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&per_page=250&ids=${ids.slice(i, i + 250).map(encodeURIComponent).join(",")}`).catch((e) => (log("CoinGecko:", e.message), []));
+      for (const c of rows) {
+        answered.add(c.id);
+        if (c.image && !/missing/.test(c.image)) imgOf[c.id] = c.image.replace("/large/", "/small/");
+      }
+    }
+    // Marked as having no logo only when CoinGecko says so: not on its full Binance list, or listed
+    // without an image. A failed request or download marks nothing.
+    const noLogo = (b) => (idOf[b] ? answered.has(idOf[b]) && !imgOf[idOf[b]] : complete);
+    let n = 0;
+    await pool(todo, 6, async (b) => {
+      const url = imgOf[idOf[b]];
+      const im = url && (await tryImage(url).catch(() => null));
+      if (im) { write("c", b, im); delete misses[b]; n++; }
+      else if (noLogo(b)) misses[b] = Date.now();
+    });
+    log(`Other Binance coins: ${n} logos saved`);
+    if (!complete) return saveIndex(); // part of the pair list: the rest on the next run
+  }
+  index.pairs = new Date().toISOString();
+  saveIndex();
+}
+if (only !== "stocks") await binanceCoins();
 if (only !== "crypto") {
   const stocks = JSON.parse(fs.readFileSync(listPath("nse500.json"), "utf8")).items;
   const retryAfter = Date.now() - 25 * 86400e3; // don't keep asking sites that had nothing
