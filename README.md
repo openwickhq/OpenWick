@@ -45,6 +45,7 @@ There is no paid version and nothing is locked. What you get:
 | **Alerts** | On price, indicators or your trend lines, to a pop-up, your phone, Discord, Slack or Telegram |
 | **Trade journal** | Import from 11 brokers or any CSV, with a calendar of green and red days |
 | **Backtesting** | Strategies with fees, slippage, stops and targets |
+| **Practice game** | Real charts with the names and dates hidden: call the next move or trade them bar by bar |
 | **Account needed** | None. Your data stays on your computer |
 
 ## Download
@@ -108,6 +109,12 @@ Drop in your broker's trade file, or add trades by hand. See every trade on its 
 |---|---|
 | ![The journal calendar, with each day's profit or loss](docs/screenshots/journal.png) | ![Journal stats: win rate, expectancy, the equity curve in R and results by setup](docs/screenshots/journal-stats.png) |
 | **Calendar:** every day's result, and each month at a glance | **Stats:** win rate, expectancy, your equity in R, and what works by setup, symbol and time of day |
+
+### Practise reading charts
+
+A chart game on real charts from all six markets and the top 100 coins, with the names, dates and prices hidden. **Quick practice:** say whether the price is higher or lower a few bars later, then see what it was. **Simulation:** trade a hidden chart bar by bar with a stop and a target, and try to beat holding. **Daily challenge:** the same charts for everyone each day, with a streak to keep. It's practice for reading charts, not a way to predict prices.
+
+![The practice game: pick Quick practice, call Up on a hidden chart, and see the move and the company revealed](docs/screenshots/practice.gif)
 
 ### Never miss a move
 
