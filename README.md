@@ -5,17 +5,21 @@
 <h1 align="center">OpenWick</h1>
 
 <p align="center">
-  <b>Serious charts for stocks and crypto. Free, on your own computer.</b>
+  <b>Charts, screeners, options and a trade journal for six stock markets and crypto.</b><br />
+  Free and open source. It runs on your own computer: no account, no API keys, no ads, no paid plan.
 </p>
 
 <p align="center">
   <a href="https://github.com/openwickhq/OpenWick/releases/latest"><img src="https://img.shields.io/github/v/release/openwickhq/OpenWick?label=version&color=18a57b&style=flat-square" alt="Latest version" /></a>
+  <a href="https://github.com/openwickhq/OpenWick/releases"><img src="https://img.shields.io/github/downloads/openwickhq/OpenWick/total?label=downloads&color=333333&style=flat-square" alt="Downloads" /></a>
   <img src="https://img.shields.io/badge/Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-333333?style=flat-square" alt="Windows, macOS and Linux" />
+  <img src="https://img.shields.io/badge/languages-10-333333?style=flat-square" alt="10 languages" />
   <img src="https://img.shields.io/badge/licence-MIT-333333?style=flat-square" alt="MIT licence" />
 </p>
 
 <p align="center">
-  <a href="https://openwick.netlify.app/download"><b>Download</b></a> ·
+  <a href="#download"><b>Download for Windows, macOS or Linux</b></a> ·
+  <a href="https://openwick.netlify.app/demo/">Try the journal in your browser</a> ·
   <a href="https://openwick.netlify.app">Website</a> ·
   <a href="CHANGELOG.md">What's new</a>
 </p>
@@ -26,43 +30,57 @@
 
 ![OpenWick in use: four markets on synced charts, one chart with its indicators, a market heatmap, the screener and the trade journal](docs/screenshots/demo.gif)
 
-OpenWick is a charting app for traders and investors. It works for the **US, UK, Germany, Japan, Hong Kong and India**, plus crypto.
+## Everything is in the free download
 
-- **Free.** No account, no subscription, no ads.
-- **Yours.** It runs on your computer. Your watchlists, drawings and trades never leave it.
-- **Open.** Every line of code is here, under the MIT licence.
+There is no paid version and nothing is locked. What you get:
+
+| | |
+|---|---|
+| **Markets** | US, UK, Germany, Japan, Hong Kong and India, each with its own screener, heatmap, movers, trading hours and holidays. Plus live crypto and forex |
+| **Charts in one layout** | Up to 16, sharing a symbol and a crosshair |
+| **Indicators** | 96, with no limit per chart. Write your own in JavaScript |
+| **Drawing tools** | 25, on the price chart and on indicator panes |
+| **Bar replay** | On any timeframe, with paper trading in a practice account |
+| **Options** | Chains with implied volatility and Greeks, and a strategy's payoff |
+| **Alerts** | On price, indicators or your trend lines, to a pop-up, your phone, Discord, Slack or Telegram |
+| **Trade journal** | Import from 11 brokers or any CSV, with a calendar of green and red days |
+| **Backtesting** | Strategies with fees, slippage, stops and targets |
+| **Account needed** | None. Your data stays on your computer |
 
 ## Download
 
-| Your computer | Get |
+| Your computer | File from [the latest release](https://github.com/openwickhq/OpenWick/releases/latest) |
 |---|---|
-| Windows 10 or 11 | [Installer (.exe)](https://openwick.netlify.app/download) or [portable app (.exe)](https://openwick.netlify.app/download) |
-| Mac (Apple chip or Intel) | [Disk image (.dmg)](https://openwick.netlify.app/download) |
-| Linux | [AppImage or .deb](https://openwick.netlify.app/download) |
+| **Windows 10 or 11** | `OpenWick-x.y.z-win-x64-setup.exe` (installs and updates itself), or `OpenWick-x.y.z-win-x64-portable.exe` (no install: run it from any folder or a USB drive) |
+| **Mac with an Apple chip** (M1 and later) | `OpenWick-x.y.z-mac-arm64.dmg` |
+| **Mac with an Intel chip** | `OpenWick-x.y.z-mac-x64.dmg` |
+| **Linux** | `OpenWick-x.y.z-linux-x86_64.AppImage` (any distribution, updates itself) or `OpenWick-x.y.z-linux-amd64.deb` (Debian, Ubuntu) |
 
-Open the file and you're done. It needs no admin rights, and **it updates itself**: when a new version is out, it asks you to restart and keeps all your charts and settings.
+Open the file and you're done. It needs no admin rights, and new versions keep all your charts and settings.
 
-**Portable Windows app:** nothing to install. Run it from any folder or a USB drive; it keeps its data in an `OpenWick-data` folder next to it. It doesn't update itself: when a new version is out it says so and links to the new file.
-
-**The first time only:** the installers aren't code-signed yet, so your computer may ask whether you trust them.
+<details>
+<summary><b>The first launch asks whether you trust the app</b> (the downloads aren't code-signed yet)</summary>
 
 - **Windows:** "Windows protected your PC". Click **More info**, then **Run anyway**.
-- **Mac:** "can't be opened". Right-click the app in Applications and choose **Open**.
+- **Mac:** when macOS says it can't check the app, click **Done** (not Move to Trash), then open **System Settings → Privacy & Security**, scroll down and click **Open Anyway**.
 - **Linux:** make the AppImage runnable first: `chmod +x OpenWick-*.AppImage`.
+
+Not sure which Mac you have? Apple menu → **About This Mac**: "Chip: Apple M…" is an Apple chip.
+
+The installer and the AppImage update themselves after a restart. The portable app and the .deb tell you when a new version is out and link to it.
+</details>
 
 ## What you can do
 
-**Chart anything.** Stocks, indices, crypto and forex, on any timeframe. 96 indicators with no limit per chart, 25 drawing tools, up to 16 charts at once, and bar replay to practise.
+### Chart any market
 
-**Find opportunities.** A screener with ready-made screens, a heatmap of each market, today's biggest movers, and a page for every company with its financials.
+15 chart types, from candles and Heikin Ashi to Renko and point & figure, on any timeframe, including ones you type in. 96 indicators, 25 drawing tools, layouts of up to 16 charts, and bar replay to practise on past days. Earnings reports and unusually big moves are marked on the chart.
 
-**Never miss a move.** Alerts on price, indicators or your own trend lines, as a pop-up or a message to Discord, Slack or Telegram.
+![A daily chart of Apple with moving averages, volume, the RSI with divergence marks, and the watchlist](docs/screenshots/chart.png)
 
-**Learn from your trades.** Drop in your broker's trade file and see every trade on its chart. Find out your win rate and which setups work, and see what your mistakes cost you. [Try it in your browser →](https://openwick.netlify.app/demo/)
+### Find what to trade
 
-![The trade journal](docs/screenshots/journal.png)
-
-**Stay informed.** Market and crypto news, economic calendars, and a portfolio page for your holdings.
+For each market: a screener with ready-made screens, a heatmap, today's gainers, losers and sectors, market breadth, news, an economic calendar, and a page for every company with its financials, peers and next earnings date.
 
 | | |
 |---|---|
@@ -71,25 +89,94 @@ Open the file and you're done. It needs no admin rights, and **it updates itself
 | ![A company page](docs/screenshots/symbol.png) | ![Markets](docs/screenshots/markets.png) |
 | **Company pages:** price, key stats, financials and news | **Markets:** today's gainers, losers and sectors |
 
-[See everything OpenWick does →](docs/features.md)
+### Trade options
+
+One expiry's chain at a time with open interest, volume, implied volatility and Greeks, the move the market prices in, the put/call ratio and max pain. Click a bid or an ask to build a strategy and see what it pays at expiry. For US stocks and indices, NSE indices and stocks, and Bitcoin and Ether.
+
+### Learn from your own trades
+
+Drop in your broker's trade file, or add trades by hand. See every trade on its own chart, a calendar of green and red days, your win rate, expectancy and R, which setups work, what each mistake you tag has cost, and share cards for a trade or a month. [Try it in your browser with sample trades →](https://openwick.netlify.app/demo/)
+
+![The trade journal](docs/screenshots/journal.png)
+
+### Never miss a move
+
+Alerts with up to five price or indicator conditions, or a trend line being crossed, on one symbol or a whole watchlist. As a pop-up and sound, or a message to your phone (ntfy), Discord, Slack or Telegram. Earnings reminders too.
+
+### Build and share your own tools
+
+Write indicators and strategies in JavaScript in the built-in editor, backtest them, and publish them to the [community library](https://github.com/openwickhq/community-scripts), where others add them with one click. Community scripts run in a sandbox with no internet and no access to your data.
+
+### And more
+
+A portfolio page in your home currency, a weekly review of your portfolio, watchlist and trades against the market, notes, technical ratings, and articles on money and markets to read inside the app. [See everything OpenWick does →](docs/features.md)
 
 ## Your data stays yours
 
-There's no OpenWick account and no OpenWick server. Prices and news come from free public sources: crypto is live; stock prices can be delayed, by up to about 20 minutes on some exchanges. Everything you make is kept as plain files in a folder on your computer. OpenWick isn't a broker and never places real orders.
+- **No account and no OpenWick server.** Watchlists, drawings, layouts, alerts, trades and notes are plain files in a folder on your computer. Settings → Backup copies them anywhere you like.
+- **No analytics or tracking.** OpenWick contacts only the services listed in [`lib/hosts.js`](lib/hosts.js), each with what it's for, and refuses every other one. The only exceptions are webhooks you set up for alerts.
+- **Free public data.** Crypto is live from Binance, with Coinbase, Kraken and others as backups. Stocks come from Yahoo and Nasdaq and can be delayed, by up to about 20 minutes on some exchanges. [All sources and their limits →](docs/features.md#where-the-data-comes-from)
 
-## Good to know
+## Questions
 
-- Alerts only run while OpenWick is open.
-- Market status and bar countdowns know the holidays and early closes of the US and London exchanges for 2026 and 2027, and of NSE and BSE for 2026. Other exchanges, such as Tokyo, Frankfurt and Hong Kong, show as open on their holidays.
-- No phone app or cloud sync, yet.
-- Nothing in OpenWick is investment advice.
+<details>
+<summary><b>Is it really free? What's the catch?</b></summary>
+
+It's free and open source under the MIT licence, with no paid plan, ads or account. OpenWick has no server of its own to pay for: your copy fetches free public market data itself, over your own connection.
+</details>
+
+<details>
+<summary><b>Can it place real trades?</b></summary>
+
+No. OpenWick isn't a broker. Paper trading and bar replay use a practice account, and the journal reads trades you already made. Nothing in OpenWick is investment advice.
+</details>
+
+<details>
+<summary><b>Are prices live?</b></summary>
+
+Crypto is live. Stock prices come from free sources and can be delayed, by up to about 20 minutes on some exchanges. Settings → Labels → Data source and delay shows under the chart's symbol where its price came from and how fresh it is.
+</details>
+
+<details>
+<summary><b>Some data sources are blocked where I live</b></summary>
+
+Settings → Network sends OpenWick's connections through your system proxy, or an HTTP or SOCKS5 proxy you set. Test connection on that page shows which sources work.
+</details>
+
+<details>
+<summary><b>Is there a phone app?</b></summary>
+
+Not yet, and no cloud sync. With Settings → Phone on Wi-Fi turned on, a phone on your home Wi-Fi can see your watchlists, a small chart and your alerts in its browser. Alerts can also reach your phone through ntfy or Telegram, but only while OpenWick is open on your computer.
+</details>
+
+<details>
+<summary><b>Does it know each market's holidays?</b></summary>
+
+Market status and bar countdowns know the holidays and early closes of the US and London exchanges for 2026 and 2027, and of NSE and BSE for 2026. Tokyo, Frankfurt and Hong Kong show as open on their holidays for now.
+</details>
 
 ## For developers
 
-OpenWick is one small Node.js app with no dependencies. Run it from the code with `npm start`, write your own indicators in JavaScript, test strategies, or drive it from Python or Rust through its local API. [Read the developer guide →](docs/developers.md)
+OpenWick is one small Node.js app with no dependencies (Node.js 20 or later).
+
+```bash
+git clone https://github.com/openwickhq/OpenWick.git
+cd OpenWick
+npm start          # opens at http://localhost:3777
+```
+
+- **Local API:** quotes, candles, watchlists and more over HTTP on your own computer, for Python, Rust or anything else.
+- **MCP server:** AI apps on your computer can read quotes, candles and "why did it move" facts through `http://127.0.0.1:3777/mcp` (read-only).
+- **Scripts:** the indicator and strategy API, with examples.
+
+[Read the developer guide →](docs/developers.md)
+
+## Contributing
+
+Bug reports, ideas and pull requests are welcome: see [CONTRIBUTING.md](.github/CONTRIBUTING.md). The easiest way to add something for everyone is a script in the [community library](https://github.com/openwickhq/community-scripts).
 
 ## Credits
 
-Made by **Sourav Chakraborty** and the [contributors](AUTHORS). Built on Quant Terminal by Lewis Jackson (MIT). Charts are drawn with [Lightweight Charts](https://github.com/tradingview/lightweight-charts) (Apache 2.0). The home page painting is Hans Bollongier's Floral Still Life (1639, Rijksmuseum), in the public domain. Details are in [`NOTICE`](NOTICE) and [`LICENSE`](LICENSE).
+Made by **Sourav Chakraborty** and the [contributors](AUTHORS). Built on Quant Terminal by Lewis Jackson (MIT). Charts are drawn with [Lightweight Charts](https://github.com/tradingview/lightweight-charts) (Apache 2.0). The paintings on the home page are in the public domain. Details are in [`NOTICE`](NOTICE) and [`LICENSE`](LICENSE).
 
-If OpenWick is useful to you, a star on GitHub helps other people find it.
+**If OpenWick is useful to you, a star on GitHub helps other people find it.**
