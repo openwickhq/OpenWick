@@ -28,7 +28,7 @@
   <b>English</b> · <a href="docs/README.zh-CN.md">简体中文</a> · <a href="docs/README.zh-TW.md">繁體中文</a> · <a href="docs/README.ja.md">日本語</a> · <a href="docs/README.ko.md">한국어</a> · <a href="docs/README.es.md">Español</a> · <a href="docs/README.pt-BR.md">Português</a> · <a href="docs/README.de.md">Deutsch</a> · <a href="docs/README.fr.md">Français</a> · <a href="docs/README.it.md">Italiano</a>
 </p>
 
-![OpenWick in use: four markets on synced charts, one chart with its indicators, a market heatmap, the screener and the trade journal](docs/screenshots/demo.gif)
+![OpenWick in use: four markets on synced charts, one chart with its indicators, an option chain and its volatility smile, a market heatmap, a screener and the trade journal](docs/screenshots/demo.gif)
 
 ## Everything is in the free download
 
@@ -76,7 +76,10 @@ The installer and the AppImage update themselves after a restart. The portable a
 
 15 chart types, from candles and Heikin Ashi to Renko and point & figure, on any timeframe, including ones you type in. 96 indicators, 25 drawing tools, layouts of up to 16 charts, and bar replay to practise on past days. Earnings reports and unusually big moves are marked on the chart.
 
-![A daily chart of Apple with moving averages, volume, the RSI with divergence marks, and the watchlist](docs/screenshots/chart.png)
+| | |
+|---|---|
+| ![A daily chart of Apple with its 50 and 200-day averages, volume, the RSI and the watchlist](docs/screenshots/chart.png) | ![Four markets side by side: Eli Lilly, Bitcoin, Toyota and Shell](docs/screenshots/layout.png) |
+| **One chart** with as many indicators as you like | **Up to 16 charts,** any mix of markets and timeframes |
 
 ### Find what to trade
 
@@ -85,19 +88,26 @@ For each market: a screener with ready-made screens, a heatmap, today's gainers,
 | | |
 |---|---|
 | ![Screener](docs/screenshots/screener.png) | ![Heatmap](docs/screenshots/heatmap.png) |
-| **Screener:** filter any market by value, growth, dividends or technicals | **Heatmap:** a whole market at a glance |
+| **Screener:** filter any market by value, growth, dividends or technicals (here the FTSE 350) | **Heatmap:** a whole market at a glance |
 | ![A company page](docs/screenshots/symbol.png) | ![Markets](docs/screenshots/markets.png) |
-| **Company pages:** price, key stats, financials and news | **Markets:** today's gainers, losers and sectors |
+| **Company pages:** price, key stats, financials, peers and news (here Toyota) | **Markets:** today's gainers, losers, sectors and breadth (here the DAX and MDAX) |
 
 ### Trade options
 
 One expiry's chain at a time with open interest, volume, implied volatility and Greeks, the move the market prices in, the put/call ratio and max pain. Click a bid or an ask to build a strategy and see what it pays at expiry. For US stocks and indices, NSE indices and stocks, and Bitcoin and Ether.
 
+![The NIFTY 50 option chain with open interest by strike, max pain and the put/call ratio](docs/screenshots/options.png)
+
 ### Learn from your own trades
 
 Drop in your broker's trade file, or add trades by hand. See every trade on its own chart, a calendar of green and red days, your win rate, expectancy and R, which setups work, what each mistake you tag has cost, and share cards for a trade or a month. [Try it in your browser with sample trades →](https://openwick.netlify.app/demo/)
 
-![The trade journal](docs/screenshots/journal.png)
+![A winning trade on its own chart, with its entry, exit, stop, R and setup](docs/screenshots/journal-trade.png)
+
+| | |
+|---|---|
+| ![The journal calendar, with each day's profit or loss](docs/screenshots/journal.png) | ![Journal stats: win rate, expectancy, the equity curve in R and results by setup](docs/screenshots/journal-stats.png) |
+| **Calendar:** every day's result, and each month at a glance | **Stats:** win rate, expectancy, your equity in R, and what works by setup, symbol and time of day |
 
 ### Never miss a move
 
