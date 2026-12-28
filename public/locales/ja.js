@@ -1,6 +1,12 @@
 // Japanese interface text: the English line (as in the code) and its translation.
 // public/js/i18n.js explains the scheme; test/i18n.test.js checks this file against the code.
 export default {
+  "Alerts, screener alerts and the daily briefs can go to Telegram, Discord or ntfy. Telegram is the easiest: it takes about two minutes, with the steps in the window that opens.": "アラート、スクリーナーのアラート、毎日のまとめを Telegram、Discord、ntfy に送れます。いちばん簡単なのは Telegram で、開くウィンドウの手順どおりに約2分で設定できます。",
+  "Connect Telegram": "Telegram を接続",
+  "In Telegram, open @BotFather, send /newbot and follow its two questions. It answers with a token.": "Telegram で @BotFather を開き、/newbot を送って2つの質問に答えます。トークンが返ってきます。",
+  "Paste the token below.": "下にトークンを貼り付けます。",
+  "Open your new bot in Telegram and send it any message, such as hi.": "Telegram で新しいボットを開き、hi などのメッセージを送ります。",
+  "Press Find my chat ID, then Send test and Save.": "「チャット ID を調べる」を押し、「テスト送信」と「保存」を押します。",
   "Telegram": "Telegram",
   "Notifications": "通知",
   "{day} · closed today ({holiday})": "{day} · 本日休場（{holiday}）",
@@ -23,8 +29,6 @@ export default {
   "Telegram, chat {chat}": "Telegram、チャット {chat}",
   "ntfy, topic {topic}": "ntfy、トピック {topic}",
   "Phone and chat apps": "スマホとチャットアプリ",
-  "Alerts, screener alerts and the daily briefs can go to Telegram, Discord or ntfy. Telegram is the easiest: make a bot with BotFather, paste its token, and OpenWick finds your chat.": "アラート、スクリーナーのアラート、毎日のまとめを Telegram、Discord、ntfy に送れます。いちばん簡単なのは Telegram です。BotFather でボットを作ってトークンを貼り付けると、OpenWick がチャットを見つけます。",
-  "Connect…": "接続…",
   "Daily briefs": "毎日のまとめ",
   "A short message on each trading day of {exchange}, your home market: the other markets, your holdings, the biggest moves on your lists, what's due, and your alerts.": "ホーム市場 {exchange} の取引日ごとに短いメッセージ：他の市場、保有銘柄、リストで大きく動いた銘柄、予定、アラート。",
   "before the open": "取引開始前",
@@ -2711,8 +2715,6 @@ export default {
   "Bot token": "ボットトークン",
   "Chat ID": "チャット ID",
   "Find my chat ID": "チャット ID を調べる",
-  "1. In Telegram, message @BotFather, send /newbot and copy the token it gives you.": "1. Telegram で @BotFather にメッセージを送り、/newbot を送って、表示されたトークンをコピーします。",
-  "2. Send your new bot any message, then press Find my chat ID.": "2. 新しいボットに何かメッセージを送ってから、「チャット ID を調べる」を押します。",
   "Webhook address": "Webhook アドレス",
   "In Discord: a channel's settings, Integrations, Webhooks, New Webhook, then Copy Webhook URL. Turn on notifications for that channel in the Discord app on your phone.": "Discord で、チャンネルの設定 → 連携サービス → ウェブフック → 新しいウェブフック、そして「ウェブフック URL をコピー」。スマートフォンの Discord アプリでそのチャンネルの通知をオンにしてください。",
   "Forget": "消去",

@@ -1,6 +1,12 @@
 // German interface text: the English line (as in the code) and its translation.
 // public/js/i18n.js explains the scheme; test/i18n.test.js checks this file against the code.
 export default {
+  "Alerts, screener alerts and the daily briefs can go to Telegram, Discord or ntfy. Telegram is the easiest: it takes about two minutes, with the steps in the window that opens.": "Alarme, Screener-Alarme und die täglichen Überblicke können an Telegram, Discord oder ntfy gehen. Am einfachsten ist Telegram: Es dauert etwa zwei Minuten, die Schritte stehen im Fenster, das sich öffnet.",
+  "Connect Telegram": "Telegram verbinden",
+  "In Telegram, open @BotFather, send /newbot and follow its two questions. It answers with a token.": "Öffne in Telegram @BotFather, sende /newbot und beantworte seine zwei Fragen. Er antwortet mit einem Token.",
+  "Paste the token below.": "Füge das Token unten ein.",
+  "Open your new bot in Telegram and send it any message, such as hi.": "Öffne deinen neuen Bot in Telegram und schick ihm irgendeine Nachricht, zum Beispiel hi.",
+  "Press Find my chat ID, then Send test and Save.": "Drücke Meine Chat-ID finden, dann Test senden und Speichern.",
   "Telegram": "Telegram",
   "Notifications": "Benachrichtigungen",
   "{day} · closed today ({holiday})": "{day} · heute geschlossen ({holiday})",
@@ -23,8 +29,6 @@ export default {
   "Telegram, chat {chat}": "Telegram, Chat {chat}",
   "ntfy, topic {topic}": "ntfy, Thema {topic}",
   "Phone and chat apps": "Handy und Chat-Apps",
-  "Alerts, screener alerts and the daily briefs can go to Telegram, Discord or ntfy. Telegram is the easiest: make a bot with BotFather, paste its token, and OpenWick finds your chat.": "Alarme, Screener-Alarme und die täglichen Überblicke können an Telegram, Discord oder ntfy gehen. Am einfachsten ist Telegram: Erstelle mit BotFather einen Bot, füge sein Token ein, und OpenWick findet deinen Chat.",
-  "Connect…": "Verbinden…",
   "Daily briefs": "Tägliche Überblicke",
   "A short message on each trading day of {exchange}, your home market: the other markets, your holdings, the biggest moves on your lists, what's due, and your alerts.": "Eine kurze Nachricht an jedem Handelstag von {exchange}, deinem Heimatmarkt: die anderen Märkte, deine Positionen, die größten Bewegungen auf deinen Listen, was ansteht und deine Alarme.",
   "before the open": "vor der Eröffnung",
@@ -2711,8 +2715,6 @@ export default {
   "Bot token": "Bot-Token",
   "Chat ID": "Chat-ID",
   "Find my chat ID": "Meine Chat-ID finden",
-  "1. In Telegram, message @BotFather, send /newbot and copy the token it gives you.": "1. Schreib in Telegram an @BotFather, sende /newbot und kopiere das Token, das du bekommst.",
-  "2. Send your new bot any message, then press Find my chat ID.": "2. Schick deinem neuen Bot irgendeine Nachricht und drück dann auf Meine Chat-ID finden.",
   "Webhook address": "Webhook-Adresse",
   "In Discord: a channel's settings, Integrations, Webhooks, New Webhook, then Copy Webhook URL. Turn on notifications for that channel in the Discord app on your phone.": "In Discord: Kanaleinstellungen, Integrationen, Webhooks, Neuer Webhook, dann Webhook-URL kopieren. Schalte in der Discord-App auf dem Handy die Benachrichtigungen für diesen Kanal ein.",
   "Forget": "Vergessen",

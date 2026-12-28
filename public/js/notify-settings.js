@@ -41,8 +41,9 @@ export function notifySettings({ redraw, alive }) {
       : st.service === "ntfy" ? loc("ntfy, topic {topic}", { topic: st.ntfy?.topic || "" })
       : SERVICE_NAMES[st.service];
     return head(loc("Phone and chat apps")) +
-      note(loc("Alerts, screener alerts and the daily briefs can go to Telegram, Discord or ntfy. Telegram is the easiest: make a bot with BotFather, paste its token, and OpenWick finds your chat.")) +
-      row(`<span>${esc(where)}</span>`, `<button class="btn" data-nt-setup>${esc(ok ? loc("Change…") : loc("Connect…"))}</button>`) +
+      note(loc("Alerts, screener alerts and the daily briefs can go to Telegram, Discord or ntfy. Telegram is the easiest: it takes about two minutes, with the steps in the window that opens.")) +
+      (ok ? row(`<span>${esc(where)}</span>`, `<button class="btn" data-nt-setup>${esc(loc("Change…"))}</button>`)
+        : row(`<span>${esc(where)}</span>`, `<button class="btn primary" data-nt-setup="telegram">${esc(loc("Connect Telegram"))}</button><button class="btn" data-nt-setup="discord">Discord</button><button class="btn" data-nt-setup="ntfy">ntfy</button>`)) +
       head(loc("Daily briefs")) +
       note(loc("A short message on each trading day of {exchange}, your home market: the other markets, your holdings, the biggest moves on your lists, what's due, and your alerts.", { exchange: ex })) +
       row(tick("morning", loc("Morning brief"), ok), `${minutes("before", ok)}<span class="st-unit">${esc(loc("before the open"))}</span>`) +
@@ -70,7 +71,8 @@ export function notifySettings({ redraw, alive }) {
     again();
   };
   async function onClick(e) {
-    if (e.target.closest("[data-nt-setup]")) return openPhoneSetup({ onSaved: async () => { await load(); again(); } });
+    const setup = e.target.closest("[data-nt-setup]");
+    if (setup) return openPhoneSetup({ service: setup.dataset.ntSetup || undefined, onSaved: async () => { await load(); again(); } });
     const b = e.target.closest("[data-nt-send]");
     if (!b || busy) return;
     busy = true;

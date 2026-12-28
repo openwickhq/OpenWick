@@ -1,6 +1,12 @@
 // Simplified Chinese interface text: the English line (as in the code) and its translation.
 // public/js/i18n.js explains the scheme; test/i18n.test.js checks this file against the code.
 export default {
+  "Alerts, screener alerts and the daily briefs can go to Telegram, Discord or ntfy. Telegram is the easiest: it takes about two minutes, with the steps in the window that opens.": "提醒、筛选器提醒和每日简报可以发到 Telegram、Discord 或 ntfy。Telegram 最简单：按打开的窗口里的步骤，大约两分钟。",
+  "Connect Telegram": "连接 Telegram",
+  "In Telegram, open @BotFather, send /newbot and follow its two questions. It answers with a token.": "在 Telegram 中打开 @BotFather，发送 /newbot 并回答它的两个问题。它会回复一个令牌。",
+  "Paste the token below.": "把令牌粘贴到下面。",
+  "Open your new bot in Telegram and send it any message, such as hi.": "在 Telegram 中打开你的新机器人，随便发一条消息，比如 hi。",
+  "Press Find my chat ID, then Send test and Save.": "按“查找我的聊天 ID”，然后按“发送测试”和“保存”。",
   "Telegram": "Telegram",
   "Notifications": "通知",
   "{day} · closed today ({holiday})": "{day} · 今日休市（{holiday}）",
@@ -23,8 +29,6 @@ export default {
   "Telegram, chat {chat}": "Telegram，聊天 {chat}",
   "ntfy, topic {topic}": "ntfy，主题 {topic}",
   "Phone and chat apps": "手机和聊天应用",
-  "Alerts, screener alerts and the daily briefs can go to Telegram, Discord or ntfy. Telegram is the easiest: make a bot with BotFather, paste its token, and OpenWick finds your chat.": "提醒、筛选器提醒和每日简报可以发到 Telegram、Discord 或 ntfy。Telegram 最简单：用 BotFather 创建机器人，粘贴它的令牌，OpenWick 会找到你的聊天。",
-  "Connect…": "连接…",
   "Daily briefs": "每日简报",
   "A short message on each trading day of {exchange}, your home market: the other markets, your holdings, the biggest moves on your lists, what's due, and your alerts.": "在你的主市场 {exchange} 的每个交易日发一条简短消息：其他市场、你的持仓、列表中涨跌最大的、待办事项和你的提醒。",
   "before the open": "开盘前",
@@ -2711,8 +2715,6 @@ export default {
   "Bot token": "机器人令牌",
   "Chat ID": "聊天 ID",
   "Find my chat ID": "查找我的聊天 ID",
-  "1. In Telegram, message @BotFather, send /newbot and copy the token it gives you.": "1. 在 Telegram 里给 @BotFather 发消息，发送 /newbot，然后复制它给你的令牌。",
-  "2. Send your new bot any message, then press Find my chat ID.": "2. 给你的新机器人随便发一条消息，然后点“查找我的聊天 ID”。",
   "Webhook address": "Webhook 地址",
   "In Discord: a channel's settings, Integrations, Webhooks, New Webhook, then Copy Webhook URL. Turn on notifications for that channel in the Discord app on your phone.": "在 Discord 中：频道设置 → 整合 → Webhook → 新 Webhook，然后点“复制 Webhook URL”。再在手机上的 Discord 应用里为该频道打开通知。",
   "Forget": "清除",

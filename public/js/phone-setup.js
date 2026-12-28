@@ -12,7 +12,8 @@ export const phoneStatus = () => api.get("/api/phone").catch(() => null);
 // A topic nobody will guess: anyone who knows an ntfy.sh topic can read it.
 const newTopic = () => `openwick-${Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => (b % 36).toString(36)).join("")}`;
 
-export async function openPhoneSetup({ onSaved } = {}) {
+// `service`: open with that one picked ("telegram"), as Settings → Notifications' Connect buttons do.
+export async function openPhoneSetup({ onSaved, service } = {}) {
   document.querySelector(".ph-modal")?.remove();
   const st = (await phoneStatus()) || { service: "", ntfy: { server: "https://ntfy.sh", topic: "" }, telegram: { chat: "", token: "" }, discord: { url: "" } };
   const saved = (hint) => (hint ? loc("Saved ({hint}). Leave blank to keep it.", { hint }) : "");
@@ -29,9 +30,9 @@ export async function openPhoneSetup({ onSaved } = {}) {
         <p class="hint-text">${esc(loc("Install the free ntfy app on your phone and subscribe to this topic. Anyone who knows the topic can read its messages, so keep it hard to guess."))}</p>
       </div>
       <div class="ph-part" data-for="telegram">
+        <ol class="ph-steps-list"><li>${esc(loc("In Telegram, open @BotFather, send /newbot and follow its two questions. It answers with a token."))}</li><li>${esc(loc("Paste the token below."))}</li><li>${esc(loc("Open your new bot in Telegram and send it any message, such as hi."))}</li><li>${esc(loc("Press Find my chat ID, then Send test and Save."))}</li></ol>
         <label class="field">${esc(loc("Bot token"))}<input id="phToken" placeholder="${esc(saved(st.telegram.token) || "123456789:AA…")}" autocomplete="off" spellcheck="false"></label>
         <label class="field">${esc(loc("Chat ID"))}<span class="ph-row"><input id="phChat" value="${esc(st.telegram.chat)}" autocomplete="off" spellcheck="false"><button type="button" class="btn" id="phFind">${esc(loc("Find my chat ID"))}</button></span></label>
-        <p class="hint-text">${esc(loc("1. In Telegram, message @BotFather, send /newbot and copy the token it gives you."))}<br>${esc(loc("2. Send your new bot any message, then press Find my chat ID."))}</p>
       </div>
       <div class="ph-part" data-for="discord">
         <label class="field">${esc(loc("Webhook address"))}<input id="phHook" placeholder="${esc(saved(st.discord.url) || "https://discord.com/api/webhooks/…")}" autocomplete="off" spellcheck="false"></label>
@@ -58,7 +59,7 @@ export async function openPhoneSetup({ onSaved } = {}) {
   };
   $("[data-ph=close]").onclick = close;
   const svc = $("#phSvc");
-  svc.value = st.service || "";
+  svc.value = service || st.service || "";
   const say = (text, kind = "") => {
     const r = $("#phResult");
     r.textContent = text;

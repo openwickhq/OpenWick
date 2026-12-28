@@ -1,6 +1,12 @@
 // Traditional Chinese interface text: the English line (as in the code) and its translation.
 // public/js/i18n.js explains the scheme; test/i18n.test.js checks this file against the code.
 export default {
+  "Alerts, screener alerts and the daily briefs can go to Telegram, Discord or ntfy. Telegram is the easiest: it takes about two minutes, with the steps in the window that opens.": "警示、篩選器警示和每日簡報可以傳到 Telegram、Discord 或 ntfy。Telegram 最簡單：照著開啟的視窗裡的步驟，大約兩分鐘。",
+  "Connect Telegram": "連線 Telegram",
+  "In Telegram, open @BotFather, send /newbot and follow its two questions. It answers with a token.": "在 Telegram 中開啟 @BotFather，傳送 /newbot 並回答它的兩個問題。它會回覆一個權杖。",
+  "Paste the token below.": "把權杖貼到下面。",
+  "Open your new bot in Telegram and send it any message, such as hi.": "在 Telegram 中開啟你的新機器人，隨便傳一則訊息，例如 hi。",
+  "Press Find my chat ID, then Send test and Save.": "按「尋找我的聊天 ID」，然後按「傳送測試」和「儲存」。",
   "Telegram": "Telegram",
   "Notifications": "通知",
   "{day} · closed today ({holiday})": "{day} · 今日休市（{holiday}）",
@@ -23,8 +29,6 @@ export default {
   "Telegram, chat {chat}": "Telegram，聊天 {chat}",
   "ntfy, topic {topic}": "ntfy，主題 {topic}",
   "Phone and chat apps": "手機和聊天應用程式",
-  "Alerts, screener alerts and the daily briefs can go to Telegram, Discord or ntfy. Telegram is the easiest: make a bot with BotFather, paste its token, and OpenWick finds your chat.": "警示、篩選器警示和每日簡報可以傳到 Telegram、Discord 或 ntfy。Telegram 最簡單：用 BotFather 建立機器人，貼上它的權杖，OpenWick 會找到你的聊天。",
-  "Connect…": "連線…",
   "Daily briefs": "每日簡報",
   "A short message on each trading day of {exchange}, your home market: the other markets, your holdings, the biggest moves on your lists, what's due, and your alerts.": "在你的主市場 {exchange} 的每個交易日傳一則簡短訊息：其他市場、你的持股、清單中漲跌最大的、待辦事項和你的警示。",
   "before the open": "開盤前",
@@ -2711,8 +2715,6 @@ export default {
   "Bot token": "機器人權杖",
   "Chat ID": "聊天 ID",
   "Find my chat ID": "尋找我的聊天 ID",
-  "1. In Telegram, message @BotFather, send /newbot and copy the token it gives you.": "1. 在 Telegram 傳訊息給 @BotFather，傳送 /newbot，然後複製它給你的權杖。",
-  "2. Send your new bot any message, then press Find my chat ID.": "2. 隨便傳一則訊息給你的新機器人，然後按「尋找我的聊天 ID」。",
   "Webhook address": "Webhook 網址",
   "In Discord: a channel's settings, Integrations, Webhooks, New Webhook, then Copy Webhook URL. Turn on notifications for that channel in the Discord app on your phone.": "在 Discord 中：頻道設定 → 整合 → Webhook → 新 Webhook，然後按「複製 Webhook 網址」。再在手機上的 Discord 應用程式為該頻道開啟通知。",
   "Forget": "清除",

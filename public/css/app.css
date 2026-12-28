@@ -2448,6 +2448,8 @@ body:has(> .main) :is(.tb, .drawbar button, .side-tabs button, .view-tabs button
 .ph-card .ph-row input { flex: 1; min-width: 0; }
 .ph-card .field input, .ph-card .field select { height: 32px; }
 .ph-card .ph-part[hidden] { display: none; }
+.ph-card .ph-steps-list { margin: 0 0 12px; padding-left: 20px; font-size: 13px; line-height: 1.55; color: var(--text); }
+.ph-card .ph-steps-list li + li { margin-top: 3px; }
 .ph-card .hint-text { line-height: 1.5; margin: 0 0 12px; }
 .ph-card .modal-foot .spacer { flex: 1; }
 .ph-result { min-height: 1.5em; margin: 0; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }

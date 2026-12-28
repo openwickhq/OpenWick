@@ -1,6 +1,12 @@
 // Korean interface text: the English line (as in the code) and its translation.
 // public/js/i18n.js explains the scheme; test/i18n.test.js checks this file against the code.
 export default {
+  "Alerts, screener alerts and the daily briefs can go to Telegram, Discord or ntfy. Telegram is the easiest: it takes about two minutes, with the steps in the window that opens.": "알림, 스크리너 알림과 매일 브리핑을 Telegram, Discord 또는 ntfy로 보낼 수 있습니다. 가장 쉬운 것은 Telegram이며, 열리는 창의 단계대로 하면 2분 정도 걸립니다.",
+  "Connect Telegram": "Telegram 연결",
+  "In Telegram, open @BotFather, send /newbot and follow its two questions. It answers with a token.": "Telegram에서 @BotFather를 열고 /newbot을 보낸 뒤 두 가지 질문에 답하세요. 토큰을 알려 줍니다.",
+  "Paste the token below.": "아래에 토큰을 붙여 넣으세요.",
+  "Open your new bot in Telegram and send it any message, such as hi.": "Telegram에서 새 봇을 열고 hi 같은 아무 메시지나 보내세요.",
+  "Press Find my chat ID, then Send test and Save.": "내 채팅 ID 찾기를 누른 다음 테스트 보내기와 저장을 누르세요.",
   "Telegram": "Telegram",
   "Notifications": "알림",
   "{day} · closed today ({holiday})": "{day} · 오늘 휴장({holiday})",
@@ -23,8 +29,6 @@ export default {
   "Telegram, chat {chat}": "Telegram, 채팅 {chat}",
   "ntfy, topic {topic}": "ntfy, 주제 {topic}",
   "Phone and chat apps": "휴대폰과 채팅 앱",
-  "Alerts, screener alerts and the daily briefs can go to Telegram, Discord or ntfy. Telegram is the easiest: make a bot with BotFather, paste its token, and OpenWick finds your chat.": "알림, 스크리너 알림과 매일 브리핑을 Telegram, Discord 또는 ntfy로 보낼 수 있습니다. 가장 쉬운 것은 Telegram입니다. BotFather로 봇을 만들고 토큰을 붙여 넣으면 OpenWick이 채팅을 찾습니다.",
-  "Connect…": "연결…",
   "Daily briefs": "매일 브리핑",
   "A short message on each trading day of {exchange}, your home market: the other markets, your holdings, the biggest moves on your lists, what's due, and your alerts.": "홈 시장 {exchange}의 거래일마다 짧은 메시지: 다른 시장, 보유 종목, 내 목록에서 크게 움직인 종목, 예정된 일정, 알림.",
   "before the open": "개장 전",
@@ -2711,8 +2715,6 @@ export default {
   "Bot token": "봇 토큰",
   "Chat ID": "채팅 ID",
   "Find my chat ID": "내 채팅 ID 찾기",
-  "1. In Telegram, message @BotFather, send /newbot and copy the token it gives you.": "1. Telegram에서 @BotFather에게 메시지를 보내 /newbot을 입력하고, 받은 토큰을 복사하세요.",
-  "2. Send your new bot any message, then press Find my chat ID.": "2. 새 봇에게 아무 메시지나 보낸 다음 “내 채팅 ID 찾기”를 누르세요.",
   "Webhook address": "웹훅 주소",
   "In Discord: a channel's settings, Integrations, Webhooks, New Webhook, then Copy Webhook URL. Turn on notifications for that channel in the Discord app on your phone.": "Discord에서: 채널 설정 → 연동 → 웹후크 → 새 웹후크, 그다음 “웹후크 URL 복사”. 휴대폰의 Discord 앱에서 그 채널의 알림을 켜 두세요.",
   "Forget": "지우기",
