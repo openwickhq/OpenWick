@@ -11,91 +11,119 @@
     <link rel="stylesheet" href="/css/menus.css" />
   </head>
   <body class="home">
-    <!-- The painting: Hans Bollongier, Floral Still Life (Stilleven met bloemen), 1639, Rijksmuseum
-         SK-A-799, public domain. Cropped to the bouquet; set in site.css (.hero-art). -->
-    <div class="cosmos" aria-hidden="true"></div>
     <header class="h-nav"></header>
 
-    <main>
-      <section class="hero">
-        <div class="hero-art" aria-hidden="true"></div>
-        <div class="hero-pills">
-          <a class="hero-ver" id="heroVer" href="/whats-new" hidden></a>
-          <a class="hero-ver" id="heroWeek" href="/review" hidden><span class="hv-dot"></span><span>Your week in review is ready</span></a>
+    <!-- Market summary as a rolling line under the top bar, the full width of the window (home.js). -->
+    <div class="ticker" role="region" aria-label="Market summary"><div class="tk-track" id="ticker"></div></div>
+    <main class="desk">
+
+      <!-- The top: what OpenWick is and the search, beside the painting in an arched window. -->
+      <section class="dk-top">
+        <div class="dk-hello">
+          <div class="hero-pills">
+            <a class="hero-ver" id="heroVer" href="/whats-new" hidden></a>
+            <a class="hero-ver" id="heroWeek" href="/review" hidden><span class="hv-dot"></span><span>Your week in review is ready</span></a>
+          </div>
+          <h1>Global markets. <span>On your machine.</span></h1>
+          <p class="hero-sub">No account. No tracking. Your data stays on this computer.</p>
+          <div class="dk-find">
+            <div class="h-search big" id="heroSearch">
+              <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></svg>
+              <input id="heroQ" placeholder="Search a stock, index or coin" autocomplete="off" />
+              <div class="h-results" id="heroResults"></div>
+            </div>
+            <!-- The stocks you opened last, or popular picks until there are some. -->
+            <div class="dk-quick" id="rvBlock" hidden><span class="dk-lbl">Recently viewed</span><div class="rv" id="rvRows"></div></div>
+            <div class="chips" id="chips"></div>
+          </div>
         </div>
-        <h1>Global markets.<br /><span>On your machine.</span></h1>
-        <p class="hero-sub">No account. No tracking. Your data stays on this computer.</p>
-        <div class="h-search big" id="heroSearch">
-          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></svg>
-          <input id="heroQ" placeholder="Search a stock, index or coin" autocomplete="off" />
-          <div class="h-results" id="heroResults"></div>
+        <figure class="dk-art">
+          <!-- The painting: Hans Bollongier, Floral Still Life (Stilleven met bloemen), 1639, Rijksmuseum
+               SK-A-799, public domain (site.css .hero-art), or your own photo or another painting. -->
+          <div class="hero-art" aria-hidden="true"></div>
+          <a class="art-credit" href="https://commons.wikimedia.org/wiki/File:1665_Girl_with_a_Pearl_Earring.jpg" target="_blank" rel="noopener"><b>Johannes Vermeer, Girl with a Pearl Earring, about 1665</b><span>Painted in Delft, which had a chamber of the Dutch East India Company, the first listed company.</span></a>
+        </figure>
+      </section>
+
+      <div class="dk-grid">
+        <div class="dk-main">
+          <section class="dk-sec" id="sinceBlock" hidden>
+            <div class="dk-h"><h2>Since you were last here <small id="sinceWhen"></small></h2></div>
+            <div class="hw-rows" id="sinceRows"></div><div class="sn-more" id="sinceMore"></div>
+          </section>
+
+          <section class="dk-sec" id="wlBlock">
+            <div class="dk-h"><h2>Your watchlist <small id="wlSum"></small></h2><div class="seg" id="wlLists"></div></div>
+            <div class="hw-rows" id="wlRows"><div class="skeleton"></div></div><div class="hw-more" id="wlMore"></div>
+          </section>
+
+          <section class="dk-sec" id="india">
+            <div class="dk-h">
+              <h2>Movers</h2>
+              <div class="seg" role="tablist" id="mvTabs"><button role="tab" data-t="stocks" class="active" aria-selected="true">Stocks</button><button role="tab" data-t="crypto" aria-selected="false">Crypto</button><button role="tab" data-t="sectors" aria-selected="false">Sectors</button></div>
+              <span class="dk-sp"></span>
+              <label class="pill mv-pick" id="mvPick" hidden>In<select id="mvIndex"></select></label>
+              <a class="go" id="mvMore" href="/movers"><span>All movers</span><svg class="go-ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M12.5 6.5 18 12l-5.5 5.5" /></svg></a>
+            </div>
+            <div class="mv-pane" data-p="stocks">
+              <div class="dk-two">
+                <div><h3>Top gainers <small data-list></small></h3><div id="nseUp" class="list"></div></div>
+                <div><h3>Top losers <small data-list></small></h3><div id="nseDown" class="list"></div></div>
+              </div>
+            </div>
+            <div class="mv-pane" data-p="crypto" hidden>
+              <div class="dk-two">
+                <div><h3>Gainers <small>24h, top 500</small></h3><div id="coinsUp" class="list"></div></div>
+                <div><h3>Losers <small>24h, top 500</small></h3><div id="coinsDown" class="list"></div></div>
+              </div>
+            </div>
+            <div class="mv-pane" data-p="sectors" hidden><div id="sectors" class="bars"></div></div>
+          </section>
+
+          <section class="dk-sec dk-news" id="newsBlock">
+            <div class="dk-h"><h2>News</h2><span class="dk-sp"></span><a class="go" href="/news"><span>All headlines</span><svg class="go-ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M12.5 6.5 18 12l-5.5 5.5" /></svg></a></div>
+            <div class="dk-two">
+              <div><h3><span id="newsHead">Market news</span> <small id="newsSources"></small></h3><div id="newsIndia" class="news"></div></div>
+              <div><h3>Crypto <small>Cointelegraph, Decrypt</small></h3><div id="news" class="news"></div></div>
+            </div>
+          </section>
         </div>
-        <div class="chips" id="chips"></div>
-        <a class="art-credit" href="https://commons.wikimedia.org/wiki/File:Stilleven_met_bloemen_Rijksmuseum_SK-A-799.jpeg" target="_blank" rel="noopener"><b>Hans Bollongier, Floral Still Life, 1639</b><span>Painted two years after tulip mania, the first famous market bubble, burst.</span></a>
-      </section>
 
-      <section class="block">
-        <div class="block-head"><h2>Market summary</h2><a class="go" href="/chart"><span>See all on the chart</span><svg class="go-ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M12.5 6.5 18 12l-5.5 5.5" /></svg></a></div>
-        <div class="tiles" id="tiles"></div>
-      </section>
+        <div class="dk-col">
+        <aside class="dk-side">
+          <section class="dk-side-sec">
+            <div class="dk-h"><h2>Markets</h2></div>
+            <div class="mk-list" id="mkts"></div>
+          </section>
 
-      <section class="block" id="rvBlock" hidden>
-        <div class="block-head"><h2>Recently viewed</h2></div>
-        <div class="rv" id="rvRows"></div>
-      </section>
+          <section class="dk-side-sec" id="breadthBlock">
+            <div class="dk-h"><h2>Market breadth <small data-list></small></h2><a class="go sm" href="/breadth"><span>Every index</span><svg class="go-ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M12.5 6.5 18 12l-5.5 5.5" /></svg></a></div>
+            <div class="bm" id="breadth"><div class="skeleton"></div></div>
+          </section>
 
-      <section class="block" id="sinceBlock" hidden>
-        <div class="block-head"><h2>Since you were last here <small id="sinceWhen"></small></h2></div>
-        <div class="panel hw-list"><div class="hw-rows" id="sinceRows"></div><div class="sn-more" id="sinceMore"></div></div>
-      </section>
+          <section class="dk-side-sec" id="earnBlock" hidden>
+            <div class="dk-h"><h2>Earnings this week <small id="earnSum"></small></h2></div>
+            <div class="cal" id="earnRows"></div>
+          </section>
 
-      <section class="block" id="wlBlock">
-        <div class="block-head"><h2>Your watchlist <small id="wlSum"></small></h2><div class="seg" id="wlLists"></div></div>
-        <div class="panel hw-list"><div class="hw-rows" id="wlRows"><div class="skeleton"></div></div><div class="hw-more" id="wlMore"></div></div>
-      </section>
+          <section class="dk-side-sec">
+            <div class="dk-h"><h2><span id="calHead">Calendar</span> <small id="calNote"></small></h2></div>
+            <div id="calendar" class="cal"></div>
+          </section>
+        </aside>
 
-      <section class="block" id="earnBlock" hidden>
-        <div class="block-head"><h2>Earnings this week <small id="earnSum"></small></h2></div>
-        <div class="panel"><div class="cal" id="earnRows"></div></div>
-      </section>
-
-      <section class="block" id="breadthBlock">
-        <div class="block-head"><h2>Market breadth <small id="breadthWhen" data-list></small></h2><a class="go" href="/breadth"><span>Every index</span><svg class="go-ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M12.5 6.5 18 12l-5.5 5.5" /></svg></a></div>
-        <div class="panel breadth" id="breadth"><div class="skeleton"></div></div>
-      </section>
-
-      <section class="block" id="india">
-        <div class="block-head"><h2 id="stocksHead">Stocks</h2><div class="links"><label class="pill mv-pick" id="mvPick" hidden>In<select id="mvIndex"></select></label><a class="go" href="/movers"><span>All movers</span><svg class="go-ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M12.5 6.5 18 12l-5.5 5.5" /></svg></a></div></div>
-        <div class="cols three">
-          <div class="panel"><h3>Top gainers <small id="upList" data-list></small><a class="go sm" id="upMore" href="/movers?tab=gainers"><span>See all</span><svg class="go-ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M12.5 6.5 18 12l-5.5 5.5" /></svg></a></h3><div id="nseUp" class="list"></div></div>
-          <div class="panel"><h3>Top losers <small id="downList" data-list></small><a class="go sm" id="downMore" href="/movers?tab=losers"><span>See all</span><svg class="go-ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M12.5 6.5 18 12l-5.5 5.5" /></svg></a></h3><div id="nseDown" class="list"></div></div>
-          <div class="panel"><h3>Sectors today<a class="go sm" href="/movers?tab=sectors"><span>See all</span><svg class="go-ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M12.5 6.5 18 12l-5.5 5.5" /></svg></a></h3><div id="sectors" class="bars"></div></div>
+        <!-- Each market's main index and Bitcoin, with today's move (home.js), in a box of its own. -->
+        <aside class="dk-side dk-side-world">
+          <section class="dk-side-sec">
+            <div class="dk-h"><h2>World indices</h2></div>
+            <div class="list dk-world" id="world"></div>
+          </section>
+        </aside>
         </div>
-      </section>
+      </div>
 
-      <section class="block" id="crypto">
-        <div class="block-head"><h2>Crypto</h2><a class="go" href="/crypto"><span>All coins</span><svg class="go-ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M12.5 6.5 18 12l-5.5 5.5" /></svg></a></div>
-        <div class="cols three">
-          <div class="panel"><h3>Biggest coins<a class="go sm" href="/crypto"><span>See all</span><svg class="go-ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M12.5 6.5 18 12l-5.5 5.5" /></svg></a></h3><div id="coinsTop" class="list"></div></div>
-          <div class="panel"><h3>Gainers <small>24h, top 500</small><a class="go sm" href="/crypto?tab=gainers"><span>See all</span><svg class="go-ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M12.5 6.5 18 12l-5.5 5.5" /></svg></a></h3><div id="coinsUp" class="list"></div></div>
-          <div class="panel"><h3>Losers <small>24h, top 500</small><a class="go sm" href="/crypto?tab=losers"><span>See all</span><svg class="go-ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M12.5 6.5 18 12l-5.5 5.5" /></svg></a></h3><div id="coinsDown" class="list"></div></div>
-        </div>
-      </section>
-
-      <section class="block" id="newsBlock">
-        <div class="block-head"><h2>News</h2><a class="go" href="/news"><span>All headlines</span><svg class="go-ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M12.5 6.5 18 12l-5.5 5.5" /></svg></a></div>
-        <div class="cols two">
-          <div class="panel"><h3><span id="newsHead">Market news</span> <small id="newsSources"></small></h3><div id="newsIndia" class="news"></div></div>
-          <div class="panel"><h3>Crypto <small>Cointelegraph, Decrypt</small></h3><div id="news" class="news"></div></div>
-        </div>
-      </section>
-
-      <section class="block">
-        <div class="panel"><h3><span id="calHead">Calendar</span> <small id="calNote"></small></h3><div id="calendar" class="cal"></div></div>
-      </section>
-
-      <section class="block" id="learnBlock" hidden>
-        <div class="block-head"><h2>Learn the basics</h2><a class="go" href="/learn"><span>Open Learn</span><svg class="go-ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M12.5 6.5 18 12l-5.5 5.5" /></svg></a></div>
+      <section class="dk-sec" id="learnBlock" hidden>
+        <div class="dk-h"><h2>Learn the basics</h2><span class="dk-sp"></span><a class="go" href="/learn"><span>Open Learn</span><svg class="go-ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M12.5 6.5 18 12l-5.5 5.5" /></svg></a></div>
         <div class="learn-row" id="learnRow"></div>
       </section>
     </main>

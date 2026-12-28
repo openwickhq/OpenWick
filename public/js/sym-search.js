@@ -130,7 +130,7 @@ export function rememberSymbol(r) {
   const known = recent.find((x) => x.symbol === r.symbol) || localRows().find((x) => x.symbol === r.symbol) || {};
   const pick = (k) => r[k] || known[k] || undefined;
   const entry = { symbol: r.symbol, name: pick("name"), type: pick("type"), exchange: pick("exchange") };
-  const list = [entry, ...recent.filter((x) => x.symbol !== r.symbol)].slice(0, 12);
+  const list = [entry, ...recent.filter((x) => x.symbol !== r.symbol)].slice(0, 24);
   try {
     localStorage.setItem(RECENT_KEY, JSON.stringify(list));
   } catch { /* storage off */ }

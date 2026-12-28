@@ -1,50 +1,53 @@
-// OpenWick home page for the country picked in the top bar: search, market summary tiles, that
+// OpenWick home page for the country picked in the top bar: search, a market summary strip, that
 // country's movers, breadth and sectors, crypto movers, news and calendar.
 import { api, esc, fmtPct, fmtPriceOf } from "./api.js";
-import { $, chartUrl, pageUrl, cls, mountSite, onThemeChange, wireSearch, ago, badge } from "./site.js";
-import { breadthHtml, indexMembers, rowsOf, groupOf, slugOf } from "./breadth.js";
-import { country, countryCode, home } from "./country.js";
+import { $, chartUrl, pageUrl, cls, mountSite, wireSearch, ago, badge, onThemeChange } from "./site.js";
+import { breadthStats, indexMembers, rowsOf, groupOf, slugOf } from "./breadth.js";
+import { country, countryCode, home, PICKS } from "./country.js";
+import { exchangeStatus } from "./market-status.js";
 import { loc, lang } from "./i18n.js";
 import { sectorName } from "./sector-names.js";
 import { recentSymbols } from "./sym-search.js";
+import { symMark } from "./sym-mark.js";
+import { countryOf } from "../lib/markets.js";
 import { trackVisit, visitFrom } from "./last-visit.js";
 import { movesSince } from "./big-moves.js";
 import { openDailyMoveCard } from "./move-card.js";
-import { homePicture, homePainting } from "./home-picture.js";
+import { homePicture, homePainting, paintingPicked } from "./home-picture.js";
 import { reportsWithin } from "./company-dates.js";
 import { learnHref, preferredWiki, titleText } from "./learn-link.js";
 
-// Your own photo in place of the painting, if you picked one (Settings → Appearance).
+// The painting beside the headline (Settings → Appearance), or your own photo in its place. With
+// none picked it follows the theme: the Sierra Nevada in light themes, the Pearl Earring in dark ones.
 const myPicture = homePicture();
-const painting = homePainting();
-if (myPicture) {
-  const art = document.querySelector(".hero-art");
-  art.style.backgroundImage = `url("${myPicture}")`;
-  art.classList.add("mine");
-  document.querySelector(".art-credit")?.remove();
-} else if (painting.id !== "tulips") {
-  // Another painting takes the tulips' place: fading into the page in the dark theme, a framed print
-  // in the light one (site.css).
-  const art = document.querySelector(".hero-art");
-  art.style.backgroundImage = `url("${painting.img}")`;
-  art.classList.add("painting");
-  if (painting.bright) art.classList.add("bright");
+function hangPainting(base) {
+  const art = document.querySelector(".hero-art"), box = document.querySelector(".dk-art");
+  if (myPicture) {
+    box.style.setProperty("--art", `url("${myPicture}")`);
+    art.classList.add("mine");
+    document.querySelector(".art-credit")?.remove();
+    return null;
+  }
+  const painting = homePainting(base);
+  box.style.setProperty("--art", `url("${painting.img}")`);
+  art.classList.toggle("bright", !!painting.bright);
+  return painting;
 }
+function labelPainting(painting) {
+  const credit = document.querySelector(".art-credit");
+  if (!painting || !credit) return;
+  credit.href = painting.page;
+  credit.innerHTML = `<b>${esc(loc(painting.title))}</b><span>${esc(loc(painting.note))}</span>`;
+}
+hangPainting();
 
 await mountSite("home");
-if (!myPicture && painting.id !== "tulips") {
-  const credit = document.querySelector(".art-credit");
-  if (credit) {
-    credit.href = painting.page;
-    credit.innerHTML = `<b>${esc(loc(painting.title))}</b><span>${esc(loc(painting.note))}</span>`;
-  }
-}
-onThemeChange(() => drawTiles());
+labelPainting(hangPainting());
+onThemeChange((base) => !myPicture && !paintingPicked() && labelPainting(hangPainting(base)));
 wireSearch($("#heroQ"), $("#heroResults"));
 const H = home(), C = country(), INDIA = countryCode() === "IN";
 $("#chips").innerHTML = H.chips.map(([l, s]) => `<a href="${chartUrl(s)}">${esc(l)}</a>`).join("");
 $("#heroQ").placeholder = loc("Search a stock, index or coin: {examples}", { examples: H.placeholder });
-$("#stocksHead").textContent = loc(H.stocksHead);
 document.querySelectorAll("[data-list]").forEach((el) => (el.textContent = loc(C.list)));
 $("#newsHead").textContent = loc(H.marketsHead);
 $("#newsSources").textContent = H.newsSources;
@@ -68,48 +71,40 @@ api.get("/api/version").then((v) => {
 const reviewSeen = Number(localStorage.getItem("ow.reviewSeen")) || 0;
 if ([6, 0, 1].includes(new Date().getDay()) && Date.now() - reviewSeen > 3 * 86400e3) $("#heroWeek").hidden = false;
 
-// ---------- market summary tiles with sparklines ----------
+// ---------- market summary, a rolling strip under the top bar ----------
+// The list is written twice so the strip can loop without a gap; the copy is hidden from screen
+// readers and the keyboard. Later refreshes only change the numbers, so the strip never jumps.
 const TILES = H.tiles;
-const spark = {};
 let tileQuotes = {};
-function sparkSvg(closes, up) {
-  // A line needs two points (a market that has only just opened can have one).
-  closes = (closes || []).filter(Number.isFinite);
-  if (closes.length < 2) return "<svg></svg>";
-  const w = 160, h = 44, min = Math.min(...closes), max = Math.max(...closes);
-  const pts = closes.map((c, i) => `${((i / (closes.length - 1)) * w).toFixed(1)},${(h - 3 - ((c - min) / (max - min || 1)) * (h - 6)).toFixed(1)}`);
-  const col = getComputedStyle(document.documentElement).getPropertyValue(up ? "--up" : "--down").trim();
-  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><defs><linearGradient id="g${up ? 1 : 0}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity="0.28"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs><path d="M0,${h} L${pts.join(" L")} L${w},${h}Z" fill="url(#g${up ? 1 : 0})" stroke="none"/><polyline points="${pts.join(" ")}" fill="none" stroke="${col}" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>`;
+function drawTicker() {
+  const item = ([name, sym], copy) => `<a class="tk-i" href="${pageUrl(sym)}" data-sym="${esc(sym)}"${copy ? ' tabindex="-1"' : ""}><span class="tk-n">${esc(name)}</span><span class="tk-p"></span><span class="ch"></span></a>`;
+  const track = $("#ticker");
+  track.innerHTML = `<div class="tk-set">${TILES.map((t) => item(t)).join("")}</div><div class="tk-set" aria-hidden="true">${TILES.map((t) => item(t, true)).join("")}</div>`;
+  track.style.setProperty("--tk-time", `${Math.max(30, TILES.length * 6)}s`);
 }
-function drawTiles() {
-  $("#tiles").innerHTML = TILES.map(([name, sym]) => {
-    const q = tileQuotes[sym] || {};
-    const closes = spark[sym];
-    const pct = q.changePct;
-    const up = pct != null ? pct >= 0 : closes ? closes.at(-1) >= closes[0] : true;
-    return `<a class="tile" href="${pageUrl(sym)}"><div class="nm">${esc(name)}</div><div class="tile-q"><span class="px">${fmtPriceOf(sym, q.price ?? closes?.at(-1))}</span><span class="ch ${cls(pct)}">${fmtPct(pct)}</span></div>${sparkSvg(closes, up)}</a>`;
-  }).join("");
+function fillTicker() {
+  for (const el of document.querySelectorAll("#ticker .tk-i")) {
+    const q = tileQuotes[el.dataset.sym] || {};
+    el.querySelector(".tk-p").textContent = fmtPriceOf(el.dataset.sym, q.price);
+    const ch = el.querySelector(".ch");
+    ch.className = `ch ${cls(q.changePct)}`;
+    ch.textContent = fmtPct(q.changePct);
+  }
 }
 async function loadTiles() {
-  drawTiles();
+  drawTicker();
+  fillTicker();
   try {
     tileQuotes = await api.quotes(TILES.map((t) => t[1]));
-    drawTiles();
-  } catch { /* tiles stay empty */ }
-  await Promise.all(TILES.map(async ([, sym]) => {
-    try {
-      const r = await api.candles(sym, "1D", 60);
-      spark[sym] = r.candles.map((c) => c.close);
-    } catch { /* no sparkline */ }
-  }));
-  drawTiles();
+    fillTicker();
+  } catch { /* the strip keeps its dashes */ }
 }
 
 // ---------- your watchlist, as a compact list ----------
 // Slim rows (logo, name, price, today's move as a pill) flowing into columns. Folded it shows the
 // first few; "Show all" opens the whole list in place, scrolling inside its box when it's long.
 // The switch picks the list (remembered on this computer only, so the chart page keeps its own).
-const WL_FOLDED = 9;
+const WL_FOLDED = 10;
 const wl = { lists: {}, name: null, quotes: {}, open: false };
 const allSymbols = () => (wl.lists[wl.name] || []).filter((s) => !s.startsWith("###"));
 const shownSymbols = () => (wl.open ? allSymbols() : allSymbols().slice(0, WL_FOLDED));
@@ -201,19 +196,25 @@ $("#wlMore").onclick = (e) => {
 };
 
 // ---------- recently viewed ----------
-// The last 8 symbols opened on their own page or on the chart (kept on this computer by
-// sym-search.js), with today's prices. Hidden until there is one.
-const RV = 8;
+// The last stocks opened on their own page or on the chart (kept on this computer by sym-search.js, up
+// to 24; indices, coins and currencies are left out), in up to two lines under the search: the logo,
+// the symbol and today's move. It takes the popular picks' place once there is one; what doesn't fit
+// in two lines is cut off.
+const RV = 16;
 const rv = { quotes: {} };
-const rvSymbols = () => recentSymbols().slice(0, RV).map((r) => r.symbol);
+const isStock = (s) => !symMark(s) && !!countryOf(s) && countryOf(s).code !== "CRYPTO" && (rv.quotes[s]?.kind ?? "stock") === "stock";
+const recentStocks = () => recentSymbols().filter((r) => isStock(r.symbol)).slice(0, RV);
+const rvSymbols = () => recentStocks().map((r) => r.symbol);
 function drawRecent() {
-  const list = recentSymbols().slice(0, RV);
+  const list = recentStocks();
   $("#rvBlock").hidden = !list.length;
+  $("#chips").hidden = !!list.length;
   $("#rvRows").innerHTML = list.map((r) => {
     const q = rv.quotes[r.symbol] || {};
     const label = q.label || r.symbol.split(":").pop().replace(/\.(NS|BO)$/, "");
-    const sub = r.name && r.name !== label ? r.name : q.title && q.title !== label ? q.title : r.exchange || "";
-    return `<a class="rv-card" href="${esc(pageUrl(r.symbol))}" title="${esc(sub || label)}"><b class="rv-tk">${esc(label)}</b><span class="rv-q"><span class="rv-px">${fmtPriceOf(r.symbol, q.price)}</span><span class="rv-ch ${cls(q.changePct)}">${fmtPct(q.changePct)}</span></span><span class="rv-nm">${esc(sub)}</span></a>`;
+    const name = q.title || r.name || label;
+    const shown = /^\d/.test(label) ? name : label; // 7203.T reads as Toyota Motor Corporation
+    return `<a class="rv-i" href="${esc(pageUrl(r.symbol))}" title="${esc(`${label} · ${name}`)}">${badge(r.symbol, shown.toUpperCase())}<b>${esc(shown)}</b><span class="rv-ch ${cls(q.changePct)}">${fmtPct(q.changePct)}</span></a>`;
   }).join("");
 }
 async function refreshRecent() {
@@ -230,6 +231,32 @@ window.addEventListener("pageshow", (e) => e.persisted && refreshRecent());
 window.addEventListener("storage", (e) => e.key === "ow.recentSymbols" && refreshRecent());
 // A recent taken out with the × in a search box on this page.
 window.addEventListener("ow:recents", drawRecent);
+
+// ---------- market breadth, in short ----------
+// The main list's advances and declines as one bar, then four numbers: stocks at a 52-week high and
+// low, and the share above their 50- and 200-day averages. The full view is on /breadth.
+function breadthMini(rows) {
+  const s = breadthStats(rows);
+  if (!s.moved.length) return empty(loc("No prices yet."));
+  const pctOf = (n, of) => (of ? Math.round((n / of) * 100) : 0);
+  const stat = (v, lbl, c = "") => `<div><b class="${c}">${v}</b><small>${lbl}</small></div>`;
+  return `<div class="bm-row"><span class="up">${loc("{n} up", { n: s.up })}</span><span class="down">${loc("{n} down", { n: s.down })}</span></div>
+    <div class="b-ad-bar"><span class="u" style="flex:${s.up}"></span><span class="f" style="flex:${s.flat}"></span><span class="d" style="flex:${s.down}"></span></div>
+    <div class="bm-stats">${stat(s.highs, loc("At 52-week high"), "up")}${stat(s.lows, loc("At 52-week low"), "down")}${stat(`${pctOf(s.a50.n, s.a50.of)}%`, loc("Above 50-day average"))}${stat(`${pctOf(s.a200.n, s.a200.of)}%`, loc("Above 200-day average"))}</div>`;
+}
+
+// ---------- markets now ----------
+// Each stock market, open or closed (when that changes is in the row's tooltip, market-status.js),
+// then crypto.
+function drawMarkets() {
+  const row = (name, open, text) => `<div class="mk" title="${esc(text)}"><span class="mk-dot${open ? " open" : ""}"></span><b>${esc(name)}</b><small class="${open ? "open" : ""}">${esc(loc(open ? "Open" : "Closed"))}</small></div>`;
+  $("#mkts").innerHTML = PICKS.map((c) => {
+    const st = exchangeStatus(c.ex);
+    return row(loc(c.name), st.open, st.text);
+  }).join("") + row(loc("Crypto"), true, loc("Open 24/7"));
+}
+drawMarkets();
+setInterval(drawMarkets, 60e3);
 
 // ---------- lists ----------
 const listRow = (sym, title, sub, price, pct) =>
@@ -265,11 +292,35 @@ function drawMovers() {
   const none = (msg) => empty(rows.length ? loc(msg, { list: label }) : loc("No prices yet."));
   $("#nseUp").innerHTML = up.map((r) => listRow(r.symbol, r.ticker, r.name, r.price, r.changePct)).join("") || none("No {list} stock is up today.");
   $("#nseDown").innerHTML = down.map((r) => listRow(r.symbol, r.ticker, r.name, r.price, r.changePct)).join("") || none("No {list} stock is down today.");
-  $("#upList").textContent = $("#downList").textContent = label;
-  const q = pick ? `&index=${encodeURIComponent(pick.slug)}` : "";
-  $("#upMore").href = `/movers?tab=gainers${q}`;
-  $("#downMore").href = `/movers?tab=losers${q}`;
+  document.querySelectorAll("#india [data-list]").forEach((el) => (el.textContent = label));
+  mv.query = pick ? `&index=${encodeURIComponent(pick.slug)}` : "";
+  drawMoversLink();
 }
+// Movers' tabs: the country's stocks, crypto, or its sectors. The pick is remembered on this computer.
+const MV_TAB = "ow.homeMovers";
+mv.tab = ["stocks", "crypto", "sectors"].includes(localStorage.getItem(MV_TAB)) ? localStorage.getItem(MV_TAB) : "stocks";
+function drawMoversLink() {
+  const a = $("#mvMore");
+  a.href = mv.tab === "crypto" ? "/crypto" : mv.tab === "sectors" ? "/movers?tab=sectors" : `/movers?tab=gainers${mv.query || ""}`;
+  a.querySelector("span").textContent = mv.tab === "crypto" ? loc("All coins") : loc("All movers");
+}
+function showMoversTab(t) {
+  mv.tab = t;
+  for (const b of document.querySelectorAll("#mvTabs [data-t]")) {
+    b.classList.toggle("active", b.dataset.t === t);
+    b.setAttribute("aria-selected", String(b.dataset.t === t));
+  }
+  for (const p of document.querySelectorAll("#india .mv-pane")) p.hidden = p.dataset.p !== t;
+  $("#mvPick").classList.toggle("off", t !== "stocks");
+  drawMoversLink();
+}
+$("#mvTabs").onclick = (e) => {
+  const t = e.target.closest("[data-t]")?.dataset.t;
+  if (!t) return;
+  localStorage.setItem(MV_TAB, t);
+  showMoversTab(t);
+};
+showMoversTab(mv.tab);
 // The broad-market indices whose members are known; the picker shows only when there are two or more.
 async function loadMoverPicks() {
   if (mv.picks.length) return;
@@ -299,7 +350,7 @@ async function loadIndia() {
   let all = [];
   try {
     all = await api.get(`/api/screener?universe=${H.universe}`);
-    $("#breadth").innerHTML = breadthHtml(all);
+    $("#breadth").innerHTML = breadthMini(all);
     mv.stocks = all;
     drawMovers();
     loadMoverPicks();
@@ -326,17 +377,15 @@ async function loadIndia() {
 }
 
 async function loadCrypto() {
-  skeleton(["#coinsTop", "#coinsUp", "#coinsDown"]);
+  skeleton(["#coinsUp", "#coinsDown"]);
   try {
     const rows = (await api.get("/api/screener?universe=crypto500")).filter((r) => r.price != null && r.changePct != null);
-    const top = [...rows].sort((a, b) => (a.rank || 1e9) - (b.rank || 1e9)).slice(0, 8);
     const liquid = rows.filter((r) => (r.volume || 0) > 2e6);
     const sorted = [...liquid].sort((a, b) => b.changePct - a.changePct);
-    $("#coinsTop").innerHTML = top.map((r) => listRow(r.symbol, r.ticker, r.name, r.price, r.changePct)).join("");
     $("#coinsUp").innerHTML = sorted.slice(0, 8).map((r) => listRow(r.symbol, r.ticker, r.name, r.price, r.changePct)).join("");
     $("#coinsDown").innerHTML = sorted.slice(-8).reverse().map((r) => listRow(r.symbol, r.ticker, r.name, r.price, r.changePct)).join("");
   } catch (e) {
-    $("#coinsTop").innerHTML = $("#coinsUp").innerHTML = $("#coinsDown").innerHTML = empty(loc("Crypto prices aren't loading right now ({error}).", { error: e.message }));
+    $("#coinsUp").innerHTML = $("#coinsDown").innerHTML = empty(loc("Crypto prices aren't loading right now ({error}).", { error: e.message }));
   }
 }
 
@@ -344,7 +393,7 @@ async function loadNews(box, symbol) {
   try {
     const r = await api.get(`/api/news?symbol=${encodeURIComponent(symbol)}`);
     // The latest headline leads, with its summary; the rest follow as a list.
-    $(box).innerHTML = (r.items || []).slice(0, 7).map((n, i) =>
+    $(box).innerHTML = (r.items || []).slice(0, 5).map((n, i) =>
       `<a href="${esc(n.url)}" target="_blank" rel="noopener" class="${i ? "" : "lead"}"><span>${esc(n.source || "")}${n.time ? ` · ${esc(ago(n.time))}` : ""}</span><b>${esc(n.title)}</b>${!i && n.summary ? `<p>${esc(n.summary)}</p>` : ""}</a>`,
     ).join("") || empty(loc("No headlines right now."));
   } catch (e) {
@@ -389,7 +438,7 @@ async function loadCalendar() {
     // Each event: its date as a small block, what it is, its time and how far off, and its kind.
     const soon = new Intl.RelativeTimeFormat(lang, { numeric: "auto" });
     const today = new Date().setHours(0, 0, 0, 0);
-    $("#calendar").innerHTML = rows.slice(0, 9).map((r) => {
+    $("#calendar").innerHTML = rows.slice(0, 6).map((r) => {
       const d = new Date(r.date);
       const days = Math.round((new Date(d).setHours(0, 0, 0, 0) - today) / 864e5);
       const time = d.toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit" });
@@ -405,6 +454,29 @@ loadTiles();
 refreshRecent();
 loadWatchlist().then(loadSince);
 loadIndia();
+// ---------- world indices ----------
+// The world's best-known indices, then Bitcoin: price and today's move, with the country under the
+// name (the Markets panel above says which are open). Refreshed with the ticker.
+const BY_CODE = Object.fromEntries(PICKS.map((c) => [c.code, c]));
+const WORLD = [["US", "S&P 500", "YAHOO:^GSPC"], ["US", "Nasdaq", "YAHOO:^IXIC"], ["GB", "FTSE 100", "YAHOO:^FTSE"],
+  ["DE", "DAX", "YAHOO:^GDAXI"], ["JP", "Nikkei 225", "YAHOO:^N225"], ["HK", "Hang Seng", "YAHOO:^HSI"], ["IN", "NIFTY 50", "YAHOO:^NSEI"]]
+  .map(([code, name, sym]) => ({ name, sym, c: BY_CODE[code] })).concat({ name: "Bitcoin", sym: "BINANCE:BTCUSDT" });
+let worldQuotes = {};
+function drawWorld() {
+  $("#world").innerHTML = WORLD.map((w) => {
+    const q = worldQuotes[w.sym] || {};
+    return listRow(w.sym, w.name, w.c ? loc(w.c.name) : loc("Crypto"), q.price, q.changePct);
+  }).join("");
+}
+async function loadWorld() {
+  try {
+    worldQuotes = await api.quotes(WORLD.map((w) => w.sym));
+  } catch { /* keep the last prices */ }
+  drawWorld();
+}
+drawWorld();
+loadWorld();
+
 loadCrypto();
 loadNews("#newsIndia", H.news);
 loadNews("#news", "crypto");
@@ -413,10 +485,11 @@ loadEarnings();
 setInterval(async () => {
   try {
     tileQuotes = await api.quotes(TILES.map((t) => t[1]));
-    drawTiles();
+    fillTicker();
   } catch { /* keep the last prices */ }
   refreshWatchlist();
   refreshRecent();
+  loadWorld();
 }, 15000);
 // The country's movers, breadth and sectors once a minute (the server's lists are a minute old at most).
 setInterval(() => !document.hidden && loadIndia(), 60e3);

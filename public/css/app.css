@@ -2370,7 +2370,7 @@ body:has(> .main) :is(.tb, .drawbar button, .side-tabs button, .view-tabs button
 .hp-acts { display: flex; flex-wrap: wrap; gap: 8px; }
 /* The paintings to pick from, each a small framed print; the one on the home page is outlined. */
 .hp-grid { display: grid; grid-template-columns: repeat(auto-fill, 58px); gap: 12px; padding: 6px 0 12px; }
-.hp-art { width: 58px; height: 72px; padding: 0; border: 3px solid #fbf8f1; border-radius: 3px; background: center / cover no-repeat; cursor: pointer;
+.hp-art { width: 64px; height: 65px; padding: 0; border: 3px solid #fbf8f1; border-radius: 3px; background: center / cover no-repeat; cursor: pointer;
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 18%, transparent); }
 .hp-art.on { box-shadow: 0 0 0 2px var(--accent); }
 .hp-art:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
