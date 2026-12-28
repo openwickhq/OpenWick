@@ -26,7 +26,7 @@ const nf = (lang, opts) => {
 export const pct = (v, lang = "en") => `${nf(lang, { minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: "exceptZero" }).format(v)}%`;
 export const money = (v, cur, lang = "en") => {
   const a = Math.abs(v), sign = v > 0.004 ? "+" : v < -0.004 ? "-" : "";
-  return `${sign}${currencySign(cur)}${nf(cur === "INR" ? "en-IN" : lang, { maximumFractionDigits: a >= 100 ? 0 : 2 }).format(a)}`;
+  return `${sign}${currencySign(cur)}${nf(cur === "INR" ? "en-IN" : lang, a >= 100 ? { maximumFractionDigits: 0 } : { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(a)}`;
 };
 export const level = (v, lang = "en") => nf(lang, { minimumFractionDigits: Math.abs(v) >= 1 ? 2 : 0, maximumFractionDigits: Math.abs(v) >= 1 ? 2 : 6 }).format(v);
 const dayName = (date, lang) => {
