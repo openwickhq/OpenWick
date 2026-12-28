@@ -390,6 +390,7 @@ function drawViews() {
 }
 
 function drawTable() {
+  markAlertButton();
   const cols = viewCols();
   // Sorting by a column this view doesn't show would look random: go back to the market's default.
   // (Largest first; the coin list by rank.)
@@ -480,10 +481,22 @@ function describeScreen(a) {
   for (const r of a.rules) {
     const m = M[r.key] ? { label: loc(M[r.key].label) } : { label: r.key };
     const s = scaleFor(r.key, a.universe), unit = unitOf(r.key, a.universe);
-    const v = (x) => `${+(x / s).toFixed(2)}${unit === "%" ? "%" : unit ? ` ${unit}` : ""}`;
+    const v = (x) => `${+(x / s).toFixed(2)}${unit === "%" || unit === "×" ? unit : unit ? ` ${unit}` : ""}`;
     parts.push(r.min != null && r.max != null ? `${m.label} ${v(r.min)}–${v(r.max)}` : r.min != null ? `${m.label} ≥ ${v(r.min)}` : `${m.label} ≤ ${v(r.max)}`);
   }
   return parts.join(" · ");
+}
+// The saved screener alerts, so the button can say when the filters on screen already have one.
+let savedAlerts = [];
+const draftOf = () => ({ universe: sc.universe, rules: screenRules(), sector: sc.sector || undefined, capClass: sc.capClass || undefined });
+const sameScreen = (a, d) => a.universe === d.universe && (a.sector || "") === (d.sector || "") && (a.capClass || "") === (d.capClass || "")
+  && JSON.stringify((a.rules || []).map(({ key, min, max }) => [key, min ?? null, max ?? null]).sort()) === JSON.stringify(d.rules.map(({ key, min, max }) => [key, min ?? null, max ?? null]).sort());
+const alertFor = (d = draftOf()) => savedAlerts.find((a) => sameScreen(a, d));
+function markAlertButton() {
+  const b = $("#screenAlert"), a = alertFor();
+  b.classList.toggle("on", !!a);
+  b.lastChild.textContent = a ? loc("Alert set") : loc("Alert on new matches");
+  b.title = a ? loc("These filters already have an alert: {name}", { name: a.name }) : loc("Get an alert when a new stock starts matching these filters");
 }
 async function drawScreenAlerts() {
   let list = [];
@@ -492,6 +505,8 @@ async function drawScreenAlerts() {
   } catch {
     return;
   }
+  savedAlerts = list;
+  markAlertButton();
   const box = $("#screenAlerts");
   box.hidden = !list.length;
   box.innerHTML = `<span class="muted">${loc("Screener alerts")}</span>${list.map((a) => `<span class="sa-item ${a.active ? "" : "off"}" title="${esc(`${MARKET_NAME[a.universe]}: ${describeScreen(a)}`)}"><b>${esc(a.name)}</b><small>${esc(MARKET_NAME[a.universe])}${a.matching != null ? ` · ${loc("{n} matching", { n: a.matching })}` : ""}${a.fired ? ` · ${loc("fired {n}x", { n: a.fired })}` : ""}${a.active ? "" : ` · ${loc("paused")}`}</small><button data-tog="${a.id}" data-on="${a.active ? 1 : 0}" title="${a.active ? loc("Pause") : loc("Resume")}">${a.active ? loc("Pause") : loc("Resume")}</button><button data-del="${a.id}" title="${loc("Delete")}">×</button></span>`).join("")}`;
@@ -513,7 +528,9 @@ $("#screenAlert").onclick = () => {
   const rules = screenRules();
   if (!rules.length && !sc.sector && !sc.capClass)
     return notice(loc("Set some filters first (a ready-made screen, a sector or a metric range). The alert fires when a new stock starts matching them."));
-  const draft = { universe: sc.universe, rules, sector: sc.sector || undefined, capClass: sc.capClass || undefined };
+  const draft = draftOf();
+  const have = alertFor(draft);
+  if (have) return notice(loc("These filters already have an alert: {name}. Pause or delete it in the list above the table.", { name: have.name }));
   // What matches now on the saved filters alone (the same test the server runs).
   const rows = sc.rows.filter((r) => (!draft.sector || r.sector === draft.sector) && (!draft.capClass || r.capClass === draft.capClass) &&
     rules.every(({ key, min, max }) => r[key] != null && (min == null || r[key] >= min) && (max == null || r[key] <= max)));

@@ -1,6 +1,9 @@
 // French interface text: the English line (as in the code) and its translation.
 // public/js/i18n.js explains the scheme; test/i18n.test.js checks this file against the code.
 export default {
+  "Alert set": "Alerte active",
+  "These filters already have an alert: {name}": "Ces filtres ont déjà une alerte : {name}",
+  "These filters already have an alert: {name}. Pause or delete it in the list above the table.": "Ces filtres ont déjà une alerte : {name}. Mettez-la en pause ou supprimez-la dans la liste au-dessus du tableau.",
   "On your phone": "Sur votre téléphone",
   "Morning brief, {n} minutes before {exchange} opens": "Point du matin, {n} minutes avant l'ouverture de {exchange}",
   "Evening recap, {n} minutes after {exchange} closes": "Bilan du soir, {n} minutes après la clôture de {exchange}",

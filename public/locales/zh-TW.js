@@ -1,6 +1,9 @@
 // Traditional Chinese interface text: the English line (as in the code) and its translation.
 // public/js/i18n.js explains the scheme; test/i18n.test.js checks this file against the code.
 export default {
+  "Alert set": "警示已設定",
+  "These filters already have an alert: {name}": "這些篩選條件已有警示：{name}",
+  "These filters already have an alert: {name}. Pause or delete it in the list above the table.": "這些篩選條件已有警示：{name}。可在表格上方的清單中暫停或刪除。",
   "On your phone": "傳送到手機",
   "Morning brief, {n} minutes before {exchange} opens": "早盤簡報，{exchange} 開盤前 {n} 分鐘",
   "Evening recap, {n} minutes after {exchange} closes": "晚間回顧，{exchange} 收盤後 {n} 分鐘",

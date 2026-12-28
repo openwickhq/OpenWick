@@ -1,6 +1,9 @@
 // Japanese interface text: the English line (as in the code) and its translation.
 // public/js/i18n.js explains the scheme; test/i18n.test.js checks this file against the code.
 export default {
+  "Alert set": "アラート設定済み",
+  "These filters already have an alert: {name}": "この条件にはすでにアラートがあります：{name}",
+  "These filters already have an alert: {name}. Pause or delete it in the list above the table.": "この条件にはすでにアラートがあります：{name}。表の上の一覧で一時停止または削除できます。",
   "On your phone": "スマホに送る",
   "Morning brief, {n} minutes before {exchange} opens": "朝のまとめ、{exchange}の取引開始{n}分前",
   "Evening recap, {n} minutes after {exchange} closes": "夕方のまとめ、{exchange}の取引終了{n}分後",

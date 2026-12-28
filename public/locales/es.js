@@ -1,6 +1,9 @@
 // Spanish interface text: the English line (as in the code) and its translation.
 // public/js/i18n.js explains the scheme; test/i18n.test.js checks this file against the code.
 export default {
+  "Alert set": "Alerta creada",
+  "These filters already have an alert: {name}": "Estos filtros ya tienen una alerta: {name}",
+  "These filters already have an alert: {name}. Pause or delete it in the list above the table.": "Estos filtros ya tienen una alerta: {name}. Páusala o bórrala en la lista sobre la tabla.",
   "On your phone": "En tu móvil",
   "Morning brief, {n} minutes before {exchange} opens": "Resumen de la mañana, {n} minutos antes de que abra {exchange}",
   "Evening recap, {n} minutes after {exchange} closes": "Resumen de la tarde, {n} minutos después de que cierre {exchange}",

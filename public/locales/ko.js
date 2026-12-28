@@ -1,6 +1,9 @@
 // Korean interface text: the English line (as in the code) and its translation.
 // public/js/i18n.js explains the scheme; test/i18n.test.js checks this file against the code.
 export default {
+  "Alert set": "알림 설정됨",
+  "These filters already have an alert: {name}": "이 조건에는 이미 알림이 있습니다: {name}",
+  "These filters already have an alert: {name}. Pause or delete it in the list above the table.": "이 조건에는 이미 알림이 있습니다: {name}. 표 위 목록에서 일시 중지하거나 삭제하세요.",
   "On your phone": "휴대폰으로",
   "Morning brief, {n} minutes before {exchange} opens": "아침 브리핑, {exchange} 개장 {n}분 전",
   "Evening recap, {n} minutes after {exchange} closes": "저녁 요약, {exchange} 마감 {n}분 후",

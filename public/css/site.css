@@ -475,7 +475,12 @@ table.sc tr:hover .sym-cell .wstar, table.sc .sym-cell .wstar.on { opacity: 1; }
 button.h-btn { border: 0; cursor: pointer; font: inherit; font-weight: 600; }
 
 /* ---------- screener alerts ---------- */
-#screenAlert svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; margin-right: 6px; vertical-align: -2px; }
+#screenAlert svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+#screenAlert.on { color: var(--text); border-color: var(--up); }
+#screenAlert.on svg { stroke: var(--up); }
+/* the phone box inside the screener alert dialog: a checkbox beside its words, not a form field */
+.pf-form .ph-choice { flex-direction: row; align-items: center; gap: 8px; font-size: 13px; color: var(--text); cursor: pointer; }
+.pf-form .ph-choice input { width: 16px; height: 16px; padding: 0; margin: 0; accent-color: var(--accent); }
 .sa-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; font-size: 12.5px; }
 .sa-strip[hidden] { display: none; }
 .sa-item { display: inline-flex; align-items: center; gap: 8px; padding: 5px 6px 5px 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--panel); color: var(--text); }

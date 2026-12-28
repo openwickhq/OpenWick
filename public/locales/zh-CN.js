@@ -1,6 +1,9 @@
 // Simplified Chinese interface text: the English line (as in the code) and its translation.
 // public/js/i18n.js explains the scheme; test/i18n.test.js checks this file against the code.
 export default {
+  "Alert set": "提醒已设置",
+  "These filters already have an alert: {name}": "这些筛选条件已有提醒：{name}",
+  "These filters already have an alert: {name}. Pause or delete it in the list above the table.": "这些筛选条件已有提醒：{name}。可在表格上方的列表中暂停或删除。",
   "On your phone": "发送到手机",
   "Morning brief, {n} minutes before {exchange} opens": "早间简报，{exchange} 开盘前 {n} 分钟",
   "Evening recap, {n} minutes after {exchange} closes": "晚间回顾，{exchange} 收盘后 {n} 分钟",
