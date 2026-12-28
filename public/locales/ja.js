@@ -1,6 +1,11 @@
 // Japanese interface text: the English line (as in the code) and its translation.
 // public/js/i18n.js explains the scheme; test/i18n.test.js checks this file against the code.
 export default {
+  "Every NSE main-board stock: the NIFTY 500 and about 2,000 more. Prices from Yahoo (can be delayed). Figures for the companies outside the NIFTY 500 download from Yahoo the first time you open this list and refresh weekly; smaller companies' figures can be incomplete. Sectors outside NSE's NIFTY Total Market are matched from Yahoo's. Sizes by SEBI rank over the whole list.": "NSE本則市場の全銘柄：NIFTY 500 と約2,000銘柄。株価はYahooから（遅延あり）。NIFTY 500以外の企業の財務データは、このリストを初めて開いたときにYahooからダウンロードされ、毎週更新されます。小型企業のデータは不完全な場合があります。NSEのNIFTY Total Market以外の業種はYahooの分類から割り当てています。規模はリスト全体でのSEBI順位によります。",
+  "All NSE stocks": "NSE全銘柄",
+  "Downloading promoter holdings from NSE…": "NSEからプロモーター保有比率をダウンロード中…",
+  "Downloading company figures: {done} of {of}…": "企業データをダウンロード中：{of} 件中 {done} 件…",
+  "Every stock on NSE's main board, about 2,600": "NSE本則市場の全銘柄、約2,600",
   "Place in this list": "このリストでの順位",
   "Previous": "前へ",
   "Next": "次へ",

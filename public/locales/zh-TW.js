@@ -1,6 +1,11 @@
 // Traditional Chinese interface text: the English line (as in the code) and its translation.
 // public/js/i18n.js explains the scheme; test/i18n.test.js checks this file against the code.
 export default {
+  "Every NSE main-board stock: the NIFTY 500 and about 2,000 more. Prices from Yahoo (can be delayed). Figures for the companies outside the NIFTY 500 download from Yahoo the first time you open this list and refresh weekly; smaller companies' figures can be incomplete. Sectors outside NSE's NIFTY Total Market are matched from Yahoo's. Sizes by SEBI rank over the whole list.": "NSE 主板全部股票：NIFTY 500 以及另外約 2,000 檔。價格來自 Yahoo（可能延遲）。NIFTY 500 以外公司的財務數據在你第一次開啟此清單時從 Yahoo 下載，每週更新；小公司的數據可能不完整。NSE NIFTY Total Market 以外的產業依 Yahoo 的分類對應。規模依整份清單的 SEBI 排名。",
+  "All NSE stocks": "NSE 全部股票",
+  "Downloading promoter holdings from NSE…": "正在從 NSE 下載發起人持股…",
+  "Downloading company figures: {done} of {of}…": "正在下載公司數據：{of} 個中的 {done} 個…",
+  "Every stock on NSE's main board, about 2,600": "NSE 主板的全部股票，約 2,600 檔",
   "Place in this list": "在此清單中的位置",
   "Previous": "上一頁",
   "Next": "下一頁",

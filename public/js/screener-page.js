@@ -22,7 +22,7 @@ const C = country(), H = home();
 const STOCKS = H.universe, INDEXES = H.indices;
 // What a universe is: a stock list, an index list, or one of the crypto lists.
 const kind = (u) => (u === "crypto500" || u === "crypto" ? u : /indices$/.test(u) ? "indices" : "nse");
-const countryOfU = (u) => (u === "nse" || u === "indices" ? "IN" : countryByCode[String(u).split("-")[0].toUpperCase()]?.code || null);
+const countryOfU = (u) => (u === "nse" || u === "nseall" || u === "indices" ? "IN" : countryByCode[String(u).split("-")[0].toUpperCase()]?.code || null);
 const curOf = (u) => (countryOfU(u) ? countryByCode[countryOfU(u)].cur : "USD");
 const MONEY = ["marketCap", "revenue", "netIncome", "valueTraded", "salesQ", "salesQPrev", "profitQ", "profitQPrev", "fcf", "debt"];
 // Filter boxes take big amounts in crore for India, millions elsewhere, and plain dollars for crypto.
@@ -221,7 +221,9 @@ const NOTES = new Proxy({}, {
         u === "gb" ? loc("London prices and per-share figures are in pence.") : "",
         loc("Size by market cap in dollars: large from $10B, mid from $2B."),
       ].filter(Boolean).join(" ")
-    : loc(NOTES_BY_KIND[kind(u)]),
+    : u === "nseall"
+      ? loc("Every NSE main-board stock: the NIFTY 500 and about 2,000 more. Prices from Yahoo (can be delayed). Figures for the companies outside the NIFTY 500 download from Yahoo the first time you open this list and refresh weekly; smaller companies' figures can be incomplete. Sectors outside NSE's NIFTY Total Market are matched from Yahoo's. Sizes by SEBI rank over the whole list.")
+      : loc(NOTES_BY_KIND[kind(u)]),
 });
 
 // ---------- state (kept between visits) ----------
@@ -229,7 +231,9 @@ const saved = JSON.parse(localStorage.getItem("ow-screener") || "{}");
 const qp = new URLSearchParams(location.search);
 // /screener?sector=IT opens the picked country's list filtered to that sector (links from stock pages).
 const qSector = qp.get("sector") || "";
-const UNIVERSES = [STOCKS, INDEXES, "crypto500", "crypto"];
+// India also has every NSE main-board stock, beside the NIFTY 500.
+const ALL_NSE = STOCKS === "nse" ? "nseall" : null;
+const UNIVERSES = [STOCKS, ...(ALL_NSE ? [ALL_NSE] : []), INDEXES, "crypto500", "crypto"];
 const sc = {
   universe: qSector ? STOCKS : UNIVERSES.includes(qp.get("market")) ? qp.get("market") : UNIVERSES.includes(saved.universe) ? saved.universe : STOCKS,
   view: saved.view || "Overview",
@@ -492,7 +496,7 @@ function drawTable() {
   $("#csv").disabled = !rows.length;
   drawPager(rows.length, pages);
   loadEarnings();
-  $("#note").textContent = NOTES[sc.universe] || "";
+  $("#note").textContent = [sc.universe === "nseall" ? sc.progress : "", NOTES[sc.universe] || ""].filter(Boolean).join(" ");
 }
 
 // Page buttons under the table: Previous, each hundred (1–100, 101–200…), Next.
@@ -503,8 +507,12 @@ function drawPager(n, pages) {
   if (pages < 2) return (box.innerHTML = "");
   const p = sc.page;
   const range = (i) => `${i * PAGE + 1}–${Math.min(n, (i + 1) * PAGE)}`;
-  box.innerHTML = `<button type="button" data-pg="${p - 1}" ${p === 0 ? "disabled" : ""}>${esc(loc("Previous"))}</button>${Array.from({ length: pages }, (_, i) =>
-    `<button type="button" data-pg="${i}" class="${i === p ? "active" : ""}" ${i === p ? 'aria-current="page"' : ""}>${range(i)}</button>`).join("")}<button type="button" data-pg="${p + 1}" ${p === pages - 1 ? "disabled" : ""}>${esc(loc("Next"))}</button><span class="muted">${esc(loc("Showing {range} of {n}", { range: range(p), n }))}</span>`;
+  // Up to 7 pages: all of them. More (All NSE stocks has 27): the first, two either side of this one
+  // and the last, with "…" for the pages left out.
+  const shown = Array.from({ length: pages }, (_, i) => i).filter((i) => pages <= 7 || i === 0 || i === pages - 1 || Math.abs(i - p) <= 2);
+  const btn = (i) => `<button type="button" data-pg="${i}" class="${i === p ? "active" : ""}" ${i === p ? 'aria-current="page"' : ""}>${range(i)}</button>`;
+  box.innerHTML = `<button type="button" data-pg="${p - 1}" ${p === 0 ? "disabled" : ""}>${esc(loc("Previous"))}</button>${shown.map((i, k) =>
+    `${k && i - shown[k - 1] > 1 ? '<span class="gap" aria-hidden="true">…</span>' : ""}${btn(i)}`).join("")}<button type="button" data-pg="${p + 1}" ${p === pages - 1 ? "disabled" : ""}>${esc(loc("Next"))}</button><span class="muted">${esc(loc("Showing {range} of {n}", { range: range(p), n }))}</span>`;
 }
 $("#pager").onclick = (e) => {
   const b = e.target.closest("[data-pg]");
@@ -580,7 +588,7 @@ $("#markets").onclick = (e) => {
 // The filters on screen (sector, size and metric ranges) saved as a server-side alert: the stocks
 // matching now are the starting point, and each stock that joins later fires an alert.
 const MARKET_NAME = {
-  nse: "NIFTY 500", indices: loc(HOME.IN.indicesHead), crypto500: loc("Top 500 coins"), crypto: loc("Binance pairs"),
+  nse: "NIFTY 500", nseall: loc("All NSE stocks"), indices: loc(HOME.IN.indicesHead), crypto500: loc("Top 500 coins"), crypto: loc("Binance pairs"),
   ...Object.fromEntries(STOCK_COUNTRIES.filter((c) => c.code !== "IN").flatMap((c) => [[c.code.toLowerCase(), c.list], [`${c.code.toLowerCase()}-indices`, HOME[c.code] ? loc(HOME[c.code].indicesHead) : `${c.short || c.name} indices`]])),
 };
 function screenRules() {
@@ -707,6 +715,35 @@ async function load() {
   drawFilters();
   drawTable();
 }
+// All NSE stocks: while the figures for the companies outside the NIFTY 500 download, say how far
+// it has got, and reload the rows every 20 seconds so they fill in.
+let progressTimer = null;
+async function watchProgress() {
+  clearTimeout(progressTimer);
+  if (sc.universe !== "nseall") return (sc.progress = "");
+  let st;
+  try {
+    st = await api.get("/api/screener/progress");
+  } catch {
+    return;
+  }
+  const was = sc.progress;
+  sc.progress = st.running
+    ? st.stage === "shareholding"
+      ? loc("Downloading promoter holdings from NSE…")
+      : loc("Downloading company figures: {done} of {of}…", { done: st.done, of: st.total })
+    : "";
+  if (st.running) {
+    if (st.done && sc.rows.length) {
+      try {
+        sc.rows = (await api.get(`/api/screener?universe=nseall`)).map(withChange);
+      } catch { /* keep the rows */ }
+    }
+    progressTimer = setTimeout(watchProgress, 20e3);
+  }
+  if (sc.rows.length && (st.running || was)) drawTable();
+}
+
 function pickMarket(u) {
   const changed = u !== sc.universe;
   sc.universe = u;
@@ -722,7 +759,7 @@ function pickMarket(u) {
   drawPresets();
   drawViews();
   refreshQuery(false);
-  load();
+  load().then(() => watchProgress());
 }
 
 // ---------- technical rule ----------
@@ -1002,6 +1039,7 @@ await mountSite("screener");
   st.textContent = loc("{list} stocks", { list: C.list });
   ix.dataset.u = INDEXES;
   ix.textContent = loc(H.indicesHead);
+  if (ALL_NSE) st.insertAdjacentHTML("afterend", `<button data-u="${ALL_NSE}" title="${esc(loc("Every stock on NSE's main board, about 2,600"))}">${esc(loc("All NSE stocks"))}</button>`);
 }
 const startMetrics = sc.metrics, startPreset = sc.preset, startView = sc.view, startSort = sc.sort, startDir = sc.dir;
 pickMarket(sc.universe);

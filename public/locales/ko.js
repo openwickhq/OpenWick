@@ -1,6 +1,11 @@
 // Korean interface text: the English line (as in the code) and its translation.
 // public/js/i18n.js explains the scheme; test/i18n.test.js checks this file against the code.
 export default {
+  "Every NSE main-board stock: the NIFTY 500 and about 2,000 more. Prices from Yahoo (can be delayed). Figures for the companies outside the NIFTY 500 download from Yahoo the first time you open this list and refresh weekly; smaller companies' figures can be incomplete. Sectors outside NSE's NIFTY Total Market are matched from Yahoo's. Sizes by SEBI rank over the whole list.": "NSE 본시장의 모든 종목: NIFTY 500과 약 2,000개 종목. 가격은 Yahoo 제공 (지연될 수 있음). NIFTY 500 밖 기업의 재무 수치는 이 목록을 처음 열 때 Yahoo에서 내려받고 매주 갱신됩니다. 소형 기업의 수치는 불완전할 수 있습니다. NSE의 NIFTY Total Market 밖 업종은 Yahoo 분류로 맞춥니다. 규모는 전체 목록 기준 SEBI 순위입니다.",
+  "All NSE stocks": "NSE 전 종목",
+  "Downloading promoter holdings from NSE…": "NSE에서 프로모터 지분을 내려받는 중…",
+  "Downloading company figures: {done} of {of}…": "기업 수치 내려받는 중: {of}개 중 {done}개…",
+  "Every stock on NSE's main board, about 2,600": "NSE 본시장의 모든 종목, 약 2,600개",
   "Place in this list": "이 목록에서의 순위",
   "Previous": "이전",
   "Next": "다음",

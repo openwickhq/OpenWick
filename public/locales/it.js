@@ -1,6 +1,11 @@
 // Italian interface text: the English line (as in the code) and its translation.
 // public/js/i18n.js explains the scheme; test/i18n.test.js checks this file against the code.
 export default {
+  "Every NSE main-board stock: the NIFTY 500 and about 2,000 more. Prices from Yahoo (can be delayed). Figures for the companies outside the NIFTY 500 download from Yahoo the first time you open this list and refresh weekly; smaller companies' figures can be incomplete. Sectors outside NSE's NIFTY Total Market are matched from Yahoo's. Sizes by SEBI rank over the whole list.": "Tutte le azioni del mercato principale della NSE: il NIFTY 500 e circa altre 2.000. Prezzi da Yahoo (possono essere ritardati). I dati delle società fuori dal NIFTY 500 si scaricano da Yahoo la prima volta che apri questa lista e si aggiornano ogni settimana; quelli delle società più piccole possono essere incompleti. I settori fuori dal NIFTY Total Market della NSE sono ricavati da quelli di Yahoo. Dimensioni secondo il rango SEBI sull’intera lista.",
+  "All NSE stocks": "Tutte le azioni NSE",
+  "Downloading promoter holdings from NSE…": "Download delle quote dei promotori dalla NSE…",
+  "Downloading company figures: {done} of {of}…": "Download dei dati delle società: {done} di {of}…",
+  "Every stock on NSE's main board, about 2,600": "Tutte le azioni del mercato principale della NSE, circa 2.600",
   "Place in this list": "Posizione in questa lista",
   "Previous": "Precedente",
   "Next": "Successivo",

@@ -52,6 +52,7 @@ import * as ledger from "./lib/ledger.js";
 import * as headlines from "./lib/headlines.js";
 import * as mcp from "./lib/mcp.js";
 import * as markets from "./lib/markets-data.js";
+import * as nseRest from "./lib/nse-rest.js";
 import * as dividends from "./lib/dividends.js";
 import * as companyDates from "./lib/company-dates.js";
 import * as brief from "./lib/brief.js";
@@ -99,6 +100,7 @@ async function proxyState() {
 const SCREENS = {
   crypto: () => data.cryptoScreener(),
   nse: () => (touchIndia(), data.nseScreener()),
+  nseall: () => (touchIndia(), data.nseAllScreener()),
   indices: () => (touchIndia(), data.indicesScreener()),
   crypto500: () => data.cryptoTop500(),
   // Each country outside India: its main list (us, gb, jp, de, hk) and its indices (us-indices…).
@@ -724,6 +726,8 @@ async function handle(req, res) {
       if (!u) return send(res, 200, { sector: "", peers: [] });
       return send(res, 200, pickPeers(await SCREENS[u](), String(q.symbol), Math.min(12, Number(q.n) || 8)));
     }
+    // All NSE stocks: how far the background download of the companies outside the NIFTY 500 has got.
+    if (p === "/api/screener/progress") return send(res, 200, data.nseAllStatus());
     if (p === "/api/screener") {
       const u = q.universe || "crypto";
       if (!SCREENS[u]) throw httpError(400, `Pick one of ${Object.keys(SCREENS).join(", ")}`);
@@ -1146,6 +1150,7 @@ if (isMain) {
     },
   });
   markets.startUpkeep((m) => console.log(`  ${m}`));
+  nseRest.setLog((m) => console.log(`  ${m}`));
   if (phoneLan.enabled) phoneLan.listen().catch((e) => bgLog(`Phone access: ${e.message}`));
   console.log(
     `\n  OpenWick ${VERSION} is running\n\n  Open:  ${url}\n  Stop:  Ctrl+C\n  Data:  ${store.DATA_DIR}\n`,
