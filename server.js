@@ -84,6 +84,7 @@ const briefDeps = {
   alerts: () => alerts.list(),
   log: () => alerts.history(),
 };
+const sendBrief = async (b) => phone.deliver(await phone.briefNote(b));
 
 // Every request to the internet from here on goes through the proxy set in Settings → Network.
 proxy.installProxy();
@@ -631,6 +632,16 @@ async function handle(req, res) {
       const home = COUNTRIES.some((c) => c.ex && c.code === q.home) ? q.home : briefHome();
       return send(res, 200, await brief.build({ kind: q.kind, home, deps: briefDeps }));
     }
+    if (p === "/api/brief/settings") {
+      if (req.method === "PUT") return send(res, 200, brief.saveSettings(await readBody(req, 1e4)));
+      return send(res, 200, { ...brief.settings(), home: briefHome(), phone: phone.ready() });
+    }
+    if (p === "/api/brief/send" && req.method === "POST") {
+      const b = await readBody(req, 1e4);
+      const home = COUNTRIES.some((c) => c.ex && c.code === b.home) ? b.home : briefHome();
+      const out = await sendBrief(await brief.build({ kind: b.kind, home, deps: briefDeps }));
+      return send(res, out === "sent" ? 200 : 502, out === "sent" ? { ok: true } : { error: out.replace(/^failed: /, "") });
+    }
     if (p === "/api/news") {
       const r = await info.news(q.symbol);
       headlines.remember(headlines.keyOf(q.symbol, r), r.items || []);
@@ -1108,6 +1119,7 @@ if (isMain) {
   const url = `http://localhost:${port}`;
   alerts.start();
   if (!process.env.OW_OFFLINE) screenAlerts.start((u) => SCREENS[u]());
+  if (!process.env.OW_OFFLINE) brief.start({ deps: briefDeps, home: briefHome, send: sendBrief, log: bgLog });
   refresh.startAutoRefresh(bgLog, indiaWanted);
   backups.schedule();
   logos.startAutoDownload(bgLog, indiaWanted);

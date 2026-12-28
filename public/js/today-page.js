@@ -8,6 +8,8 @@ import { $, mountSite, badge, pageUrl, chartUrl, cls, ago } from "./site.js";
 import { loc, lang } from "./i18n.js";
 import { countryCode } from "./country.js";
 import { briefLines, money, level } from "./brief-text.js";
+import { openPhoneSetup } from "./phone-setup.js";
+import { EXCHANGES, countryByCode } from "../lib/markets.js";
 
 await mountSite("today");
 
@@ -27,7 +29,9 @@ const row = (symbol, title, sub, right, end, href = pageUrl(symbol)) =>
   `<a class="hw-row" href="${esc(href)}">${badge(symbol, short(title))}<span class="hw-name"><b>${esc(short(title))}</b><small>${esc(sub || "")}</small></span><span class="hw-p">${right}</span>${end}</a>`;
 const part = (title, html, small = "") => `<section class="block wr-block"><div class="block-head"><h2>${esc(title)}${small ? ` <small>${esc(small)}</small>` : ""}</h2></div><div class="panel">${html}</div></section>`;
 
+let shown = null;
 function draw(b) {
+  shown = b.kind;
   for (const x of document.querySelectorAll("#tdKind [data-k]")) {
     x.classList.toggle("active", x.dataset.k === b.kind);
     x.setAttribute("aria-selected", String(x.dataset.k === b.kind));
@@ -56,7 +60,52 @@ function draw(b) {
     parts.push(part(loc("Alerts fired today"), b.fired.map((e) => `<div class="wr-li"><span class="wr-k">${esc(timeOf(e.at))}</span><span class="wr-v">${esc(e.text)}</span></div>`).join("")));
   if (!morning)
     parts.push(`<p class="wr-note td-jn">${esc(loc("Traded today? Add your trades to the Journal while you remember why you took them."))} <a href="/journal">${esc(loc("Open the Journal"))}</a></p>`);
-  $("#tdBody").innerHTML = `<p class="wr-sum">${briefLines(b, loc, lang).map(esc).join(" ")}</p>${parts.join("") || `<div class="panel wr-empty">${esc(loc("Add symbols to a watchlist and the brief fills in."))}</div>`}`;
+  $("#tdBody").innerHTML = `<p class="wr-sum">${briefLines(b, loc, lang).map(esc).join(" ")}</p>${parts.join("") || `<div class="panel wr-empty">${esc(loc("Add symbols to a watchlist and the brief fills in."))}</div>`}<div id="tdPhone"></div>`;
+  drawPhone();
+}
+
+// On your phone: the brief and the recap sent through the phone notifications set up for alerts,
+// on the home market's trading days, while OpenWick runs on this computer. Off until ticked.
+let phoneCfg = null;
+async function drawPhone() {
+  const box = $("#tdPhone");
+  if (!box) return;
+  try {
+    phoneCfg ||= await api.get("/api/brief/settings");
+  } catch {
+    return;
+  }
+  const c = phoneCfg, ex = EXCHANGES[countryByCode[c.home]?.ex]?.name || c.home;
+  const tick = (k, text) => `<label class="td-opt"><input type="checkbox" data-o="${k}"${c[k] ? " checked" : ""}> <span>${esc(text)}</span></label>`;
+  box.innerHTML = part(loc("On your phone"), c.phone
+    ? `${tick("morning", loc("Morning brief, {n} minutes before {exchange} opens", { n: c.before, exchange: ex }))}${tick("evening", loc("Evening recap, {n} minutes after {exchange} closes", { n: c.after, exchange: ex }))}
+      <div class="td-send"><button class="btn" id="tdSend">${esc(loc("Send this one now"))}</button><span class="wr-msg" id="tdSendMsg"></span></div>
+      <p class="wr-note">${esc(loc("Sent through your phone notifications on {exchange}'s trading days, while OpenWick is running on this computer.", { exchange: ex }))}</p>`
+    : `<p class="td-p">${esc(loc("Get the morning brief and the evening recap on your phone through ntfy, Telegram or Discord."))}</p><button class="btn" id="tdSetup">${esc(loc("Set up phone notifications"))}</button>`);
+  box.onchange = async (e) => {
+    const k = e.target.dataset?.o;
+    if (!k) return;
+    try {
+      phoneCfg = { ...phoneCfg, ...(await api.put("/api/brief/settings", { [k]: e.target.checked })) };
+    } catch (err) {
+      e.target.checked = !e.target.checked;
+      $("#tdSendMsg") && ($("#tdSendMsg").textContent = err.message);
+    }
+  };
+  box.onclick = async (e) => {
+    if (e.target.closest("#tdSetup")) return openPhoneSetup({ onSaved: () => { phoneCfg = null; drawPhone(); } });
+    if (!e.target.closest("#tdSend")) return;
+    const msg = $("#tdSendMsg"), btn = $("#tdSend");
+    btn.disabled = true;
+    msg.textContent = loc("Sending…");
+    try {
+      await api.post("/api/brief/send", { kind: shown, home: countryCode() });
+      msg.textContent = loc("Sent.");
+    } catch (err) {
+      msg.textContent = err.message;
+    }
+    btn.disabled = false;
+  };
 }
 
 async function load() {

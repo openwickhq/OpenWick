@@ -92,3 +92,22 @@ test("the brief's sentences, the same on the page and the phone", async () => {
   assert.match(m.body, /^NSE closed at 15:30 IST\.\nNIFTY 50 today: -0\.40%\./);
   assert.match(m.body, /1 alert fired today\./);
 });
+
+test("on the phone: due once a day, before the open and after the close, never at a weekend", () => {
+  const on = { morning: true, evening: true, before: 30, after: 30 };
+  const at = (iso, cfg = on) => brief.due("IN", cfg, Date.parse(iso));
+  assert.deepEqual(at("2026-12-29T03:20:00Z"), { kind: "morning", date: "2026-12-29" }); // 08:50 IST
+  assert.equal(at("2026-12-29T03:00:00Z"), null); // 08:30, too early
+  assert.equal(at("2026-12-29T03:50:00Z"), null); // 09:20, open
+  assert.equal(at("2026-12-29T03:20:00Z", { ...on, sent: { morning: "2026-12-29" } }), null); // sent already
+  assert.equal(at("2026-12-29T03:20:00Z", { ...on, morning: false }), null); // switched off
+  assert.deepEqual(at("2026-12-29T10:35:00Z"), { kind: "evening", date: "2026-12-29" }); // 16:05 IST
+  assert.equal(at("2026-12-29T13:00:00Z"), null); // 18:30, past the two hours
+  assert.equal(at("2027-01-02T03:20:00Z"), null); // a Saturday
+});
+
+test("settings keep what they're given within bounds", () => {
+  assert.deepEqual(brief.settings(), { morning: false, evening: false, before: 30, after: 30 });
+  const s = brief.saveSettings({ morning: true, before: 45, after: 999, evening: "yes" });
+  assert.deepEqual(s, { morning: true, evening: false, before: 45, after: 30 });
+});

@@ -1,6 +1,14 @@
 // Traditional Chinese interface text: the English line (as in the code) and its translation.
 // public/js/i18n.js explains the scheme; test/i18n.test.js checks this file against the code.
 export default {
+  "On your phone": "傳送到手機",
+  "Morning brief, {n} minutes before {exchange} opens": "早盤簡報，{exchange} 開盤前 {n} 分鐘",
+  "Evening recap, {n} minutes after {exchange} closes": "晚間回顧，{exchange} 收盤後 {n} 分鐘",
+  "Send this one now": "現在傳送這一份",
+  "Sent through your phone notifications on {exchange}'s trading days, while OpenWick is running on this computer.": "在 {exchange} 的交易日，OpenWick 在這台電腦上執行時，透過你的手機通知傳送。",
+  "Get the morning brief and the evening recap on your phone through ntfy, Telegram or Discord.": "透過 ntfy、Telegram 或 Discord 在手機上收到早盤簡報和晚間回顧。",
+  "Set up phone notifications": "設定手機通知",
+  "Sent.": "已傳送。",
   "{exchange} is closed today ({holiday}).": "{exchange} 今日休市（{holiday}）。",
   "{exchange} is closed today.": "{exchange} 今日休市。",
   "Next session: {day}.": "下一個交易日：{day}。",

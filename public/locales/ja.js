@@ -1,6 +1,14 @@
 // Japanese interface text: the English line (as in the code) and its translation.
 // public/js/i18n.js explains the scheme; test/i18n.test.js checks this file against the code.
 export default {
+  "On your phone": "スマホに送る",
+  "Morning brief, {n} minutes before {exchange} opens": "朝のまとめ、{exchange}の取引開始{n}分前",
+  "Evening recap, {n} minutes after {exchange} closes": "夕方のまとめ、{exchange}の取引終了{n}分後",
+  "Send this one now": "今すぐこれを送る",
+  "Sent through your phone notifications on {exchange}'s trading days, while OpenWick is running on this computer.": "{exchange}の取引日に、このコンピューターでOpenWickが動いている間、スマホ通知で送ります。",
+  "Get the morning brief and the evening recap on your phone through ntfy, Telegram or Discord.": "朝のまとめと夕方のまとめを ntfy、Telegram、Discord でスマホに受け取れます。",
+  "Set up phone notifications": "スマホ通知を設定",
+  "Sent.": "送信しました。",
   "{exchange} is closed today ({holiday}).": "{exchange}は本日休場です（{holiday}）。",
   "{exchange} is closed today.": "{exchange}は本日休場です。",
   "Next session: {day}.": "次の取引日：{day}。",

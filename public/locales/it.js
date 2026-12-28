@@ -1,6 +1,14 @@
 // Italian interface text: the English line (as in the code) and its translation.
 // public/js/i18n.js explains the scheme; test/i18n.test.js checks this file against the code.
 export default {
+  "On your phone": "Sul telefono",
+  "Morning brief, {n} minutes before {exchange} opens": "Sintesi del mattino, {n} minuti prima che apra {exchange}",
+  "Evening recap, {n} minutes after {exchange} closes": "Riepilogo della sera, {n} minuti dopo che chiude {exchange}",
+  "Send this one now": "Invia questo ora",
+  "Sent through your phone notifications on {exchange}'s trading days, while OpenWick is running on this computer.": "Inviato con le notifiche sul telefono nei giorni di borsa di {exchange}, mentre OpenWick è in esecuzione su questo computer.",
+  "Get the morning brief and the evening recap on your phone through ntfy, Telegram or Discord.": "Ricevi la sintesi del mattino e il riepilogo della sera sul telefono tramite ntfy, Telegram o Discord.",
+  "Set up phone notifications": "Configura le notifiche sul telefono",
+  "Sent.": "Inviato.",
   "{exchange} is closed today ({holiday}).": "{exchange} oggi è chiusa ({holiday}).",
   "{exchange} is closed today.": "{exchange} oggi è chiusa.",
   "Next session: {day}.": "Prossima seduta: {day}.",

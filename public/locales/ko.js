@@ -1,6 +1,14 @@
 // Korean interface text: the English line (as in the code) and its translation.
 // public/js/i18n.js explains the scheme; test/i18n.test.js checks this file against the code.
 export default {
+  "On your phone": "휴대폰으로",
+  "Morning brief, {n} minutes before {exchange} opens": "아침 브리핑, {exchange} 개장 {n}분 전",
+  "Evening recap, {n} minutes after {exchange} closes": "저녁 요약, {exchange} 마감 {n}분 후",
+  "Send this one now": "지금 이것 보내기",
+  "Sent through your phone notifications on {exchange}'s trading days, while OpenWick is running on this computer.": "{exchange} 거래일에 이 컴퓨터에서 OpenWick이 실행 중일 때 휴대폰 알림으로 보냅니다.",
+  "Get the morning brief and the evening recap on your phone through ntfy, Telegram or Discord.": "아침 브리핑과 저녁 요약을 ntfy, Telegram 또는 Discord로 휴대폰에서 받아 보세요.",
+  "Set up phone notifications": "휴대폰 알림 설정",
+  "Sent.": "보냈습니다.",
   "{exchange} is closed today ({holiday}).": "{exchange}는 오늘 휴장입니다({holiday}).",
   "{exchange} is closed today.": "{exchange}는 오늘 휴장입니다.",
   "Next session: {day}.": "다음 거래일: {day}.",
