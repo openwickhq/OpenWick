@@ -1,9 +1,9 @@
 // The screener's written queries (public/lib/screen-query.js) and the figures they use.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { compileQuery, queryError, norm } from '../public/lib/screen-query.js';
+import { compileQuery, compileLenient, queryError, norm } from '../public/lib/screen-query.js';
 import { parseHoldings, parsePledge } from '../lib/nse-holdings.js';
-import { companyRatios } from '../lib/fundamentals.js';
+import { companyRatios, addDerived } from '../lib/fundamentals.js';
 
 const F = [
   { key: 'marketCap', names: ['Market Capitalization', 'Market cap'], scale: 1e7 },
@@ -38,18 +38,42 @@ test('line breaks, OR, NOT, brackets and maths', () => {
 });
 
 test('errors say where and suggest a field', () => {
-  const e = queryError('Market cap > 500 AND\nSales growth 5Years > 18', F);
+  const e = queryError('Market cap > 500 AND\nSales grwth 3Years > 18', F);
   assert.equal(e.key, 'Unknown field "{name}"');
-  assert.equal(e.vars.name, 'Sales growth 5Years');
+  assert.equal(e.vars.name, 'Sales grwth 3Years');
   assert.equal(e.at, 21);
-  assert.equal(e.length, 'Sales growth 5Years'.length);
+  assert.equal(e.length, 'Sales grwth 3Years'.length);
   assert.equal(e.ideas[0], 'Sales growth 3Years');
+  assert.equal(queryError('EPS growth 3Years > 1', [...F, { key: 'eps', names: ['EPS'] }]).vars.name, 'EPS growth 3Years', 'a longer name is not cut to a field');
+  assert.match(queryError('Piotroski score > 7', F, { missing: [{ key: 'x', names: ['Piotroski score'] }] }).message, /isn't in OpenWick's free data/);
   assert.match(queryError('P/E >', F).message, /ends too soon/);
   assert.match(queryError('P/E 10', F).message, /comparison/);
   assert.match(queryError('(P/E > 1', F).message, /bracket/);
   assert.match(queryError('P/E > 10 D/E', F).message, /AND or OR/);
   assert.equal(queryError('P/E > 1', F), null);
   assert.equal(norm('Sales growth 3 Years'), norm('sales-growth 3yrs'));
+});
+
+test('5Years reads as the 3-year figure, with a note', () => {
+  const c = compileQuery('Sales growth 5Years > 18', F);
+  assert.equal(c.test(row), true);
+  assert.deepEqual(c.notes.map((n) => [n.name, n.used]), [['Sales growth 5Years', 'Sales growth 3Years']]);
+});
+
+test('names with a slash between words, and the lenient reading', () => {
+  const G = [...F, { key: 'evEbitda', names: ['EV/EBITDA', 'EVEBITDA'] }];
+  assert.equal(compileQuery('EV / EBITDA < 10', G).test({ evEbitda: 8 }), true);
+  assert.equal(compileQuery('Market cap / P/E > 100', G).test(row), true);
+  const l = compileLenient('Market cap > 500 AND\nPiotroski score > 7 AND\nD/E < 0.3\nFoo < 2', F);
+  assert.equal(l.total, 4);
+  assert.deepEqual(l.skipped.map((e) => e.vars.name), ['Piotroski score', 'Foo']);
+  assert.equal(l.skipped[0].at, 'Market cap > 500 AND\n'.length);
+  assert.equal(l.text, 'Market cap > 500 AND\nD/E < 0.3');
+  assert.equal(l.test(row), true);
+  assert.equal(l.test({ ...row, de: 1 }), false);
+  const o = compileLenient('P/E > 100 OR Foo > 1', F);
+  assert.equal(o.test, null, 'OR at the top is read as a whole');
+  assert.equal(compileLenient('(P/E > 10 AND\nD/E < 1) AND Pledged percentage = 0', F).total, 2);
 });
 
 test('NSE shareholding and pledge filings', () => {
@@ -76,4 +100,25 @@ test('3-year figures from the yearly columns', () => {
   assert.equal(r.prom, 55);
   assert.equal(r.pledge, 0);
   assert.equal(companyRatios({ rev: [1, 2], ann: { dates: ['2025-03', '2026-03'], op: [1, 1], eq: [5, 5] } }, 1, 1).roce3, null);
+});
+
+test('figures worked out from a whole list', () => {
+  const rows = addDerived([
+    { sector: 'IT', pe: 20, profitCagr3: 10, eps: 4, bvps: 10, price: 110, vsSma50: 10, vsSma200: -50, fromHigh: -12, fromLow: 30 },
+    { sector: 'IT', pe: 30 },
+    { sector: 'IT', pe: 40 },
+    { sector: 'Auto', pe: 10 },
+    { sector: 'IT', pe: -5 },
+  ]);
+  const r = rows[0];
+  assert.equal(r.peg, 2);
+  assert.equal(r.earningsYield, 5);
+  assert.equal(r.graham, Math.round(Math.sqrt(22.5 * 4 * 10) * 100) / 100);
+  assert.equal(r.sma50, 100);
+  assert.equal(r.sma200, 220);
+  assert.equal(r.downHigh, 12);
+  assert.equal(r.upLow, 30);
+  assert.equal(r.industryPe, 30, 'the median of the profitable ones');
+  assert.equal(rows[3].industryPe, null, 'fewer than 3 in the sector');
+  assert.equal(rows[4].peg, null);
 });

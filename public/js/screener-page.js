@@ -12,7 +12,7 @@ import { nextEarnings } from "./company-dates.js";
 import { sectorName, capName } from "./sector-names.js";
 import { HOME } from "./country.js";
 import { phoneChoice } from "./phone-setup.js";
-import { compileQuery, QueryError } from "../lib/screen-query.js";
+import { compileLenient } from "../lib/screen-query.js";
 
 // The column views' names (VIEWS_BY_KIND keys), translated where shown.
 locx("Overview"); locx("Performance"); locx("Valuation"); locx("Profitability"); locx("Growth"); locx("Dividends"); locx("Balance sheet"); locx("Technicals"); locx("Volume"); locx("Earnings");
@@ -24,7 +24,7 @@ const STOCKS = H.universe, INDEXES = H.indices;
 const kind = (u) => (u === "crypto500" || u === "crypto" ? u : /indices$/.test(u) ? "indices" : "nse");
 const countryOfU = (u) => (u === "nse" || u === "indices" ? "IN" : countryByCode[String(u).split("-")[0].toUpperCase()]?.code || null);
 const curOf = (u) => (countryOfU(u) ? countryByCode[countryOfU(u)].cur : "USD");
-const MONEY = ["marketCap", "revenue", "netIncome", "valueTraded"];
+const MONEY = ["marketCap", "revenue", "netIncome", "valueTraded", "salesQ", "salesQPrev", "profitQ", "profitQPrev", "fcf", "debt"];
 // Filter boxes take big amounts in crore for India, millions elsewhere, and plain dollars for crypto.
 const unitOf = (k, u) => (MONEY.includes(k) ? (countryOfU(u) ? bigUnit(curOf(u)).label : "$") : M[k]?.unit || "");
 const scaleFor = (k, u) => (MONEY.includes(k) ? (countryOfU(u) ? bigUnit(curOf(u)).scale : 1) : M[k]?.scale || 1);
@@ -62,6 +62,21 @@ const M = {
   roce: { label: locx("ROCE"), fmt: "pct", unit: "%", tip: locx("Return on capital employed: operating profit over equity plus debt, latest financial year") },
   roce3: { label: locx("ROCE 3-yr avg"), fmt: "pct", unit: "%", tip: locx("Return on capital employed, averaged over the last 3 financial years") },
   roe3: { label: locx("ROE 3-yr avg"), fmt: "pct", unit: "%", tip: locx("Return on equity, averaged over the last 3 financial years") },
+  // Worked out from the rest (lib/fundamentals.js addDerived).
+  peg: { label: locx("PEG"), fmt: "x", tip: locx("P/E over profit growth a year over 3 years: under 1 is cheap for the growth") },
+  industryPe: { label: locx("Industry P/E"), fmt: "x", tip: locx("The median P/E of the profitable companies in the same sector on this list") },
+  earningsYield: { label: locx("Earnings yield"), fmt: "pct", unit: "%", tip: locx("Net profit over market cap: 100 ÷ P/E") },
+  graham: { label: locx("Graham number"), fmt: "price", tip: locx("√(22.5 × EPS × book value per share), a classic fair price for a steady company") },
+  sma50: { label: locx("50-day avg"), fmt: "price", tip: locx("The 50-day simple moving average, as a price") },
+  sma200: { label: locx("200-day avg"), fmt: "price", tip: locx("The 200-day simple moving average, as a price") },
+  downHigh: { label: locx("Down from 52-wk high"), fmt: "pct", unit: "%", tip: locx("How far below the year's high the price is") },
+  upLow: { label: locx("Up from 52-wk low"), fmt: "pct", unit: "%", tip: locx("How far above the year's low the price is") },
+  salesQ: { label: locx("Revenue (latest qtr)"), fmt: "cr" },
+  salesQPrev: { label: locx("Revenue (previous qtr)"), fmt: "cr" },
+  profitQ: { label: locx("Net profit (latest qtr)"), fmt: "cr" },
+  profitQPrev: { label: locx("Net profit (previous qtr)"), fmt: "cr" },
+  fcf: { label: locx("Free cash flow (yr)"), fmt: "cr", tip: locx("Free cash flow in the latest financial year") },
+  debt: { label: locx("Total debt"), fmt: "cr" },
   // India: NSE shareholding filings (lib/nse-holdings.js).
   prom: { label: locx("Promoter holding"), fmt: "pct", unit: "%", tip: locx("The promoters' share of the company, from the latest NSE shareholding filing") },
   promChg: { label: locx("Promoter change (qtr)"), fmt: "chg", unit: "%", tip: locx("Change in the promoters' share since the quarter before, in percentage points") },
@@ -119,12 +134,28 @@ const NAMES = {
   perfYTD: ["Return YTD"], perfY: ["Return over 1year"], rsi: ["RSI"], high52: ["High price", "52 week high"], low52: ["Low price", "52 week low"],
   vol: ["Volume"], avgVol: ["Volume 1month average", "Average volume"], relVol: ["Relative volume"],
   prom: ["Promoter holding", "Promoters"], promChg: ["Change in promoter holding"], pledge: ["Pledged percentage", "Pledge"],
+  peg: ["PEG Ratio"], industryPe: ["Industry PE", "Sector PE"], earningsYield: ["Earnings yield"], graham: ["Graham Number", "Graham"],
+  sma50: ["DMA 50", "50 DMA", "SMA 50", "Moving average 50"], sma200: ["DMA 200", "200 DMA", "SMA 200", "Moving average 200"],
+  downHigh: ["Down from 52w high", "Down from 52 week high", "Down from high"], upLow: ["Up from 52w low", "Up from 52 week low", "Up from low"],
+  fromHigh: ["From 52w high"], fromLow: ["From 52w low"],
+  salesQ: ["Sales latest quarter", "Revenue latest quarter", "Quarterly sales"], salesQPrev: ["Sales preceding quarter", "Sales previous quarter", "Revenue preceding quarter"],
+  profitQ: ["Net profit latest quarter", "Profit latest quarter", "Quarterly profit"], profitQPrev: ["Net profit preceding quarter", "Profit preceding quarter", "Net profit previous quarter"],
+  fcf: ["Free cash flow last year", "Free cash flow", "FCF"], debt: ["Debt", "Total debt"],
 };
+// Figures a query can name that have no column in the views (stock lists only).
+const QUERY_ONLY = ["earningsYield", "graham", "sma50", "sma200", "downHigh", "upLow", "salesQ", "salesQPrev", "profitQ", "profitQPrev", "fcf", "debt"];
+locx("More figures");
+// Figures people ask for that Yahoo's and NSE's free data don't have: said plainly, not "unknown".
+const MISSING = [
+  "Piotroski score", "Interest Coverage Ratio", "Interest coverage", "FII holding", "DII holding", "Public holding", "Government holding",
+  "Altman Z score", "G Factor", "Working capital days", "Debtor days", "Inventory turnover ratio", "Cash conversion cycle",
+  "Number of shareholders", "EPS growth 3Years", "EPS growth 5Years", "Return on invested capital", "ROIC", "Book value 3years back",
+].map((n) => ({ key: "missing", names: [n] }));
 const VIEWS_BY_KIND = {
   nse: {
     Overview: ["price", "changePct", "marketCap", "pe", "eps", "roe", "divYield", "revGrowth", "sector"],
     Performance: ["price", "changePct", "perfW", "perfM", "perf3M", "perf6M", "perfYTD", "perfY", "volatility"],
-    Valuation: ["price", "marketCap", "pe", "pb", "ps", "evEbitda", "eps", "bvps", "fcfYield"],
+    Valuation: ["price", "marketCap", "pe", "industryPe", "peg", "pb", "ps", "evEbitda", "eps", "bvps", "fcfYield"],
     Profitability: ["roe", "roe3", "roce", "roce3", "roa", "netMargin", "opMargin", "grossMargin", "netIncome"],
     Growth: ["revGrowth", "revGrowthQ", "profitGrowth", "profitGrowthQ", "revCagr3", "profitCagr3", "revenue", "netIncome"],
     Dividends: ["price", "divYield", "payout", "eps", "pe", "fcfYield"],
@@ -212,7 +243,8 @@ const sc = {
   rows: [],
   scan: null,
   query: qSector ? "" : saved.query || "", // the written query's text
-  qtest: null, // its compiled test, while it reads without errors
+  qtest: null, // the compiled test of the conditions that read
+  qtext: "", // those conditions' text, for an alert
 };
 const save = () =>
   localStorage.setItem("ow-screener", JSON.stringify({ universe: sc.universe, view: sc.view, sort: sc.sort, dir: sc.dir, metrics: sc.metrics, preset: sc.preset, query: sc.query }));
@@ -431,6 +463,7 @@ function drawViews() {
 
 function drawTable() {
   markAlertButton();
+  scanLabel();
   const cols = viewCols();
   // Sorting by a column this view doesn't show would look random: go back to the market's default.
   // (Largest first; the coin list by rank.)
@@ -540,8 +573,8 @@ let savedAlerts = [];
 // A written query goes with the alert as its text and the figures it names (with their units), so
 // the server reads it the same way (lib/screener-alerts.js).
 const draftOf = () => {
-  const query = sc.qtest ? sc.query.trim() : "";
-  const used = query ? compileQuery(query, queryFields()).keys : [];
+  const query = sc.qtest ? sc.qtext : "";
+  const used = query ? compileLenient(query, queryFields()).keys : [];
   return {
     universe: sc.universe, rules: screenRules(), sector: sc.sector || undefined, capClass: sc.capClass || undefined,
     ...(query ? { query, qfields: queryFields().filter((f) => used.includes(f.key)) } : {}),
@@ -662,46 +695,129 @@ function pickMarket(u) {
   load();
 }
 
-// ---------- custom technical rule ----------
-$("#scRule").innerHTML = ruleHtml({
-  left: { kind: "ind", id: "rsi", params: { length: 14 }, output: "value" },
-  op: "<",
-  right: { kind: "value", v: 30 },
-});
-$("#scRule .x")?.remove();
-bindRules($("#scRule"));
-$("#scTf").onclick = (e) => {
-  const b = e.target.closest("[data-tf]");
-  if (b) $("#scTf").querySelectorAll("button").forEach((x) => x.classList.toggle("active", x === b));
+// ---------- technical rule ----------
+// Conditions on each row's own candles, checked on the server (/api/scan) in batches of 50, so every
+// row that passes the filters is scanned, with progress, and matches show as they're found.
+const ind = (id, params, output = "value") => ({ kind: "ind", id, params, output });
+const val = (v) => ({ kind: "value", v });
+const px = (field = "close") => ({ kind: "price", field });
+// Ready-made setups: [name, what it finds, rules, bars to look back over].
+const SETUPS = [
+  [locx("RSI oversold"), locx("Daily RSI under 30"), [{ left: ind("rsi", { length: 14 }), op: "<", right: val(30) }], 1],
+  [locx("RSI overbought"), locx("Daily RSI over 70"), [{ left: ind("rsi", { length: 14 }), op: ">", right: val(70) }], 1],
+  [locx("Golden cross"), locx("The 50-day average crossed above the 200-day in the last 10 bars"), [{ left: ind("sma", { length: 50 }), op: "crossesAbove", right: ind("sma", { length: 200 }) }], 10],
+  [locx("Death cross"), locx("The 50-day average crossed below the 200-day in the last 10 bars"), [{ left: ind("sma", { length: 50 }), op: "crossesBelow", right: ind("sma", { length: 200 }) }], 10],
+  [locx("MACD crosses up"), locx("The MACD line crossed above its signal line in the last 3 bars"), [{ left: ind("macd", { fast: 12 }, "macd"), op: "crossesAbove", right: ind("macd", { fast: 12 }, "signal") }], 3],
+  [locx("20-day breakout"), locx("A new 20-day high on the latest bar"), [{ left: px("high"), op: ">=", right: ind("donchian", { length: 20 }, "upper") }], 1],
+  [locx("Bollinger breakout"), locx("Closed above the upper Bollinger Band"), [{ left: px(), op: ">", right: ind("bb", { length: 20 }, "upper") }], 1],
+  [locx("Strong uptrend"), locx("ADX over 25 with the price above its 50-day EMA"), [{ left: ind("adx", { diLength: 14 }, "adx"), op: ">", right: val(25) }, { left: px(), op: ">", right: ind("ema", { length: 50 }) }], 1],
+];
+function setRules(rules) {
+  $("#scRule").innerHTML = rules.map((r) => ruleHtml(r)).join("");
+  labelRules();
+}
+// "When" before the first condition, "and" or "or" before the others; one condition has no ×.
+function labelRules() {
+  const any = $("#scMatch .active")?.dataset.m === "any";
+  const list = [...$("#scRule").querySelectorAll(".rule")];
+  list.forEach((r, i) => {
+    let w = r.querySelector(".tr-lead");
+    if (!w) r.insertAdjacentHTML("afterbegin", '<span class="tr-word tr-lead"></span>');
+    w = r.querySelector(".tr-lead");
+    w.textContent = i === 0 ? loc("When") : any ? loc("or") : loc("and");
+  });
+  $("#scMatchRow").classList.toggle("hidden", list.length < 2);
+  $("#scRule").classList.toggle("one", list.length < 2);
+}
+$("#scSetups").innerHTML = `<span class="muted">${esc(loc("Setups:"))}</span>${SETUPS.map(([name, tip], i) => `<button type="button" class="chip" data-setup="${i}" title="${esc(loc(tip))}">${esc(loc(name))}</button>`).join("")}`;
+$("#scSetups").onclick = (e) => {
+  const b = e.target.closest("[data-setup]");
+  if (!b) return;
+  const [, , rules, within] = SETUPS[Number(b.dataset.setup)];
+  setRules(rules);
+  $("#scWithin").value = String(within);
+  $("#scMatch").querySelectorAll("button").forEach((x) => x.classList.toggle("active", x.dataset.m === "all"));
+  labelRules();
+  $("#scSetups").querySelectorAll(".chip").forEach((x) => x.classList.toggle("active", x === b));
 };
+setRules([SETUPS[0][2][0]]);
+bindRules($("#scRule"), () => {
+  labelRules();
+  $("#scSetups").querySelectorAll(".chip").forEach((x) => x.classList.remove("active"));
+});
+$("#scAdd").onclick = () => {
+  $("#scRule").insertAdjacentHTML("beforeend", ruleHtml({ left: px(), op: ">", right: ind("sma", { length: 200 }) }));
+  labelRules();
+};
+const segPick = (box) => (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  box.querySelectorAll("button").forEach((x) => x.classList.toggle("active", x === b));
+  labelRules();
+};
+$("#scTf").onclick = segPick($("#scTf"));
+$("#scMatch").onclick = segPick($("#scMatch"));
 const scanTf = () => $("#scTf .active")?.dataset.tf || "1D";
-$("#scScan").onclick = async () => {
-  const [rule] = readRules($("#scRule"));
-  const c = compileRules({ rules: [rule] });
+
+// What a scan would check: the rows passing every other filter, biggest first.
+const scanTargets = () => {
   const before = sc.scan;
   sc.scan = null;
-  const targets = filtered()
-    .sort((a, b) => (b.marketCap || b.volume || 0) - (a.marketCap || a.volume || 0))
-    .slice(0, 100)
-    .map((r) => r.symbol);
+  const list = filtered().sort((a, b) => (b.marketCap || b.volume || 0) - (a.marketCap || a.volume || 0)).map((r) => r.symbol);
   sc.scan = before;
-  $("#scScan").disabled = true;
-  $("#scScan").textContent = loc("Scanning {n}…", { n: targets.length });
-  try {
-    const res = await api.post("/api/scan", { symbols: targets, tf: scanTf(), indicators: c.indicators, rules: c.rules });
-    sc.scan = Object.fromEntries(res.map((x) => [x.symbol, x]));
-    const n = loc("{n} of {of} match", { n: res.filter((x) => x.pass).length, of: targets.length });
-    $("#scanState").textContent = `· ${n}`;
-    $("#scMsg").className = "q-msg ok";
-    $("#scMsg").textContent = `${n}. ${loc("Applied to the table below.")}`;
-    $("#scClear").classList.remove("hidden");
-  } catch (e) {
-    $("#scanState").textContent = "";
-    $("#scMsg").className = "q-msg bad";
-    $("#scMsg").textContent = loc("scan failed: {error}", { error: e.message });
+  return list;
+};
+let scanning = false, scanStop = false;
+const scanLabel = () => {
+  if (!scanning) $("#scScan").textContent = sc.rows.length ? loc("Scan {n}", { n: scanTargets().length }) : loc("Scan");
+};
+function scanMsg(cls, text) {
+  $("#scMsg").className = `q-msg ${cls}`;
+  $("#scMsg").textContent = text;
+}
+$("#scScan").onclick = async () => {
+  if (scanning) {
+    scanStop = true;
+    return;
   }
-  $("#scScan").disabled = false;
-  $("#scScan").textContent = loc("Scan the top 100");
+  const c = compileRules({ rules: readRules($("#scRule")) });
+  const any = $("#scMatch .active")?.dataset.m === "any";
+  const within = Number($("#scWithin").value) || 1;
+  const targets = scanTargets();
+  if (!targets.length) return scanMsg("bad", loc("Nothing passes the filters above, so there's nothing to scan."));
+  scanning = true;
+  scanStop = false;
+  $("#scScan").textContent = loc("Stop");
+  $("#scScan").classList.add("stop");
+  const out = {};
+  let done = 0, found = 0, failed = 0, error = "";
+  sc.scan = out;
+  for (let i = 0; i < targets.length && !scanStop; i += 50) {
+    const batch = targets.slice(i, i + 50);
+    try {
+      const res = await api.post("/api/scan", { symbols: batch, tf: scanTf(), indicators: c.indicators, rules: c.rules, within });
+      for (const x of res) {
+        const pass = !x.error && Array.isArray(x.passes) && x.passes.length > 0 && (any ? x.passes.some(Boolean) : x.passes.every(Boolean));
+        out[x.symbol] = { ...x, pass };
+        if (pass) found++;
+        if (x.error) failed++;
+      }
+    } catch (e) {
+      error = e.message;
+      break;
+    }
+    done += batch.length;
+    scanMsg("ok", loc("Scanning: {done} of {of} checked, {n} match so far…", { done, of: targets.length, n: found }));
+    drawTable();
+  }
+  scanning = false;
+  $("#scScan").classList.remove("stop");
+  const n = loc("{n} of {of} match", { n: found, of: done });
+  $("#scanState").textContent = `· ${n}`;
+  $("#scClear").classList.remove("hidden");
+  if (error) scanMsg("bad", loc("scan failed: {error}", { error }));
+  else
+    scanMsg("ok", [`${n}.`, scanStop ? loc("Stopped before the end: {n} not checked.", { n: targets.length - done }) : "", failed ? loc("{n} had no candles to check.", { n: failed }) : "", loc("Applied to the table below.")].filter(Boolean).join(" "));
   drawTable();
 };
 $("#scClear").onclick = () => {
@@ -717,12 +833,12 @@ $("#scClear").onclick = () => {
 locx('Unexpected "{text}"'); locx("The condition is missing a comparison, such as > 10"); locx('Expected a comparison such as > or <, not "{text}"');
 locx("The query ends too soon: a number or a field name is missing"); locx("A bracket isn't closed"); locx('Unknown field "{name}"');
 locx('Expected a number or a field name, not "{text}"'); locx("Write a condition, such as Market cap > 500");
-locx("There's a closing bracket without an opening one"); locx('Expected AND or OR before "{text}"');
+locx("There's a closing bracket without an opening one"); locx("{name} isn't in OpenWick's free data"); locx('Expected AND or OR before "{text}"');
 
 // The figures a query can name on this list: every column of its views but the earnings dates
 // (those load only with the Earnings view).
 function queryFields() {
-  const keys = [...new Set(Object.values(views()).flat())].filter((k) => M[k] && M[k].fmt !== "text" && !DATE_KEYS.includes(k));
+  const keys = [...new Set([...Object.values(views()).flat(), ...(kind(sc.universe) === "nse" ? QUERY_ONLY : [])])].filter((k) => M[k] && M[k].fmt !== "text" && !DATE_KEYS.includes(k));
   return keys.map((k) => ({ key: k, names: [M[k].label, loc(M[k].label), ...(NAMES[k] || [])], scale: scaleOf(k) }));
 }
 const QUERY_EXAMPLES = [
@@ -734,37 +850,35 @@ const QUERY_EXAMPLES = [
 const qText = $("#qText");
 const lineOf = (text, at) => text.slice(0, at).split("\n").length;
 
-// Reads the box: a query that reads filters the table; one that doesn't says why (unless quiet,
-// while the user is still typing).
+// Reads the box: the conditions that read filter the table, the others are listed with why (not
+// while the user is still typing: quiet), and a longer span read as 3 years says so.
 function applyQuery({ quiet = false, draw = true } = {}) {
   const text = qText.value;
   qText.rows = Math.min(16, Math.max(6, text.split("\n").length + 1)); // grows with the query
   sc.query = text;
-  sc.qtest = null;
+  const c = text.trim() ? compileLenient(text, queryFields(), { missing: MISSING }) : null;
+  sc.qtest = c?.test || null;
+  sc.qtext = c?.text || "";
   const msg = $("#qMsg");
-  if (!text.trim()) {
+  if (!c) {
     msg.className = "q-msg";
-    msg.textContent = "";
-  } else {
-    try {
-      sc.qtest = compileQuery(text, queryFields()).test;
-      msg.className = "q-msg ok";
-      msg.textContent = loc("Applied to the table below.");
-    } catch (e) {
-      if (!(e instanceof QueryError)) throw e;
-      if (!quiet) showQueryError(e, text);
-    }
+    msg.innerHTML = "";
+  } else if (!quiet || (!c.skipped.length && sc.qtest)) {
+    const lines = [];
+    if (sc.qtest && !c.skipped.length) lines.push(`<div class="ok">${esc(loc("Applied to the table below."))}</div>`);
+    else if (sc.qtest) lines.push(`<div class="ok">${esc(loc("Ran {n} of {of} conditions. Skipped:", { n: c.total - c.skipped.length, of: c.total }))}</div>`);
+    for (const e of c.skipped) lines.push(`<div class="bad">${queryErrorHtml(e, text)}</div>`);
+    for (const n of c.notes) lines.push(`<div class="note">${esc(loc("Line {n}", { n: lineOf(text, n.at) }))}: ${esc(loc("{name} uses {used}: the free figures go back 3 years.", { name: n.name, used: loc(n.used) }))}</div>`);
+    msg.className = "q-msg";
+    msg.innerHTML = lines.join("");
   }
   $("#queryState").textContent = sc.qtest ? `· ${loc("on")}` : "";
-  qText.classList.toggle("bad", !sc.qtest && !!text.trim() && !quiet);
+  qText.classList.toggle("bad", !sc.qtest && !!c && !quiet);
   save();
   if (draw && sc.rows.length) drawTable();
 }
-function showQueryError(e, text) {
-  const msg = $("#qMsg");
-  msg.className = "q-msg bad";
-  const years = e.field && /(5|10)\s*y/i.test(e.field) ? ` ${loc("Yearly figures go back 3 years here.")}` : "";
-  msg.innerHTML = `${esc(loc("Line {n}", { n: lineOf(text, e.at) }))}: ${esc(loc(e.key, e.vars))}.${esc(years)}${e.ideas?.length
+function queryErrorHtml(e, text) {
+  return `${esc(loc("Line {n}", { n: lineOf(text, e.at) }))}: ${esc(loc(e.key, { ...e.vars }))}.${e.ideas?.length
     ? ` ${esc(loc("Did you mean"))} ${listOr(e.ideas.map((n) => `<button type="button" class="q-idea" data-at="${e.at}" data-len="${e.length}" data-name="${esc(n)}">${esc(loc(n))}</button>`))}?`
     : ""}`;
 }
@@ -810,7 +924,8 @@ function drawQueryFields() {
   const t = $("#qFind").value.trim().toLowerCase();
   const by = new Map(queryFields().map((f) => [f.key, f]));
   const seen = new Set();
-  const html = Object.entries(views()).map(([view, ks]) => {
+  const groups = [...Object.entries(views()), ...(kind(sc.universe) === "nse" ? [["More figures", QUERY_ONLY]] : [])];
+  const html = groups.map(([view, ks]) => {
     const list = ks.filter((k) => by.has(k) && !seen.has(k) && seen.add(k))
       .filter((k) => !t || by.get(k).names.some((n) => n.toLowerCase().includes(t)));
     return list.length

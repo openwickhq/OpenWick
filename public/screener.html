@@ -54,19 +54,34 @@
         </div>
         <div class="sx" id="scanBox" hidden>
           <div class="sx-head">
-            <div class="sx-title"><b>Technical rule</b><span class="muted">Checks the 100 largest rows that pass the filters above against a rule on each one's candles.</span></div>
+            <div class="sx-title"><b>Technical rule</b><span class="muted">Checks every row that passes the filters above against conditions on its own candles: an indicator against a value, a price or another indicator.</span></div>
             <button class="sx-x" type="button" title="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
           </div>
-          <div class="tr-row">
-            <span class="tr-word">When</span>
-            <div class="rules" id="scRule"></div>
-            <span class="tr-word">on</span>
-            <div class="seg tr-tf" id="scTf"><button type="button" data-tf="1h">1h</button><button type="button" data-tf="4h">4h</button><button type="button" data-tf="1D" class="active">1D</button><button type="button" data-tf="1W">1W</button></div>
+          <div class="tr-setups" id="scSetups"></div>
+          <div class="tr-match hidden" id="scMatchRow">
+            <span class="tr-word">Match</span>
+            <div class="seg tr-seg" id="scMatch"><button type="button" data-m="all" class="active">all</button><button type="button" data-m="any">any</button></div>
+            <span class="tr-word">of these conditions</span>
+          </div>
+          <div class="rules tr-rules" id="scRule"></div>
+          <button class="pill btnlike add tr-add" type="button" id="scAdd">+ Add condition</button>
+          <div class="tr-opts">
+            <span class="tr-word">On</span>
+            <div class="seg tr-seg" id="scTf"><button type="button" data-tf="1h">1h</button><button type="button" data-tf="4h">4h</button><button type="button" data-tf="1D" class="active">1D</button><button type="button" data-tf="1W">1W</button></div>
+            <label class="tr-word tr-within">Checked on
+              <select id="scWithin">
+                <option value="1">the latest bar</option>
+                <option value="3">any of the last 3 bars</option>
+                <option value="5">any of the last 5 bars</option>
+                <option value="10">any of the last 10 bars</option>
+                <option value="20">any of the last 20 bars</option>
+              </select>
+            </label>
           </div>
           <div class="sx-foot">
             <span class="q-msg" id="scMsg" aria-live="polite"></span>
             <button class="pill btnlike hidden" type="button" id="scClear">Clear</button>
-            <button class="btn primary" type="button" id="scScan">Scan the top 100</button>
+            <button class="btn primary" type="button" id="scScan">Scan</button>
           </div>
         </div>
       </section>

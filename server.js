@@ -734,9 +734,13 @@ async function handle(req, res) {
       const body = await readBody(req);
       if (!Array.isArray(body.symbols) || !Array.isArray(body.rules ?? []))
         throw httpError(400, "Send { symbols: [...], rules: [...] }");
+      // The screener sends its list in batches of 50 or so; up to 150 a request.
       const symbols = body.symbols.slice(0, 150);
       const rules = body.rules || [];
-      const results = await mapLimit(symbols, 4, async (symbol) => {
+      // within: a rule passes when it held on any of the last N bars (1 = the latest only), so a
+      // crossing a few days ago still counts.
+      const within = Math.min(20, Math.max(1, Math.round(Number(body.within) || 1)));
+      const results = await mapLimit(symbols, 6, async (symbol) => {
         try {
           const { candles } = await data.getCandles(
             symbol,
@@ -745,7 +749,11 @@ async function handle(req, res) {
           );
           const make = conditionFn(candles, body.indicators || {});
           const i = candles.length - 1;
-          const passes = rules.map((r) => make(r)(i));
+          const passes = rules.map((r) => {
+            const f = make(r);
+            for (let k = 0; k < within && i - k >= 0; k++) if (f(i - k)) return true;
+            return false;
+          });
           return {
             symbol,
             pass: passes.every(Boolean),

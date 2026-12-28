@@ -61,7 +61,7 @@ It returns `{ symbol, tf, provider, bars, from, to, stats, trades }`:
 - `equity` (when you send `"equity": true`): `[{ time, value }]` per bar.
 - `quantChecks` (when you send `"quantChecks": true`): `{ passed, total, gates: [{ label, value, pass }], walkForward, monteCarlo }`. The same walk-forward, overfitting, deflated Sharpe, cost stress, nearby settings and Monte Carlo checks as the tester's gold box.
 
-`POST /api/scan` checks rules on the latest bar of many symbols at once: `{ symbols: [...], tf, indicators, rules: [{ left, op, right }] }` returns `[{ symbol, pass, passes, close }]`.
+`POST /api/scan` checks rules on the latest bar of many symbols at once (up to 150 a request): `{ symbols: [...], tf, indicators, rules: [{ left, op, right }], within }` returns `[{ symbol, pass, passes, close }]`. With `within` (1 to 20, default 1) a rule passes when it held on any of the last that many bars.
 
 Indicator ids are the built-in ones (`ema`, `rsi`, `macd`, `bb`...) and your own (`custom:<file name>`). `GET /api/indicators` lists every one with its inputs and outputs.
 
