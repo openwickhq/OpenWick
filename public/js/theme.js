@@ -30,7 +30,7 @@ export const PRESETS = [
   { id: "moss", name: locx("Moss"), base: "dark", up: "#58c48a", down: "#e0625a",
     colors: { accent: "#9ccc7a", bg: "#090e0b", panel: "#0f1612", text: "#d7e3d9", chartBg: "#111a15", grid: "rgba(180, 230, 190, 0.06)", crosshair: "#7c9a84", line: "#9ccc7a", upBody: "#58c48a", downBody: "#e0625a", upWick: "#58c48a", downWick: "#e0625a" } },
   { id: "paper", name: locx("Paper"), base: "light", up: "#2e8b57", down: "#c0392b",
-    colors: { accent: "#8a5a2b", bg: "#fbf7ef", panel: "#f3ecdf", text: "#2b241b", chartBg: "#fdfaf3", grid: "rgba(90, 60, 20, 0.08)", crosshair: "#9c8a72", line: "#8a5a2b", upBody: "#2e8b57", downBody: "#c0392b", upWick: "#2e8b57", downWick: "#c0392b" } },
+    colors: { accent: "#8a5a2b", bg: "#faf8f3", panel: "#f3efe6", text: "#2b241b", chartBg: "#fcfbf8", grid: "rgba(90, 60, 20, 0.08)", crosshair: "#9c8a72", line: "#8a5a2b", upBody: "#2e8b57", downBody: "#c0392b", upWick: "#2e8b57", downWick: "#c0392b" } },
   { id: "chalk", name: locx("Chalk"), base: "light", up: "#00796b", down: "#c62828",
     colors: { accent: "#0c0c0c", bg: "#ffffff", panel: "#f4f4f3", text: "#0c0c0c", chartBg: "#ffffff", grid: "rgba(0, 0, 0, 0.08)", crosshair: "#5f5f5f", line: "#0c0c0c", upBody: "#00796b", downBody: "#c62828", upWick: "#00796b", downWick: "#c62828" } },
 ];
