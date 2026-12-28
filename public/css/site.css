@@ -254,8 +254,9 @@ table.sc .skeleton { height: 300px; }
 .add-menu button:hover { background: var(--hover); }
 .add-menu button.hidden { display: none; }
 .views-bar { display: flex; align-items: center; gap: 12px; margin: 14px 0 0; border-bottom: 1px solid var(--border); }
-.views { display: flex; flex-wrap: wrap; gap: 2px; }
-.views button { border: 0; background: transparent; color: var(--muted); padding: 10px 14px; font-weight: 600; font-size: 13.5px; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.views { display: flex; flex-wrap: nowrap; gap: 0; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.views::-webkit-scrollbar { display: none; }
+.views button { flex: none; white-space: nowrap; border: 0; background: transparent; color: var(--muted); padding: 10px 12px; font-weight: 600; font-size: 13.5px; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
 .views button:hover { color: var(--text); }
 .views button.active { color: var(--text); border-bottom-color: var(--accent); }
 .views-bar .spacer { flex: 1; }
@@ -476,17 +477,22 @@ button.h-btn { border: 0; cursor: pointer; font: inherit; font-weight: 600; }
 
 /* ---------- screener alerts ---------- */
 /* the screener's tools beside its views: how many match, the alert and the CSV, one height, centred on the tabs */
-.sc-tools { display: flex; align-items: center; gap: 8px; padding: 4px 0; align-self: flex-end; }
+.sc-tools { flex: none; display: flex; align-items: center; gap: 8px; padding: 4px 0; align-self: flex-end; }
 .sc-tools .sc-count { margin-right: 4px; }
 .sc-tools .sc-count { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .sc-tools .sc-count b { color: var(--text); font-weight: 600; }
-.sc-btn { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 13px 0 11px; border: 1px solid var(--control, var(--border)); border-radius: 999px; background: transparent; color: var(--text); font: inherit; font-size: 13px; font-weight: 500; white-space: nowrap; cursor: pointer; }
+.sc-btn { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 13px 0 11px; border: 1px solid var(--sc-line); border-radius: 999px; background: var(--sc-bg); color: var(--sc-ink); font: inherit; font-size: 13px; font-weight: 500; white-space: nowrap; cursor: pointer; }
 .sc-btn svg { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-.sc-btn:hover { border-color: var(--text); }
+.sc-btn:hover { border-color: var(--sc-ink); }
+/* pastel, flat: the alert in soft amber, the export in soft peach; an alert already set in soft green */
+#screenAlert { --sc-bg: #fbf1dc; --sc-line: #edd9ac; --sc-ink: #7a5310; }
+#csv { --sc-bg: #fcebe1; --sc-line: #f0cfbd; --sc-ink: #84411d; }
+#screenAlert.on { --sc-bg: #e3f3ea; --sc-line: #b9dfc8; --sc-ink: #1d6a43; }
+[data-theme="dark"] #screenAlert { --sc-bg: rgba(232, 178, 72, 0.13); --sc-line: rgba(232, 178, 72, 0.32); --sc-ink: #edc782; }
+[data-theme="dark"] #csv { --sc-bg: rgba(236, 140, 96, 0.13); --sc-line: rgba(236, 140, 96, 0.32); --sc-ink: #f0b393; }
+[data-theme="dark"] #screenAlert.on { --sc-bg: rgba(72, 190, 128, 0.13); --sc-line: rgba(72, 190, 128, 0.32); --sc-ink: #8fd8ae; }
 .sc-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.sc-btn:disabled { opacity: 0.45; cursor: default; border-color: var(--border); }
-#screenAlert.on { border-color: var(--up); }
-#screenAlert.on svg { stroke: var(--up); }
+.sc-btn:disabled { opacity: 0.45; cursor: default; }
 @media (max-width: 760px) { .sc-tools { width: 100%; } .sc-tools .sc-count { margin-right: auto; } }
 /* the phone box inside the screener alert dialog: a checkbox beside its words, not a form field */
 .pf-form .ph-choice { flex-direction: row; align-items: center; gap: 8px; font-size: 13px; color: var(--text); cursor: pointer; }
