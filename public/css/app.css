@@ -1314,6 +1314,19 @@ table.t.heat td { text-align: center; } table.t.heat td.base { outline: 2px soli
 .badge.logo.sm { width: 18px; height: 18px; }
 /* a wide wordmark: show its left end, which is usually the company's mark */
 .badge.logo img.wide { object-fit: cover; object-position: left center; }
+/* OpenWick's own marks (sym-mark.js) for indices, volatility indices, currency pairs and metals: the
+   logo's white circle with a dark drawing, sized from the badge. */
+.badge.mark { background: #fff; color: #2b2b2b; box-shadow: 0 0 0 1px rgba(127, 127, 127, 0.18); overflow: hidden; }
+.badge.mark.sm { width: 18px; height: 18px; }
+.badge.mark svg { width: 92%; height: 92%; display: block; fill: currentColor; stroke: currentColor; stroke-width: 0; }
+.badge.mark svg .w { fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.badge.mark svg .hl { fill: none; stroke: #fff; stroke-width: 1.2; stroke-linecap: round; opacity: 0.55; }
+.badge.mark.vix svg, .badge.mark.metal svg { width: 86%; height: 86%; }
+.badge.mark.vix svg .w { stroke-width: 2; }
+.badge.mark.metal { color: #8a6a1f; }
+.badge.mark.fx { display: flex; align-items: center; justify-content: center; gap: 0.04em; letter-spacing: -0.04em; line-height: 1; }
+.badge.mark.fx b { font-size: 1.25em; font-weight: 700; }
+.badge.mark.fx i { font-style: normal; font-size: 0.95em; font-weight: 600; color: #8a8a8a; transform: translateY(0.18em); }
 
 /* smooth colour changes on hover and selection */
 a, button, .tb, .pill, .chip, .tab, .item, .wl-row, .h-links a, .chips a, input, select {

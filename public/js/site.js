@@ -4,6 +4,7 @@ import { api, esc, fmtNum, ticker, logoUrl, logoImg } from "./api.js";
 import { loc, locx, lang, LANGS, savedLang, setLang } from "./i18n.js";
 import { FILTERS, POPULAR, POPULAR_TITLE, categoryOf, recentSymbols, rememberSymbol, localSearch, forgetSymbol, forgetButton } from "./sym-search.js";
 import INDEX_NAMES from "./index-names.js";
+import { markBadge } from "./sym-mark.js";
 import SYMBOLS from "./symbol-index.js";
 import { askText, notice } from "./dialog.js";
 import "./selects.js";
@@ -66,7 +67,7 @@ export function wireSearch(input, box) {
   // the press and the release land on the same link and the click opens it.
   let pressing = false, redraw = false;
   const keep = (r) => filter === "all" || categoryOf(r) === filter;
-  const rowHtml = (r, i, recent = false) => `<a href="${pageUrl(r.symbol)}" data-i="${i}" class="${i === sel ? "sel" : ""} ${recent ? "recent" : ""}">${recent ? forgetButton(r.symbol) : ""}<b class="with-logo">${logoUrl(r.symbol) ? `<span class="badge logo sm" data-bg="transparent" data-t="">${logoImg(logoUrl(r.symbol))}</span>` : ""}${esc(ticker(r.symbol))}</b><span class="t">${esc(r.exchange || r.type || "")}</span><span class="n">${esc(r.name || "")}</span></a>`;
+  const rowHtml = (r, i, recent = false) => `<a href="${pageUrl(r.symbol)}" data-i="${i}" class="${i === sel ? "sel" : ""} ${recent ? "recent" : ""}">${recent ? forgetButton(r.symbol) : ""}<b class="with-logo">${markBadge(r.symbol, "sm") || (logoUrl(r.symbol) ? `<span class="badge logo sm" data-bg="transparent" data-t="">${logoImg(logoUrl(r.symbol))}</span>` : "")}${esc(ticker(r.symbol))}</b><span class="t">${esc(r.exchange || r.type || "")}</span><span class="n">${esc(r.name || "")}</span></a>`;
   const draw = (open = true) => {
     if (pressing) { redraw = true; return; }
     const q = input.value.trim();
@@ -479,6 +480,8 @@ export function fmtCap(v, cur) {
 }
 
 export function badge(sym, text) {
+  const mark = markBadge(sym);
+  if (mark) return mark;
   const t = String(text).slice(0, 2), url = logoUrl(sym);
   return url
     ? `<span class="badge logo mono" data-bg="" data-t="${esc(t)}">${logoImg(url)}</span>`

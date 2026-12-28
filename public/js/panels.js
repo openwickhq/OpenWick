@@ -1,6 +1,7 @@
 // Side panel (watchlist, alerts, calendar, news) and bottom panel (tester, paper, editor, seasonals, financials).
 // The screener and heatmap have their own pages (public/screener.html, public/heatmap.html).
 import { countryCode, PICKS, placeName } from "./country.js";
+import { markBadge } from "./sym-mark.js";
 import { checkLivePaperOrders, livePaperTicket, migrateLivePaperOrders } from "../lib/paper-live-orders.js";
 import { lang, loc, locx } from "./i18n.js";
 import { currencyOf } from "./currency.js";
@@ -214,6 +215,8 @@ export function initPanels(app) {
   const marketFor = (s) => quotes[s]?.market || (/\.BO$|^YAHOO:\^BSE/.test(s) ? "BSE" : MARKET_NAME[exchangeOf(s)] || exchange(s));
   const BADGE_COLORS = ["#6b6b6b", "#18a57b", "#e5803a", "#8a6d3b", "#d9468f", "#0f9488", "#a16207", "#525252"];
   function badge(s) {
+    const mark = markBadge(s);
+    if (mark) return mark;
     const l = labelFor(s).replace(/^(NIFTY|BSE)\s+/, "");
     const k = kindOf(s);
     const txt = k === "index" ? (labelFor(s).match(/\d+/)?.[0] || l.slice(0, 2)) : l.replace(/USDT?$|-USD$/, "").slice(0, 2);
