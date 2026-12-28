@@ -111,3 +111,12 @@ test("settings keep what they're given within bounds", () => {
   const s = brief.saveSettings({ morning: true, before: 45, after: 999, evening: "yes" });
   assert.deepEqual(s, { morning: true, evening: false, before: 45, after: 30 });
 });
+
+test("the market line follows the clock whichever view is picked", async () => {
+  const { briefLines } = await import("../public/js/brief-text.js");
+  const first = async (kind, iso) => briefLines(await brief.build({ kind, home: "IN", now: Date.parse(iso), deps: deps() }))[0];
+  assert.equal(await first("evening", "2026-12-28T20:30:00Z"), "NSE opens at 09:15 IST."); // 02:00 IST
+  assert.equal(await first("morning", "2026-12-29T05:00:00Z"), "NSE opened at 09:15 IST.");
+  assert.equal(await first("evening", "2026-12-29T05:00:00Z"), "NSE is open until 15:30 IST.");
+  assert.equal(await first("morning", "2026-12-29T11:00:00Z"), "NSE closed at 15:30 IST.");
+});

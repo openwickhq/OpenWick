@@ -41,8 +41,9 @@ export function briefLines(b, loc = english, lang = "en") {
   if (!b.trading) {
     out.push(b.holiday ? loc("{exchange} is closed today ({holiday}).", { exchange: ex.name, holiday: b.holiday }) : loc("{exchange} is closed today.", { exchange: ex.name }));
     if (b.next) out.push(loc("Next session: {day}.", { day: dayName(b.next, lang) }));
-  } else if (morning) out.push(b.mins >= b.opens ? loc("{exchange} opened at {time}.", { exchange: ex.name, time: at(b.opens) }) : loc("{exchange} opens at {time}.", { exchange: ex.name, time: at(b.opens) }));
-  else out.push(b.mins < b.closes ? loc("{exchange} is open until {time}.", { exchange: ex.name, time: at(b.closes) }) : loc("{exchange} closed at {time}.", { exchange: ex.name, time: at(b.closes) }));
+  } else if (b.mins < b.opens) out.push(loc("{exchange} opens at {time}.", { exchange: ex.name, time: at(b.opens) }));
+  else if (b.mins >= b.closes) out.push(loc("{exchange} closed at {time}.", { exchange: ex.name, time: at(b.closes) }));
+  else out.push(morning ? loc("{exchange} opened at {time}.", { exchange: ex.name, time: at(b.opens) }) : loc("{exchange} is open until {time}.", { exchange: ex.name, time: at(b.closes) }));
 
   const home = b.world.find((w) => w.code === b.home);
   const rest = b.world.filter((w) => w !== home).map((w) => `${w.name} ${pct(w.changePct, lang)}`);
