@@ -40,6 +40,7 @@ import { trackVisit } from "./last-visit.js";
 import { backupSettings, reloadWithoutSaving } from "./backup-settings.js";
 import { startGlossary, glossaryOn, setGlossary } from "./glossary.js";
 import { phoneSettings } from "./phone-settings.js";
+import { notifySettings } from "./notify-settings.js";
 
 trackVisit(); // for "Since you were last here" on the home page
 
@@ -1698,6 +1699,7 @@ class App {
       ["appearance", loc("Appearance"), '<path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.2 0 1.8-.8 1.8-1.7 0-1.3-1-1.6-1-2.8 0-1 .8-1.6 1.8-1.6h2.2a3.7 3.7 0 0 0 3.7-3.7C20.5 6.6 16.7 3.5 12 3.5z"/><circle cx="7.5" cy="11" r="1.1"/><circle cx="10" cy="7.3" r="1.1"/><circle cx="14.5" cy="7.3" r="1.1"/>'],
       ["network", loc("Network"), '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.5 3.6 5.3 3.6 8.5s-1.2 6-3.6 8.5c-2.4-2.5-3.6-5.3-3.6-8.5s1.2-6 3.6-8.5z"/>'],
       ["backup", loc("Backup"), '<path d="M4 7.5h16v11a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5z"/><path d="M3 4.5h18v3H3zM10 11.5h4"/>'],
+      ["notify", loc("Notifications"), '<path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4zM10 20h4"/>'],
       ["phonewifi", loc("Phone on Wi-Fi"), '<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/>'],
       ["general", loc("General"), '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>'],
     ];
@@ -1752,6 +1754,11 @@ class App {
     const phone = phoneSettings({
       redraw: () => { card.querySelector("#stBody").innerHTML = body(); },
       shown: () => page === "phonewifi" && card.isConnected,
+      alive: () => card.isConnected,
+    });
+    // Notifications (notify-settings.js): the chat app alerts go to and the daily briefs, kept by the server.
+    const notify = notifySettings({
+      redraw: () => { if (page === "notify" && card.isConnected) card.querySelector("#stBody").innerHTML = body(); },
       alive: () => card.isConnected,
     });
     const check = (key, label) => `<label class="st-check"><input type="checkbox" data-k="${key}" ${v[key] !== false ? "checked" : ""}><span class="box"></span>${label ? `<span>${esc(label)}</span>` : ""}</label>`;
@@ -1827,6 +1834,7 @@ class App {
         note(esc(loc("An arrow where each trade you imported on the Journal page opened, and a dot with its result where it closed."))),
       network: pxBody(),
       backup: bk.body(),
+      notify: notify.html(),
       phonewifi: phone.html(),
       general: head(loc("Language")) + row(span(loc("Interface language")), langSelect()) +
         head(loc("Data")) + row(span(loc("Bars to load per chart")), `<input class="st-input" type="number" data-k="bars" min="200" max="20000" step="100" value="${Number(v.bars) || 3000}">`) +
@@ -1848,6 +1856,8 @@ class App {
     bk.wire(card);
     card.addEventListener("click", (e) => phone.onClick(e));
     card.addEventListener("change", (e) => phone.onChange(e), true);
+    card.addEventListener("click", (e) => notify.onClick(e));
+    card.addEventListener("change", (e) => notify.onChange(e), true);
     const read = () => {
       for (const el of card.querySelectorAll("[data-k]")) {
         const k = el.dataset.k;

@@ -299,7 +299,6 @@ const MM = {
   portfolio: '<path d="M12 4a8 8 0 1 0 8 8h-8z" /><path d="M15 3.6A8 8 0 0 1 20.4 9H15z" />',
   notes: '<path d="M14 4H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9zM14 4v5h5M8.5 13h7M8.5 16.5h4.5" />',
   networth: '<path d="M4 19.5h16M6 16.5v-4M10 16.5V9M14 16.5v-5.5M18 16.5V6" /><path d="M5.5 9.5 10 5.5l4 3 4.5-4" />',
-  today: '<path d="M4 17.5h16M7.5 17.5a4.5 4.5 0 0 1 9 0M12 6v2.5M5.6 9.6l1.7 1.7M18.4 9.6l-1.7 1.7" />',
   review: '<rect x="4" y="5.5" width="16" height="14" rx="2" /><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4M8 14.5l2.5 2 5-4.5" />',
   practice: '<circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="4" /><path d="M12 12h.01" />',
   learn: '<path d="M12 6.5c-2-1.4-4.6-2-7.5-2v13c2.9 0 5.5.6 7.5 2 2-1.4 4.6-2 7.5-2v-13c-2.9 0-5.5.6-7.5 2zM12 6.5v13" />',
@@ -318,7 +317,7 @@ function menuMain(active, header) {
   const hidden = (sel) => { const el = header.querySelector(sel); return !el || !el.offsetParent; };
   const pages = hidden(".h-links") ? [...LINKS, ...(hidden(".h-btn") ? [["chart", "/chart", loc("Charts")]] : [])] : [];
   return (pages.length ? pages.map(link).join("") + '<div class="mm-sep"></div>' : "") +
-    [["portfolio", "/portfolio", loc("Portfolio")], ["networth", "/net-worth", loc("Net worth")], ["notes", "/notes", loc("Notes")], ["today", "/today", loc("Today")], ["review", "/review", loc("Weekly review")], ["learn", "/learn", loc("Learn")]].map(link).join("") +
+    [["portfolio", "/portfolio", loc("Portfolio")], ["networth", "/net-worth", loc("Net worth")], ["notes", "/notes", loc("Notes")], ["review", "/review", loc("Weekly review")], ["learn", "/learn", loc("Learn")]].map(link).join("") +
     '<div class="mm-sep"></div>' +
     `<button role="menuitem" class="mm-row" data-lang>${mmIcon("lang")}<span class="mm-name">${loc("Language")}</span><span class="mm-val">${esc(langName())}</span>${mmIcon("next", "mm-go")}</button>` +
     `<button role="menuitem" class="mm-row" data-href="/chart#settings/appearance">${mmIcon("settings")}<span class="mm-name">${loc("Settings")}</span></button>` +
@@ -432,7 +431,6 @@ export async function mountSite(active) {
     portfolio: ["main.pf .pg-head", loc("Portfolio"), loc("Your holdings, what they're worth and how they move together."), "ring"],
     networth: ["#nwHeroAt", loc("Net worth"), loc("What you own, what you owe, and how it changes month by month."), "stacks"],
     notes: ["main .pg-head", loc("Notes"), loc("Trade plans, ideas and lessons, tagged and kept on this computer."), "cards"],
-    today: ["main.wr .pg-head", loc("Today"), loc("Your market's day in one page: before the open and after the close."), "sun"],
     review: ["main.wr .pg-head", loc("Weekly review"), loc("Your week in one place: markets, holdings, trades and notes."), "week"],
     learn: ["main.lw .pg-head", loc("Learn"), loc("Markets, money and investing explained, from Wikipedia."), "book"],
   }[active];

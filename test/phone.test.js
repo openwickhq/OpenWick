@@ -62,6 +62,11 @@ test("each service gets its own request", () => {
   assert.equal(d.url, HOOK);
   assert.deepEqual(JSON.parse(d.init.body), { content: "BTCUSDT · 1h\nclose > 1\nPrice 2" });
   assert.equal(JSON.parse(phone.request({ service: "discord", discord: { url: HOOK } }, { title: "x", body: "y".repeat(5000) }).init.body).content.length, 1900, "Discord's 2000-character limit");
+  // A message with its own Telegram (HTML) and Discord (Markdown) forms: used when they fit.
+  const rich = { ...msg, telegram: "<b>BTCUSDT</b>\n<pre>1  2</pre>", discord: "**BTCUSDT**" };
+  assert.deepEqual(JSON.parse(phone.request({ service: "telegram", telegram: { token: TOKEN, chat: "-1001234" } }, rich).init.body), { chat_id: "-1001234", text: rich.telegram, parse_mode: "HTML", disable_web_page_preview: true });
+  assert.equal(JSON.parse(phone.request({ service: "telegram", telegram: { token: TOKEN, chat: "-1001234" } }, { ...rich, telegram: "x".repeat(4100) }).init.body).parse_mode, undefined, "too long: plain text");
+  assert.equal(JSON.parse(phone.request({ service: "discord", discord: { url: HOOK } }, rich).init.body).content, "**BTCUSDT**");
   for (const r of [n, t, d]) assert.equal(r.init.method, "POST");
   assert.throws(() => phone.request({ service: "" }, msg), /aren't set up/);
 });

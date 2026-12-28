@@ -38,7 +38,7 @@ export const CALCULATORS = [
 export const SETTINGS_PAGES = [
   ["appearance", locx("Appearance"), [locx("Theme")]], ["symbol", locx("Candles"), [locx("Symbol")]], ["status", locx("Labels"), [locx("Status line")]],
   ["scales", locx("Scales"), [locx("Scales and lines"), locx("Price scale")]], ["canvas", locx("Background"), [locx("Canvas"), locx("Grid")]], ["events", locx("Marks"), [locx("Events"), locx("Earnings")]],
-  ["network", locx("Network"), [locx("Proxy")]], ["backup", locx("Backup"), []], ["phonewifi", locx("Phone on Wi-Fi"), []], ["general", locx("General"), [locx("Language"), locx("Markets")]],
+  ["network", locx("Network"), [locx("Proxy")]], ["backup", locx("Backup"), []], ["notify", locx("Notifications"), [locx("Telegram"), locx("Daily briefs"), locx("Morning brief"), locx("Evening recap")]], ["phonewifi", locx("Phone on Wi-Fi"), []], ["general", locx("General"), [locx("Language"), locx("Markets")]],
 ];
 
 const readRecent = () => {

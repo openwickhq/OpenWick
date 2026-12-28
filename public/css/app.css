@@ -2030,6 +2030,7 @@ body.sx-open .modal { z-index: 80; }
 .topbar .view-btn { font-weight: 400; }
 .topbar .tb .caret { width: 14px; height: 14px; opacity: 0.6; }
 .st-desk { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 14px; }
+.st-unit { min-width: 8.5em; color: var(--muted); font-size: 13px; white-space: nowrap; }
 
 /* ---------- Notes panel (chart page) ---------- */
 .nt-top { gap: 6px; }

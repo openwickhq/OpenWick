@@ -503,7 +503,6 @@ async function handle(req, res) {
     if (p === "/notes") return serveStatic(res, PUBLIC, "notes.html");
     if (p === "/net-worth") return serveStatic(res, PUBLIC, "net-worth.html");
     if (p === "/review") return serveStatic(res, PUBLIC, "review.html");
-    if (p === "/today") return serveStatic(res, PUBLIC, "today.html");
     if (p === "/whats-new") return serveStatic(res, PUBLIC, "whats-new.html");
     if (p === "/journal") return serveStatic(res, PUBLIC, "journal.html");
     if (p === "/calculators") return serveStatic(res, PUBLIC, "calculators.html");

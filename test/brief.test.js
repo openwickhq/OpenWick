@@ -78,19 +78,22 @@ test("a source that fails leaves its part empty", async () => {
   assert.equal(b.holdings, null);
 });
 
-test("the brief's sentences, the same on the page and the phone", async () => {
-  const { briefLines, briefMessage } = await import("../public/js/brief-text.js");
-  const b = await brief.build({ home: "IN", now: MORNING, deps: deps() });
-  const lines = briefLines(b);
-  assert.equal(lines[0], "NSE opens at 09:15 IST.");
-  assert.ok(lines.includes("Last moves elsewhere: S&P 500 +0.80%, Bitcoin -3.20%."), lines.join("\n"));
-  assert.ok(lines.includes("Reporting today: TCS."));
-  assert.ok(lines.includes("1 alert is close to firing: RELIANCE at 1,270, 1.6% away."));
-  assert.ok(lines.some((l) => l.startsWith("Your holdings, last session: +₹")));
-  const m = briefMessage(await brief.build({ home: "IN", now: EVENING, deps: deps() }));
-  assert.equal(m.title, "Evening recap · NSE");
-  assert.match(m.body, /^NSE closed at 15:30 IST\.\nNIFTY 50 today: -0\.40%\./);
-  assert.match(m.body, /1 alert fired today\./);
+test("the message: sections with aligned figures, as Telegram HTML, Discord Markdown and plain text", async () => {
+  const { briefMessage, table } = await import("../public/js/brief-text.js");
+  const m = briefMessage(await brief.build({ home: "IN", now: MORNING, deps: deps() }));
+  assert.equal(m.title, "Morning brief · NSE");
+  assert.match(m.telegram, /^<b>Morning brief · NSE<\/b>\n<i>Tuesday, December 29 · opens 09:15 IST<\/i>\n\n<b>Overnight<\/b>\n<pre>S&amp;P 500   7,400.00  \+0\.80%\nBitcoin  90,000.00  -3\.20%<\/pre>/);
+  assert.match(m.telegram, /<b>Due today<\/b>\n15:30  Monthly F&amp;O expiry \(NSE\)\nTCS reports earnings/);
+  assert.match(m.telegram, /<b>Alerts close to firing<\/b>\n<pre>RELIANCE  1,250\.00 → 1,270\.00  1\.6%<\/pre>/);
+  assert.match(m.discord, /\*\*Overnight\*\*\n```\nS&P 500   7,400\.00  \+0\.80%/);
+  assert.match(m.body, /^Tuesday, December 29 · opens 09:15 IST\n\nOvernight\nS&P 500  7,400\.00  \+0\.80%/);
+  assert.equal(table([["A", "1.00"], ["Longer", "10.00"]]), "A        1.00\nLonger  10.00");
+  const e = briefMessage(await brief.build({ home: "IN", now: EVENING, deps: deps() }));
+  assert.equal(e.title, "Evening recap · NSE");
+  assert.match(e.telegram, /<b>Markets<\/b>\n<pre>NIFTY 50  26,000\.00  -0\.40%/); // home first
+  assert.match(e.telegram, /<b>Alerts fired today \(1\)<\/b>\n12:30  RELIANCE crosses 1250/);
+  assert.match(e.telegram, /<b>Next session · Wednesday, December 30<\/b>\n10:00  RBI minutes\nINFY reports earnings \(date expected\)/);
+  assert.match(e.telegram, /<b>Your holdings today<\/b>\n<pre>INR/);
 });
 
 test("on the phone: due once a day, before the open and after the close, never at a weekend", () => {
@@ -112,11 +115,11 @@ test("settings keep what they're given within bounds", () => {
   assert.deepEqual(s, { morning: true, evening: false, before: 45, after: 30 });
 });
 
-test("the market line follows the clock whichever view is picked", async () => {
-  const { briefLines } = await import("../public/js/brief-text.js");
-  const first = async (kind, iso) => briefLines(await brief.build({ kind, home: "IN", now: Date.parse(iso), deps: deps() }))[0];
-  assert.equal(await first("evening", "2026-12-28T20:30:00Z"), "NSE opens at 09:15 IST."); // 02:00 IST
-  assert.equal(await first("morning", "2026-12-29T05:00:00Z"), "NSE opened at 09:15 IST.");
-  assert.equal(await first("evening", "2026-12-29T05:00:00Z"), "NSE is open until 15:30 IST.");
-  assert.equal(await first("morning", "2026-12-29T11:00:00Z"), "NSE closed at 15:30 IST.");
+test("the line under the title follows the clock whichever brief is asked for", async () => {
+  const { briefSections } = await import("../public/js/brief-text.js");
+  const sub = async (kind, iso) => briefSections(await brief.build({ kind, home: "IN", now: Date.parse(iso), deps: deps() })).sub;
+  assert.equal(await sub("evening", "2026-12-28T20:30:00Z"), "Tuesday, December 29 · opens 09:15 IST"); // 02:00 IST
+  assert.equal(await sub("morning", "2026-12-29T05:00:00Z"), "Tuesday, December 29 · open until 15:30 IST");
+  assert.equal(await sub("morning", "2026-12-29T11:00:00Z"), "Tuesday, December 29 · closed 15:30 IST");
+  assert.equal(await sub("morning", "2027-01-02T05:00:00Z"), "Saturday, January 2 · closed today");
 });
