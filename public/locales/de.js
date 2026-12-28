@@ -1,6 +1,10 @@
 // German interface text: the English line (as in the code) and its translation.
 // public/js/i18n.js explains the scheme; test/i18n.test.js checks this file against the code.
 export default {
+  "Place in this list": "Platz in dieser Liste",
+  "Previous": "Zurück",
+  "Next": "Weiter",
+  "Showing {range} of {n}": "{range} von {n}",
   "RSI oversold": "RSI überverkauft",
   "RSI overbought": "RSI überkauft",
   "Daily RSI over 70": "Tages-RSI über 70",

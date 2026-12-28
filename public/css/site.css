@@ -1836,3 +1836,13 @@ body.home .dk-h { border-bottom-color: var(--warm-line); }
 .pg-head.mid > .spacer { display: none; }
 .pg-head.mid > .seg ~ :not(.spacer) { grid-column: 3; grid-row: 1; justify-self: end; }
 @media (max-width: 760px) { .pg-head.mid { display: flex; } .pg-head.mid > .seg { margin: 0 auto; } }
+
+/* the screener's row numbers and its pages of 100 */
+table.sc .num-col { width: 1%; padding-right: 2px; cursor: default; text-align: right; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sc-pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; margin: 14px 0 4px; }
+.sc-pager[hidden] { display: none; }
+.sc-pager button { height: 32px; padding: 0 12px; border: 1px solid var(--border); border-radius: 999px; background: transparent; color: var(--text); font: inherit; font-size: 13px; font-variant-numeric: tabular-nums; cursor: pointer; }
+.sc-pager button:hover:not(:disabled) { border-color: var(--text); }
+.sc-pager button.active { border-color: var(--text); font-weight: 600; }
+.sc-pager button:disabled { opacity: 0.4; cursor: default; }
+.sc-pager .muted { margin-left: 8px; font-size: 12.5px; }

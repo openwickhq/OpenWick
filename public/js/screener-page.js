@@ -473,18 +473,48 @@ function drawTable() {
     sc.dir = fallback === "rank" ? 1 : -1;
   }
   const rows = filtered();
+  // 100 rows a page, numbered through the whole list. Back to the first page whenever what's listed
+  // changes (filters, sort, view, market); a scan adding matches keeps the page.
+  const sig = `${sc.universe}|${sc.view}|${sc.sort}|${sc.dir}|${sc.scan ? "scan" : ""}|${sc.scan ? "" : rows.length}`;
+  if (sig !== sc.pageSig) sc.page = 0;
+  sc.pageSig = sig;
+  const pages = Math.max(1, Math.ceil(rows.length / PAGE));
+  sc.page = Math.min(sc.page || 0, pages - 1);
+  const from = sc.page * PAGE, shown = rows.slice(from, from + PAGE);
   const th = (k, l, cls = "") => `<th data-k="${k}" class="${cls} ${sc.sort === k ? "sorted" : ""}" title="${esc(M[k]?.tip ? loc(M[k].tip) : loc("Sort"))}">${esc(l).replace(/ (\S{1,4})$/, "\u00a0$1")}${sc.sort === k ? (sc.dir < 0 ? "\u00a0↓" : "\u00a0↑") : ""}</th>`;
-  const head = th("ticker", loc("Symbol"), "l") + cols.map((k) => th(k, loc(M[k].label), M[k].fmt === "text" ? "l" : "")).join("");
+  const head = `<th class="num-col" title="${esc(loc("Place in this list"))}">#</th>` + th("ticker", loc("Symbol"), "l") + cols.map((k) => th(k, loc(M[k].label), M[k].fmt === "text" ? "l" : "")).join("");
   const sym = (r) => `<td class="l"><div class="sym-cell">${starButton(r.symbol)}<a class="sym" href="${pageUrl(r.symbol)}">${badge(r.symbol, r.ticker.replace(/^(NIFTY|BSE) /, ""))}<span><b>${esc(r.ticker)}</b><small>${esc([r.name, capName(r.capClass)].filter(Boolean).join(" · "))}</small></span></a></div></td>`;
   $("#table").innerHTML = `<thead><tr>${head}</tr></thead><tbody>${
-    rows.map((r) => `<tr data-s="${esc(r.symbol)}">${sym(r)}${cols.map((k) => cell(k, r)).join("")}</tr>`).join("") ||
-    `<tr><td class="l muted" colspan="${cols.length + 1}">${loc("Nothing matches these filters.")}</td></tr>`
+    shown.map((r, i) => `<tr data-s="${esc(r.symbol)}"><td class="num-col">${from + i + 1}</td>${sym(r)}${cols.map((k) => cell(k, r)).join("")}</tr>`).join("") ||
+    `<tr><td class="l muted" colspan="${cols.length + 2}">${loc("Nothing matches these filters.")}</td></tr>`
   }</tbody>`;
   $("#count").innerHTML = loc("{n} of {of}", { n: `<b>${rows.length}</b>`, of: sc.rows.length }) + (earnOf ? ` · ${esc(loc("earnings dates {n} of {of}", { n: earnDone, of: earnOf }))}` : "");
   $("#csv").disabled = !rows.length;
+  drawPager(rows.length, pages);
   loadEarnings();
   $("#note").textContent = NOTES[sc.universe] || "";
 }
+
+// Page buttons under the table: Previous, each hundred (1–100, 101–200…), Next.
+const PAGE = 100;
+function drawPager(n, pages) {
+  const box = $("#pager");
+  box.hidden = pages < 2;
+  if (pages < 2) return (box.innerHTML = "");
+  const p = sc.page;
+  const range = (i) => `${i * PAGE + 1}–${Math.min(n, (i + 1) * PAGE)}`;
+  box.innerHTML = `<button type="button" data-pg="${p - 1}" ${p === 0 ? "disabled" : ""}>${esc(loc("Previous"))}</button>${Array.from({ length: pages }, (_, i) =>
+    `<button type="button" data-pg="${i}" class="${i === p ? "active" : ""}" ${i === p ? 'aria-current="page"' : ""}>${range(i)}</button>`).join("")}<button type="button" data-pg="${p + 1}" ${p === pages - 1 ? "disabled" : ""}>${esc(loc("Next"))}</button><span class="muted">${esc(loc("Showing {range} of {n}", { range: range(p), n }))}</span>`;
+}
+$("#pager").onclick = (e) => {
+  const b = e.target.closest("[data-pg]");
+  if (!b || b.disabled) return;
+  sc.page = Number(b.dataset.pg);
+  drawTable();
+  $(".sc-wrap").scrollTop = 0; // the table scrolls in its own box: start the page at its top
+  const top = $(".views-bar").getBoundingClientRect().top + scrollY - 70;
+  if (scrollY > top) scrollTo({ top, behavior: "smooth" });
+};
 
 // ---------- events ----------
 $("#table").onclick = (e) => {

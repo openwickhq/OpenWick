@@ -1,6 +1,10 @@
 // Italian interface text: the English line (as in the code) and its translation.
 // public/js/i18n.js explains the scheme; test/i18n.test.js checks this file against the code.
 export default {
+  "Place in this list": "Posizione in questa lista",
+  "Previous": "Precedente",
+  "Next": "Successivo",
+  "Showing {range} of {n}": "{range} di {n}",
   "RSI oversold": "RSI ipervenduto",
   "RSI overbought": "RSI ipercomprato",
   "Daily RSI over 70": "RSI giornaliero sopra 70",

@@ -1,6 +1,10 @@
 // Korean interface text: the English line (as in the code) and its translation.
 // public/js/i18n.js explains the scheme; test/i18n.test.js checks this file against the code.
 export default {
+  "Place in this list": "이 목록에서의 순위",
+  "Previous": "이전",
+  "Next": "다음",
+  "Showing {range} of {n}": "{n}개 중 {range} 표시",
   "RSI oversold": "RSI 과매도",
   "RSI overbought": "RSI 과매수",
   "Daily RSI over 70": "일봉 RSI 70 초과",

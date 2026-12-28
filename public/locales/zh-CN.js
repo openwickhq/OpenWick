@@ -1,6 +1,10 @@
 // Simplified Chinese interface text: the English line (as in the code) and its translation.
 // public/js/i18n.js explains the scheme; test/i18n.test.js checks this file against the code.
 export default {
+  "Place in this list": "在此列表中的位置",
+  "Previous": "上一页",
+  "Next": "下一页",
+  "Showing {range} of {n}": "显示第 {range} 个，共 {n} 个",
   "RSI oversold": "RSI 超卖",
   "RSI overbought": "RSI 超买",
   "Daily RSI over 70": "日线 RSI 高于 70",

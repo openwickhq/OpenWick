@@ -1,6 +1,10 @@
 // Japanese interface text: the English line (as in the code) and its translation.
 // public/js/i18n.js explains the scheme; test/i18n.test.js checks this file against the code.
 export default {
+  "Place in this list": "このリストでの順位",
+  "Previous": "前へ",
+  "Next": "次へ",
+  "Showing {range} of {n}": "{n} 件中 {range} を表示",
   "RSI oversold": "RSI 売られすぎ",
   "RSI overbought": "RSI 買われすぎ",
   "Daily RSI over 70": "日足RSIが70超",
