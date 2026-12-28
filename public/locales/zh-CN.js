@@ -1,6 +1,15 @@
 // Simplified Chinese interface text: the English line (as in the code) and its translation.
 // public/js/i18n.js explains the scheme; test/i18n.test.js checks this file against the code.
 export default {
+  "Shares traded today so far": "今日截至目前的成交量",
+  "Avg volume (20d)": "平均成交量（20日）",
+  "Average shares traded a day over the 20 sessions before the latest": "最近一个交易日之前20个交易日的日均成交量",
+  "Rel. volume": "相对成交量",
+  "Today's volume over the 20-day average. During the session today is only part of a day.": "今日成交量 ÷ 20日均量。交易时段内，今日只是一天的一部分。",
+  "Value traded": "成交额",
+  "Price × today's volume": "价格 × 今日成交量",
+  "Volume shockers": "放量股",
+  "Trading 3 times the 20-day average volume or more": "成交量达到20日均量的3倍或以上",
   "Alert prices are in {own}, the currency {symbol} is priced in. The chart shows {shown}.": "提醒价格以 {own} 计，这是 {symbol} 的计价货币。图表显示为 {shown}。",
   "Position size": "仓位大小",
   "Paper trade this plan": "模拟交易此计划",

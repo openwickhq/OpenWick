@@ -1,6 +1,15 @@
 // Japanese interface text: the English line (as in the code) and its translation.
 // public/js/i18n.js explains the scheme; test/i18n.test.js checks this file against the code.
 export default {
+  "Shares traded today so far": "本日これまでの出来高",
+  "Avg volume (20d)": "平均出来高（20日）",
+  "Average shares traded a day over the 20 sessions before the latest": "直近を除く過去20営業日の1日あたり平均出来高",
+  "Rel. volume": "相対出来高",
+  "Today's volume over the 20-day average. During the session today is only part of a day.": "本日の出来高 ÷ 20日平均。取引時間中は本日分がまだ一部だけです。",
+  "Value traded": "売買代金",
+  "Price × today's volume": "株価 × 本日の出来高",
+  "Volume shockers": "出来高急増",
+  "Trading 3 times the 20-day average volume or more": "出来高が20日平均の3倍以上",
   "Alert prices are in {own}, the currency {symbol} is priced in. The chart shows {shown}.": "アラートの価格は {symbol} の値付け通貨である {own} です。チャートは {shown} で表示しています。",
   "Position size": "ポジションサイズ",
   "Paper trade this plan": "このプランでペーパートレード",

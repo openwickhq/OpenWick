@@ -1,6 +1,15 @@
 // Korean interface text: the English line (as in the code) and its translation.
 // public/js/i18n.js explains the scheme; test/i18n.test.js checks this file against the code.
 export default {
+  "Shares traded today so far": "오늘 지금까지의 거래량",
+  "Avg volume (20d)": "평균 거래량(20일)",
+  "Average shares traded a day over the 20 sessions before the latest": "최근 거래일을 뺀 이전 20거래일의 하루 평균 거래량",
+  "Rel. volume": "상대 거래량",
+  "Today's volume over the 20-day average. During the session today is only part of a day.": "오늘 거래량 ÷ 20일 평균. 장중에는 오늘이 아직 하루의 일부입니다.",
+  "Value traded": "거래대금",
+  "Price × today's volume": "주가 × 오늘 거래량",
+  "Volume shockers": "거래량 급증",
+  "Trading 3 times the 20-day average volume or more": "거래량이 20일 평균의 3배 이상",
   "Alert prices are in {own}, the currency {symbol} is priced in. The chart shows {shown}.": "알림 가격은 {symbol}의 거래 통화인 {own} 기준입니다. 차트는 {shown}(으)로 표시됩니다.",
   "Position size": "포지션 크기",
   "Paper trade this plan": "이 계획으로 모의 거래",

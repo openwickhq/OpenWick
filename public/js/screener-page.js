@@ -14,7 +14,7 @@ import { HOME } from "./country.js";
 import { phoneChoice } from "./phone-setup.js";
 
 // The column views' names (VIEWS_BY_KIND keys), translated where shown.
-locx("Overview"); locx("Performance"); locx("Valuation"); locx("Profitability"); locx("Growth"); locx("Dividends"); locx("Balance sheet"); locx("Technicals"); locx("Earnings");
+locx("Overview"); locx("Performance"); locx("Valuation"); locx("Profitability"); locx("Growth"); locx("Dividends"); locx("Balance sheet"); locx("Technicals"); locx("Volume"); locx("Earnings");
 
 // The picked country's stock list and indices (nse / indices for India, us / us-indices…), and crypto.
 const C = country(), H = home();
@@ -23,7 +23,7 @@ const STOCKS = H.universe, INDEXES = H.indices;
 const kind = (u) => (u === "crypto500" || u === "crypto" ? u : /indices$/.test(u) ? "indices" : "nse");
 const countryOfU = (u) => (u === "nse" || u === "indices" ? "IN" : countryByCode[String(u).split("-")[0].toUpperCase()]?.code || null);
 const curOf = (u) => (countryOfU(u) ? countryByCode[countryOfU(u)].cur : "USD");
-const MONEY = ["marketCap", "revenue", "netIncome"];
+const MONEY = ["marketCap", "revenue", "netIncome", "valueTraded"];
 // Filter boxes take big amounts in crore for India, millions elsewhere, and plain dollars for crypto.
 const unitOf = (k, u) => (MONEY.includes(k) ? (countryOfU(u) ? bigUnit(curOf(u)).label : "$") : M[k]?.unit || "");
 const scaleFor = (k, u) => (MONEY.includes(k) ? (countryOfU(u) ? bigUnit(curOf(u)).scale : 1) : M[k]?.scale || 1);
@@ -77,6 +77,11 @@ const M = {
   fromLow: { label: locx("From 52-wk low"), fmt: "chg", unit: "%" },
   rank: { label: locx("Rank"), fmt: "int" },
   volume: { label: locx("Volume (24h)"), fmt: "num" },
+  // Stocks: today's session so far (lib/volume.js).
+  vol: { label: locx("Volume"), fmt: "num", tip: locx("Shares traded today so far") },
+  avgVol: { label: locx("Avg volume (20d)"), fmt: "num", tip: locx("Average shares traded a day over the 20 sessions before the latest") },
+  relVol: { label: locx("Rel. volume"), fmt: "x", unit: "×", tip: locx("Today's volume over the 20-day average. During the session today is only part of a day.") },
+  valueTraded: { label: locx("Value traded"), fmt: "cap", tip: locx("Price × today's volume") },
   members: { label: locx("Companies"), fmt: "int" },
   // From /api/company-dates, loaded when the Earnings view or one of these filters is in use.
   earnIn: { label: locx("Next earnings"), fmt: "earn", unit: locx("days"), tip: locx("Days until the next earnings report; the date is shown, in grey while it's only expected") },
@@ -95,6 +100,7 @@ const VIEWS_BY_KIND = {
     Dividends: ["price", "divYield", "payout", "eps", "pe", "fcfYield"],
     "Balance sheet": ["marketCap", "de", "currentRatio", "bvps", "pb", "roe"],
     Technicals: ["price", "changePct", "rsi", "vsSma50", "vsSma200", "fromHigh", "fromLow", "high52", "low52", "volatility"],
+    Volume: ["price", "changePct", "vol", "avgVol", "relVol", "valueTraded", "marketCap"],
     Earnings: ["price", "changePct", "marketCap", "earnIn", "epsEst", "lastEps", "surprise"],
   },
   indices: {
@@ -114,6 +120,7 @@ const PRESETS_BY_KIND = {
     [locx("Dividend payers"), locx("Dividend yield 3% or more"), { divYield: [3, null] }],
     [locx("Debt-free"), locx("Debt under a tenth of equity"), { de: [null, 0.1] }],
     [locx("Near 52-week high"), locx("Within 5% of the year's high"), { fromHigh: [-5, null] }],
+    [locx("Volume shockers"), locx("Trading 3 times the 20-day average volume or more"), { relVol: [3, null] }],
     [locx("Oversold"), locx("Daily RSI under 30"), { rsi: [null, 30] }],
     [locx("Above 200-day average"), locx("Price above its 200-day average (uptrend)"), { vsSma200: [0, null] }],
     [locx("Beaten down"), locx("Down 30% or more over a year"), { perfY: [null, -30] }],

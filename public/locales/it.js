@@ -1,6 +1,15 @@
 // Italian interface text: the English line (as in the code) and its translation.
 // public/js/i18n.js explains the scheme; test/i18n.test.js checks this file against the code.
 export default {
+  "Shares traded today so far": "Azioni scambiate finora oggi",
+  "Avg volume (20d)": "Volume medio (20 g)",
+  "Average shares traded a day over the 20 sessions before the latest": "Media delle azioni scambiate al giorno nelle 20 sedute prima dell'ultima",
+  "Rel. volume": "Volume rel.",
+  "Today's volume over the 20-day average. During the session today is only part of a day.": "Volume di oggi diviso la media a 20 giorni. Durante la seduta oggi è solo una parte della giornata.",
+  "Value traded": "Controvalore scambiato",
+  "Price × today's volume": "Prezzo × volume di oggi",
+  "Volume shockers": "Volumi anomali",
+  "Trading 3 times the 20-day average volume or more": "Scambia almeno 3 volte il volume medio a 20 giorni",
   "Alert prices are in {own}, the currency {symbol} is priced in. The chart shows {shown}.": "I prezzi dell'avviso sono in {own}, la valuta in cui è quotato {symbol}. Il grafico mostra {shown}.",
   "Position size": "Dimensione della posizione",
   "Paper trade this plan": "Fai trading simulato di questo piano",
