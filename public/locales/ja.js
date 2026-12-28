@@ -1,6 +1,17 @@
 // Japanese interface text: the English line (as in the code) and its translation.
 // public/js/i18n.js explains the scheme; test/i18n.test.js checks this file against the code.
 export default {
+  "{value} traded": "売買代金 {value}",
+  "{x}× usual volume": "通常の{x}倍の出来高",
+  "Usual volumes are still loading. Try again in a minute or two.": "通常の出来高を読み込み中です。1〜2分後にもう一度お試しください。",
+  "Most active": "売買代金上位",
+  "No volume figures yet.": "出来高データはまだありません。",
+  "No {list} stock is trading 3 times its usual volume.": "{list}で通常の3倍の出来高の銘柄はありません。",
+  "{n} {list} stocks by value traded today": "本日の売買代金順、{list}の{n}銘柄",
+  "{n} of {of} {list} stocks at 3 times their usual volume or more": "{list}の{of}銘柄中{n}銘柄が通常の3倍以上の出来高",
+  "Volume is today's so far; relative volume compares it with the average of the 20 sessions before, so it climbs through the day.": "出来高は本日これまでの値です。相対出来高はそれを前の20営業日の平均と比べるため、日中に上がっていきます。",
+  "by value traded": "売買代金順",
+  "3× usual volume": "通常の3倍の出来高",
   "Shares traded today so far": "本日これまでの出来高",
   "Avg volume (20d)": "平均出来高（20日）",
   "Average shares traded a day over the 20 sessions before the latest": "直近を除く過去20営業日の1日あたり平均出来高",

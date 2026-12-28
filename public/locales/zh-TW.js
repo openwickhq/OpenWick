@@ -1,6 +1,17 @@
 // Traditional Chinese interface text: the English line (as in the code) and its translation.
 // public/js/i18n.js explains the scheme; test/i18n.test.js checks this file against the code.
 export default {
+  "{value} traded": "成交值 {value}",
+  "{x}× usual volume": "平常成交量的 {x} 倍",
+  "Usual volumes are still loading. Try again in a minute or two.": "平常成交量還在載入，請一兩分鐘後再試。",
+  "Most active": "成交最活躍",
+  "No volume figures yet.": "尚無成交量資料。",
+  "No {list} stock is trading 3 times its usual volume.": "{list} 中沒有成交量達平常 3 倍的股票。",
+  "{n} {list} stocks by value traded today": "依今日成交值排列的 {list} {n} 檔股票",
+  "{n} of {of} {list} stocks at 3 times their usual volume or more": "{list} {of} 檔股票中有 {n} 檔成交量達平常 3 倍或以上",
+  "Volume is today's so far; relative volume compares it with the average of the 20 sessions before, so it climbs through the day.": "成交量是今日截至目前的數字；相對成交量與之前 20 個交易日的平均值比較，所以會在一天中逐漸上升。",
+  "by value traded": "依成交值",
+  "3× usual volume": "平常 3 倍成交量",
   "Shares traded today so far": "今日截至目前的成交量",
   "Avg volume (20d)": "平均成交量（20日）",
   "Average shares traded a day over the 20 sessions before the latest": "最近一個交易日之前20個交易日的日均成交量",

@@ -1,6 +1,17 @@
 // Korean interface text: the English line (as in the code) and its translation.
 // public/js/i18n.js explains the scheme; test/i18n.test.js checks this file against the code.
 export default {
+  "{value} traded": "거래대금 {value}",
+  "{x}× usual volume": "평소 거래량의 {x}배",
+  "Usual volumes are still loading. Try again in a minute or two.": "평소 거래량을 아직 불러오는 중입니다. 1~2분 뒤에 다시 시도하세요.",
+  "Most active": "거래대금 상위",
+  "No volume figures yet.": "아직 거래량 자료가 없습니다.",
+  "No {list} stock is trading 3 times its usual volume.": "{list}에서 평소의 3배 거래량인 종목이 없습니다.",
+  "{n} {list} stocks by value traded today": "오늘 거래대금 순 {list} {n}개 종목",
+  "{n} of {of} {list} stocks at 3 times their usual volume or more": "{list} {of}개 종목 중 {n}개가 평소 거래량의 3배 이상",
+  "Volume is today's so far; relative volume compares it with the average of the 20 sessions before, so it climbs through the day.": "거래량은 오늘 지금까지의 값입니다. 상대 거래량은 이를 이전 20거래일 평균과 비교하므로 장중에 점점 올라갑니다.",
+  "by value traded": "거래대금 순",
+  "3× usual volume": "평소 거래량의 3배",
   "Shares traded today so far": "오늘 지금까지의 거래량",
   "Avg volume (20d)": "평균 거래량(20일)",
   "Average shares traded a day over the 20 sessions before the latest": "최근 거래일을 뺀 이전 20거래일의 하루 평균 거래량",

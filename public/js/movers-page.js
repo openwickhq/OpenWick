@@ -2,7 +2,7 @@
 // (NIFTY 500, S&P 500…) or any index whose members we know, and every sector and index sorted by
 // today's move. The home page's short lists open here with "See all". Crypto has a view of its own
 // (/crypto); old links to the crypto movers go there.
-import { api, esc, fmtPrice, fmtPct } from "./api.js";
+import { api, esc, fmtPrice, fmtPct, fmtNum } from "./api.js";
 import { $, cls, mountSite, pageUrl, badge, starButton, fmtCap } from "./site.js";
 import { indexMembers, rowsOf, slugOf, breadthStats, groupOf, indexOptions, sectorRows } from "./breadth.js";
 import { country, home } from "./country.js";
@@ -26,8 +26,9 @@ if (!INDIA) {
 }
 
 const params = new URLSearchParams(location.search);
+const SHOCK = 3; // relative volume from which a stock is a volume shocker (the screener's screen too)
 const TABS = {
-  india: [["gainers", locx("Gainers")], ["losers", locx("Losers")], ["sectors", locx("Sectors")]],
+  india: [["gainers", locx("Gainers")], ["losers", locx("Losers")], ["active", locx("Most active")], ["volume", locx("Volume shockers")], ["sectors", locx("Sectors")]],
 };
 const market = "india";
 const st = {
@@ -84,30 +85,43 @@ function drawStocks() {
   const label = st.sector ? `${C.list} ${sectorName(st.sector)}` : index?.name || C.list;
   const base = st.sector ? stocks.filter((r) => r.sector === st.sector) : rowsOf(stocks, st.index === MAIN ? null : index);
   const inIndex = base.filter((r) => r.changePct != null && r.price != null);
-  const gain = st.tab === "gainers";
-  const list = inIndex.filter((r) => (gain ? r.changePct > 0.0001 : r.changePct < -0.0001));
-  if (!st.sort) (st.sort = "changePct"), (st.dir = gain ? -1 : 1);
-  const getters = { ticker: (r) => r.ticker, sector: (r) => r.sector || "", price: (r) => r.price, abs: absChange, changePct: (r) => r.changePct, marketCap: (r) => r.marketCap, fromHigh: (r) => r.fromHigh, vsSma200: (r) => r.vsSma200 };
+  const gain = st.tab === "gainers", vol = st.tab === "active" || st.tab === "volume";
+  // Most active: by value traded today. Volume shockers: 3 times the 20-day average volume or more.
+  const list = st.tab === "active" ? inIndex.filter((r) => r.valueTraded > 0)
+    : st.tab === "volume" ? inIndex.filter((r) => r.relVol >= SHOCK)
+    : inIndex.filter((r) => (gain ? r.changePct > 0.0001 : r.changePct < -0.0001));
+  if (!st.sort) (st.sort = st.tab === "active" ? "valueTraded" : st.tab === "volume" ? "relVol" : "changePct"), (st.dir = gain || vol ? -1 : 1);
+  const getters = { ticker: (r) => r.ticker, sector: (r) => r.sector || "", price: (r) => r.price, abs: absChange, changePct: (r) => r.changePct, marketCap: (r) => r.marketCap, fromHigh: (r) => r.fromHigh, vsSma200: (r) => r.vsSma200, vol: (r) => r.vol, relVol: (r) => r.relVol, valueTraded: (r) => r.valueTraded };
   const rows = sortRows(list, getters);
   drawSummary(inIndex);
-  $("#table").innerHTML = `<thead><tr><th class="l">#</th>${th("ticker", loc("Stock"), "l")}${th("sector", loc("Sector"), "l opt2")}${th("price", loc("Price"))}${th("abs", loc("Change"), "opt1")}${th("changePct", loc("Change %"))}${th("marketCap", loc("Market cap"))}${th("fromHigh", loc("From 52W high"))}${th("vsSma200", loc("vs 200-day avg"))}<th class="why-h"></th></tr></thead><tbody>${rows.map((r, i) => `<tr data-href="${esc(pageUrl(r.symbol))}">
+  const head = vol ? `${th("valueTraded", loc("Value traded"))}${th("vol", loc("Volume"))}${th("relVol", loc("Rel. volume"))}` : `${th("marketCap", loc("Market cap"))}${th("fromHigh", loc("From 52W high"))}${th("vsSma200", loc("vs 200-day avg"))}`;
+  const cells = (r) => vol
+    ? `<td>${fmtCap(r.valueTraded, C.cur)}</td><td>${fmtNum(r.vol, 0)}</td><td>${r.relVol == null ? "—" : `${r.relVol.toFixed(2)}×`}</td>`
+    : `<td>${fmtCap(r.marketCap, C.cur)}</td><td class="${cls(r.fromHigh)}">${fmtPct(r.fromHigh)}</td><td class="${cls(r.vsSma200)}">${fmtPct(r.vsSma200)}</td>`;
+  const none = !stocks.length ? loc("No prices yet.")
+    : st.tab === "active" ? loc("No volume figures yet.")
+    : st.tab === "volume" ? (inIndex.some((r) => r.relVol != null) ? loc("No {list} stock is trading 3 times its usual volume.", { list: esc(label) }) : loc("Usual volumes are still loading. Try again in a minute or two."))
+    : gain ? loc("No {list} stock is up today.", { list: esc(label) }) : loc("No {list} stock is down today.", { list: esc(label) });
+  $("#table").innerHTML = `<thead><tr><th class="l">#</th>${th("ticker", loc("Stock"), "l")}${th("sector", loc("Sector"), "l opt2")}${th("price", loc("Price"))}${th("abs", loc("Change"), "opt1")}${th("changePct", loc("Change %"))}${head}<th class="why-h"></th></tr></thead><tbody>${rows.map((r, i) => `<tr data-href="${esc(pageUrl(r.symbol))}">
     <td class="l muted">${i + 1}</td>
     <td class="l"><div class="sym-cell">${starButton(r.symbol)}<a class="sym" href="${esc(pageUrl(r.symbol))}">${badge(r.symbol, r.ticker)}<span><b>${esc(r.ticker)}</b><small title="${esc(r.name || "")}">${esc([r.name, capName(r.capClass)].filter(Boolean).join(" · "))}</small></span></a></div></td>
     <td class="l muted wrap opt2">${esc(sectorName(r.sector) || "")}</td>
     <td>${fmtPrice(r.price)}</td>
     <td class="${cls(r.changePct)} opt1">${fmtAbs(absChange(r))}</td>
     <td class="${cls(r.changePct)}"><b>${fmtPct(r.changePct)}</b></td>
-    <td>${fmtCap(r.marketCap, C.cur)}</td>
-    <td class="${cls(r.fromHigh)}">${fmtPct(r.fromHigh)}</td>
-    <td class="${cls(r.vsSma200)}">${fmtPct(r.vsSma200)}</td>
+    ${cells(r)}
     <td class="why-c"><button class="why-btn" data-why="${esc(r.symbol)}" data-label="${esc(r.ticker)}" title="${esc(loc("Why did it move?"))}">${esc(loc("Why?"))}</button></td>
-  </tr>`).join("") || `<tr><td class="l muted" colspan="10">${stocks.length ? (gain ? loc("No {list} stock is up today.", { list: esc(label) }) : loc("No {list} stock is down today.", { list: esc(label) })) : loc("No prices yet.")}</td></tr>`}</tbody>`;
-  $("#count").textContent = !inIndex.length ? "" : gain
+  </tr>`).join("") || `<tr><td class="l muted" colspan="10">${none}</td></tr>`}</tbody>`;
+  $("#count").textContent = !inIndex.length ? ""
+    : st.tab === "active" ? loc("{n} {list} stocks by value traded today", { n: list.length, list: label })
+    : st.tab === "volume" ? loc("{n} of {of} {list} stocks at 3 times their usual volume or more", { n: list.length, of: inIndex.length, list: label })
+    : gain
     ? loc("{n} of {of} {list} stocks up today", { n: list.length, of: inIndex.length, list: label })
     : loc("{n} of {of} {list} stocks down today", { n: list.length, of: inIndex.length, list: label });
   $("#note").textContent = [
     C.code === "US" ? loc("Today's move from the previous close. Prices from Yahoo Finance.") : loc("Today's move from the previous close. Prices from Yahoo Finance; they can be delayed up to 15–20 minutes."),
     C.cur === "GBP" ? loc("London prices are in pence.") : "",
+    vol ? loc("Volume is today's so far; relative volume compares it with the average of the 20 sessions before, so it climbs through the day.") : "",
     index && index.members.length > inIndex.length ? loc("{n} of its {of} stocks aren't in {list}, so they aren't shown.", { n: index.members.length - inIndex.length, of: index.members.length, list: C.list }) : "",
   ].filter(Boolean).join(" ");
 }

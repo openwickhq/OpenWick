@@ -1,7 +1,7 @@
 // OpenWick home page for the country picked in the top bar: search, a market summary strip, that
 // country's movers, breadth and sectors, crypto movers, news and calendar.
 import { api, esc, fmtPct, fmtPriceOf } from "./api.js";
-import { $, chartUrl, pageUrl, cls, mountSite, wireSearch, ago, badge, onThemeChange } from "./site.js";
+import { $, chartUrl, pageUrl, cls, mountSite, wireSearch, ago, badge, onThemeChange, fmtCap } from "./site.js";
 import { breadthStats, indexMembers, rowsOf, groupOf, slugOf } from "./breadth.js";
 import { country, countryCode, home, PICKS } from "./country.js";
 import { exchangeStatus } from "./market-status.js";
@@ -292,16 +292,22 @@ function drawMovers() {
   const none = (msg) => empty(rows.length ? loc(msg, { list: label }) : loc("No prices yet."));
   $("#nseUp").innerHTML = up.map((r) => listRow(r.symbol, r.ticker, r.name, r.price, r.changePct)).join("") || none("No {list} stock is up today.");
   $("#nseDown").innerHTML = down.map((r) => listRow(r.symbol, r.ticker, r.name, r.price, r.changePct)).join("") || none("No {list} stock is down today.");
+  // Volume: the most traded by value, and the stocks at 3 times their usual volume or more.
+  const active = rows.filter((r) => r.valueTraded > 0).sort((a, b) => b.valueTraded - a.valueTraded).slice(0, 8);
+  const shock = rows.filter((r) => r.relVol >= 3).sort((a, b) => b.relVol - a.relVol).slice(0, 8);
+  $("#mvActive").innerHTML = active.map((r) => listRow(r.symbol, r.ticker, loc("{value} traded", { value: fmtCap(r.valueTraded, C.cur) }), r.price, r.changePct)).join("") || none("No volume figures yet.");
+  $("#mvShock").innerHTML = shock.map((r) => listRow(r.symbol, r.ticker, loc("{x}× usual volume", { x: r.relVol.toFixed(1) }), r.price, r.changePct)).join("")
+    || (rows.some((r) => r.relVol != null) ? none("No {list} stock is trading 3 times its usual volume.") : empty(loc("Usual volumes are still loading. Try again in a minute or two.")));
   document.querySelectorAll("#india [data-list]").forEach((el) => (el.textContent = label));
   mv.query = pick ? `&index=${encodeURIComponent(pick.slug)}` : "";
   drawMoversLink();
 }
 // Movers' tabs: the country's stocks, crypto, or its sectors. The pick is remembered on this computer.
 const MV_TAB = "ow.homeMovers";
-mv.tab = ["stocks", "crypto", "sectors"].includes(localStorage.getItem(MV_TAB)) ? localStorage.getItem(MV_TAB) : "stocks";
+mv.tab = ["stocks", "volume", "crypto", "sectors"].includes(localStorage.getItem(MV_TAB)) ? localStorage.getItem(MV_TAB) : "stocks";
 function drawMoversLink() {
   const a = $("#mvMore");
-  a.href = mv.tab === "crypto" ? "/crypto" : mv.tab === "sectors" ? "/movers?tab=sectors" : `/movers?tab=gainers${mv.query || ""}`;
+  a.href = mv.tab === "crypto" ? "/crypto" : mv.tab === "sectors" ? "/movers?tab=sectors" : `/movers?tab=${mv.tab === "volume" ? "active" : "gainers"}${mv.query || ""}`;
   a.querySelector("span").textContent = mv.tab === "crypto" ? loc("All coins") : loc("All movers");
 }
 function showMoversTab(t) {
@@ -311,7 +317,7 @@ function showMoversTab(t) {
     b.setAttribute("aria-selected", String(b.dataset.t === t));
   }
   for (const p of document.querySelectorAll("#india .mv-pane")) p.hidden = p.dataset.p !== t;
-  $("#mvPick").classList.toggle("off", t !== "stocks");
+  $("#mvPick").classList.toggle("off", t !== "stocks" && t !== "volume");
   drawMoversLink();
 }
 $("#mvTabs").onclick = (e) => {
@@ -346,7 +352,7 @@ $("#mvIndex").onchange = (e) => {
 
 async function loadIndia() {
   const again = mv.stocks.length > 0; // a refresh: keep what's shown if it fails
-  if (!again) skeleton(["#nseUp", "#nseDown", "#sectors"]);
+  if (!again) skeleton(["#nseUp", "#nseDown", "#mvActive", "#mvShock", "#sectors"]);
   let all = [];
   try {
     all = await api.get(`/api/screener?universe=${H.universe}`);

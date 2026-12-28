@@ -1,6 +1,17 @@
 // Brazilian Portuguese interface text: the English line (as in the code) and its translation.
 // public/js/i18n.js explains the scheme; test/i18n.test.js checks this file against the code.
 export default {
+  "{value} traded": "{value} negociados",
+  "{x}× usual volume": "{x}× o volume habitual",
+  "Usual volumes are still loading. Try again in a minute or two.": "Os volumes habituais ainda estão carregando. Tente de novo em um ou dois minutos.",
+  "Most active": "Mais negociadas",
+  "No volume figures yet.": "Ainda sem dados de volume.",
+  "No {list} stock is trading 3 times its usual volume.": "Nenhuma ação de {list} está negociando 3 vezes o volume habitual.",
+  "{n} {list} stocks by value traded today": "{n} ações de {list} por valor negociado hoje",
+  "{n} of {of} {list} stocks at 3 times their usual volume or more": "{n} de {of} ações de {list} com 3 vezes o volume habitual ou mais",
+  "Volume is today's so far; relative volume compares it with the average of the 20 sessions before, so it climbs through the day.": "O volume é o de hoje até agora; o volume relativo o compara com a média dos 20 pregões anteriores, por isso sobe ao longo do dia.",
+  "by value traded": "por valor negociado",
+  "3× usual volume": "3× o volume habitual",
   "Shares traded today so far": "Ações negociadas hoje até agora",
   "Avg volume (20d)": "Volume médio (20 d)",
   "Average shares traded a day over the 20 sessions before the latest": "Média de ações negociadas por dia nos 20 pregões antes do último",

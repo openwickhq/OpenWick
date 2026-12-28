@@ -60,7 +60,7 @@
           <section class="dk-sec" id="india">
             <div class="dk-h">
               <h2>Movers</h2>
-              <div class="seg" role="tablist" id="mvTabs"><button role="tab" data-t="stocks" class="active" aria-selected="true">Stocks</button><button role="tab" data-t="crypto" aria-selected="false">Crypto</button><button role="tab" data-t="sectors" aria-selected="false">Sectors</button></div>
+              <div class="seg" role="tablist" id="mvTabs"><button role="tab" data-t="stocks" class="active" aria-selected="true">Stocks</button><button role="tab" data-t="volume" aria-selected="false">Volume</button><button role="tab" data-t="crypto" aria-selected="false">Crypto</button><button role="tab" data-t="sectors" aria-selected="false">Sectors</button></div>
               <span class="dk-sp"></span>
               <label class="pill mv-pick" id="mvPick" hidden>In<select id="mvIndex"></select></label>
               <a class="go" id="mvMore" href="/movers"><span>All movers</span><svg class="go-ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M12.5 6.5 18 12l-5.5 5.5" /></svg></a>
@@ -69,6 +69,12 @@
               <div class="dk-two">
                 <div><h3>Top gainers <small data-list></small></h3><div id="nseUp" class="list"></div></div>
                 <div><h3>Top losers <small data-list></small></h3><div id="nseDown" class="list"></div></div>
+              </div>
+            </div>
+            <div class="mv-pane" data-p="volume" hidden>
+              <div class="dk-two">
+                <div><h3>Most active <small>by value traded</small></h3><div id="mvActive" class="list"></div></div>
+                <div><h3>Volume shockers <small>3× usual volume</small></h3><div id="mvShock" class="list"></div></div>
               </div>
             </div>
             <div class="mv-pane" data-p="crypto" hidden>

@@ -24,6 +24,7 @@ release on GitHub.
 - **Option strategies.** Click an ask in the chain to buy or a bid to sell, and the Options view shows the strategy's cost, maximum profit and loss, breakevens and profit or loss across prices; a volatility smile chart shows implied volatility by strike.
 - **Paintings for the home page.** Settings → Appearance → Home page picture now offers ten more public-domain paintings beside the tulips, from Hokusai's Great Wave to Van Gogh's Starry Night, each with a short card, or a photo of your own.
 - **Volume in the screener.** A Volume view shows each stock's shares traded today, its average over the 20 sessions before, relative volume and value traded, for all six markets. Relative volume works as a filter and in screener alerts, and a Volume shockers screen finds stocks trading 3 times their usual volume or more.
+- **Most active and volume shockers.** Markets → Movers has Most active (by value traded today) and Volume shockers tabs, for the whole list or any index, and the home page's Movers card has a Volume tab with both.
 - **Sharing scripts.** Publish in the Script editor checks a script and opens GitHub with the community library's form filled in. Make it mine copies a library script into your own scripts, where it can be changed and used in alerts.
 
 ### Changed
