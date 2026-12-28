@@ -1,12 +1,18 @@
 // Simplified Chinese interface text: the English line (as in the code) and its translation.
 // public/js/i18n.js explains the scheme; test/i18n.test.js checks this file against the code.
 export default {
+  "Open BotFather in Telegram, send /newbot and answer its two questions. It replies with a token.": "在 Telegram 中打开 BotFather，发送 /newbot 并回答它的两个问题。它会回复一个令牌。",
+  "Open BotFather": "打开 BotFather",
+  "Open your new bot and press Start. OpenWick finds the chat, sends a test and saves by itself.": "打开你的新机器人并点“开始”。OpenWick 会自动找到聊天、发送测试并保存。",
+  "Bot found: @{name}": "找到机器人：@{name}",
+  "Open @{name} and press Start": "打开 @{name} 并点“开始”",
+  "Waiting for you to press Start in Telegram…": "正在等你在 Telegram 中点“开始”…",
+  "No message to the bot yet. Press Start in Telegram, then Find my chat ID.": "机器人还没有收到消息。请在 Telegram 中点“开始”，然后按“查找我的聊天 ID”。",
+  "Found the chat with {name}. Sending a test…": "找到与 {name} 的聊天。正在发送测试…",
+  "Connected and saved. A test message is in your Telegram.": "已连接并保存。Telegram 里有一条测试消息。",
   "Alerts, screener alerts and the daily briefs can go to Telegram, Discord or ntfy. Telegram is the easiest: it takes about two minutes, with the steps in the window that opens.": "提醒、筛选器提醒和每日简报可以发到 Telegram、Discord 或 ntfy。Telegram 最简单：按打开的窗口里的步骤，大约两分钟。",
   "Connect Telegram": "连接 Telegram",
-  "In Telegram, open @BotFather, send /newbot and follow its two questions. It answers with a token.": "在 Telegram 中打开 @BotFather，发送 /newbot 并回答它的两个问题。它会回复一个令牌。",
   "Paste the token below.": "把令牌粘贴到下面。",
-  "Open your new bot in Telegram and send it any message, such as hi.": "在 Telegram 中打开你的新机器人，随便发一条消息，比如 hi。",
-  "Press Find my chat ID, then Send test and Save.": "按“查找我的聊天 ID”，然后按“发送测试”和“保存”。",
   "Telegram": "Telegram",
   "Notifications": "通知",
   "{day} · closed today ({holiday})": "{day} · 今日休市（{holiday}）",

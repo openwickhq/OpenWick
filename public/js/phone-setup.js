@@ -30,8 +30,13 @@ export async function openPhoneSetup({ onSaved, service } = {}) {
         <p class="hint-text">${esc(loc("Install the free ntfy app on your phone and subscribe to this topic. Anyone who knows the topic can read its messages, so keep it hard to guess."))}</p>
       </div>
       <div class="ph-part" data-for="telegram">
-        <ol class="ph-steps-list"><li>${esc(loc("In Telegram, open @BotFather, send /newbot and follow its two questions. It answers with a token."))}</li><li>${esc(loc("Paste the token below."))}</li><li>${esc(loc("Open your new bot in Telegram and send it any message, such as hi."))}</li><li>${esc(loc("Press Find my chat ID, then Send test and Save."))}</li></ol>
+        <ol class="ph-steps-list">
+          <li>${esc(loc("Open BotFather in Telegram, send /newbot and answer its two questions. It replies with a token."))} <a class="btn small ph-tg-link" href="https://t.me/BotFather" target="_blank" rel="noopener">${esc(loc("Open BotFather"))}</a></li>
+          <li>${esc(loc("Paste the token below."))}</li>
+          <li>${esc(loc("Open your new bot and press Start. OpenWick finds the chat, sends a test and saves by itself."))}</li>
+        </ol>
         <label class="field">${esc(loc("Bot token"))}<input id="phToken" placeholder="${esc(saved(st.telegram.token) || "123456789:AA…")}" autocomplete="off" spellcheck="false"></label>
+        <div class="ph-tg-bot" id="phBot" hidden></div>
         <label class="field">${esc(loc("Chat ID"))}<span class="ph-row"><input id="phChat" value="${esc(st.telegram.chat)}" autocomplete="off" spellcheck="false"><button type="button" class="btn" id="phFind">${esc(loc("Find my chat ID"))}</button></span></label>
       </div>
       <div class="ph-part" data-for="discord">
@@ -45,6 +50,7 @@ export async function openPhoneSetup({ onSaved, service } = {}) {
   document.body.appendChild(m);
   const $ = (s) => m.querySelector(s);
   const close = () => {
+    clearTimeout(waitTimer);
     m.remove();
     document.removeEventListener("keydown", onKey, true);
   };
@@ -91,6 +97,55 @@ export async function openPhoneSetup({ onSaved, service } = {}) {
       btn.disabled = false;
     }
   };
+  // Telegram the easy way: a pasted token is checked (getMe) and linked to its bot; then the chat is
+  // looked for every few seconds until the bot gets a message (Start), and once found it's tested and
+  // saved. The fields and buttons below still work by hand.
+  const TOKEN_RE = /^\d{5,15}:[A-Za-z0-9_-]{20,60}$/;
+  let botFor = "", waitTimer = null, waitUntil = 0;
+  const stopWaiting = () => { clearTimeout(waitTimer); waitTimer = null; };
+  const bot = $("#phBot");
+  const checkToken = async () => {
+    const token = $("#phToken").value.trim();
+    if (!TOKEN_RE.test(token) || token === botFor) return;
+    botFor = token;
+    stopWaiting();
+    try {
+      const b = await api.post("/api/phone/telegram-bot", setup());
+      if ($("#phToken").value.trim() !== token) return;
+      bot.hidden = false;
+      bot.innerHTML = `<span>${esc(loc("Bot found: @{name}", { name: b.username }))}</span><a class="btn small primary ph-tg-link" href="https://t.me/${encodeURIComponent(b.username)}?start=openwick" target="_blank" rel="noopener">${esc(loc("Open @{name} and press Start", { name: b.username }))}</a>`;
+      if (!$("#phChat").value.trim()) {
+        say(loc("Waiting for you to press Start in Telegram…"));
+        waitUntil = Date.now() + 5 * 60e3;
+        waitTimer = setTimeout(waitForChat, 3000);
+      }
+    } catch (e) {
+      botFor = "";
+      bot.hidden = true;
+      say(e.message, "err");
+    }
+  };
+  async function waitForChat() {
+    waitTimer = null;
+    if (!m.isConnected || svc.value !== "telegram" || $("#phChat").value.trim()) return;
+    if (Date.now() > waitUntil) return say(loc("No message to the bot yet. Press Start in Telegram, then Find my chat ID."), "err");
+    let r = null;
+    try {
+      r = await api.post("/api/phone/telegram-chat", setup());
+    } catch {
+      /* not yet */
+    }
+    if (!r) return (waitTimer = setTimeout(waitForChat, 3000));
+    $("#phChat").value = r.chat;
+    say(loc("Found the chat with {name}. Sending a test…", { name: r.name || r.chat }));
+    const t = await api.post("/api/phone/test", setup()).catch((e) => ({ ok: false, error: e.message }));
+    if (!t.ok) return say(loc("Not sent: {error}", { error: t.error }), "err");
+    const saved = await api.put("/api/phone", setup());
+    say(loc("Connected and saved. A test message is in your Telegram."), "ok");
+    onSaved?.(saved);
+  }
+  $("#phToken").addEventListener("input", () => setTimeout(checkToken, 400));
+  $("#phToken").addEventListener("paste", () => setTimeout(checkToken, 50));
   $("#phFind").onclick = () => busy($("#phFind"), async () => {
     say(loc("Asking Telegram…"));
     const r = await api.post("/api/phone/telegram-chat", setup());

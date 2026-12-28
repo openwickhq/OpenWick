@@ -1,12 +1,18 @@
 // Brazilian Portuguese interface text: the English line (as in the code) and its translation.
 // public/js/i18n.js explains the scheme; test/i18n.test.js checks this file against the code.
 export default {
+  "Open BotFather in Telegram, send /newbot and answer its two questions. It replies with a token.": "Abra o BotFather no Telegram, envie /newbot e responda às duas perguntas. Ele responde com um token.",
+  "Open BotFather": "Abrir o BotFather",
+  "Open your new bot and press Start. OpenWick finds the chat, sends a test and saves by itself.": "Abra seu novo bot e toque em Iniciar. O OpenWick encontra o chat, envia um teste e salva sozinho.",
+  "Bot found: @{name}": "Bot encontrado: @{name}",
+  "Open @{name} and press Start": "Abrir @{name} e tocar em Iniciar",
+  "Waiting for you to press Start in Telegram…": "Esperando você tocar em Iniciar no Telegram…",
+  "No message to the bot yet. Press Start in Telegram, then Find my chat ID.": "Ainda sem mensagem para o bot. Toque em Iniciar no Telegram e depois em Encontrar meu ID de chat.",
+  "Found the chat with {name}. Sending a test…": "Chat com {name} encontrado. Enviando um teste…",
+  "Connected and saved. A test message is in your Telegram.": "Conectado e salvo. Há uma mensagem de teste no seu Telegram.",
   "Alerts, screener alerts and the daily briefs can go to Telegram, Discord or ntfy. Telegram is the easiest: it takes about two minutes, with the steps in the window that opens.": "Alertas, alertas do screener e os resumos diários podem ir para Telegram, Discord ou ntfy. O Telegram é o mais fácil: leva uns dois minutos, com os passos na janela que se abre.",
   "Connect Telegram": "Conectar Telegram",
-  "In Telegram, open @BotFather, send /newbot and follow its two questions. It answers with a token.": "No Telegram, abra o @BotFather, envie /newbot e responda às duas perguntas. Ele responde com um token.",
   "Paste the token below.": "Cole o token abaixo.",
-  "Open your new bot in Telegram and send it any message, such as hi.": "Abra seu novo bot no Telegram e envie qualquer mensagem, como oi.",
-  "Press Find my chat ID, then Send test and Save.": "Toque em Encontrar meu ID de chat, depois em Enviar teste e Salvar.",
   "Telegram": "Telegram",
   "Notifications": "Notificações",
   "{day} · closed today ({holiday})": "{day} · fechado hoje ({holiday})",

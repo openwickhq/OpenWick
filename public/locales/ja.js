@@ -1,12 +1,18 @@
 // Japanese interface text: the English line (as in the code) and its translation.
 // public/js/i18n.js explains the scheme; test/i18n.test.js checks this file against the code.
 export default {
+  "Open BotFather in Telegram, send /newbot and answer its two questions. It replies with a token.": "Telegram で BotFather を開き、/newbot を送って2つの質問に答えます。トークンが返ってきます。",
+  "Open BotFather": "BotFather を開く",
+  "Open your new bot and press Start. OpenWick finds the chat, sends a test and saves by itself.": "新しいボットを開いて「開始」を押します。OpenWick がチャットを見つけ、テストを送って自動で保存します。",
+  "Bot found: @{name}": "ボットが見つかりました：@{name}",
+  "Open @{name} and press Start": "@{name} を開いて「開始」を押す",
+  "Waiting for you to press Start in Telegram…": "Telegram で「開始」が押されるのを待っています…",
+  "No message to the bot yet. Press Start in Telegram, then Find my chat ID.": "まだボットにメッセージがありません。Telegram で「開始」を押してから「チャット ID を調べる」を押してください。",
+  "Found the chat with {name}. Sending a test…": "{name} とのチャットが見つかりました。テストを送信中…",
+  "Connected and saved. A test message is in your Telegram.": "接続して保存しました。Telegram にテストメッセージが届いています。",
   "Alerts, screener alerts and the daily briefs can go to Telegram, Discord or ntfy. Telegram is the easiest: it takes about two minutes, with the steps in the window that opens.": "アラート、スクリーナーのアラート、毎日のまとめを Telegram、Discord、ntfy に送れます。いちばん簡単なのは Telegram で、開くウィンドウの手順どおりに約2分で設定できます。",
   "Connect Telegram": "Telegram を接続",
-  "In Telegram, open @BotFather, send /newbot and follow its two questions. It answers with a token.": "Telegram で @BotFather を開き、/newbot を送って2つの質問に答えます。トークンが返ってきます。",
   "Paste the token below.": "下にトークンを貼り付けます。",
-  "Open your new bot in Telegram and send it any message, such as hi.": "Telegram で新しいボットを開き、hi などのメッセージを送ります。",
-  "Press Find my chat ID, then Send test and Save.": "「チャット ID を調べる」を押し、「テスト送信」と「保存」を押します。",
   "Telegram": "Telegram",
   "Notifications": "通知",
   "{day} · closed today ({holiday})": "{day} · 本日休場（{holiday}）",

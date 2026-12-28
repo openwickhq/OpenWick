@@ -975,6 +975,8 @@ async function handle(req, res) {
         return send(res, 200, { ok: false, error: e.message });
       }
     }
+    if (p === "/api/phone/telegram-bot" && req.method === "POST")
+      return send(res, 200, await phone.telegramBot(await readBody(req)));
     if (p === "/api/phone/telegram-chat" && req.method === "POST")
       return send(res, 200, await phone.telegramChat(await readBody(req)));
     // Community scripts you added (lib/community.js): kept as data, run only in the app's sandbox.

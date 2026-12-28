@@ -138,6 +138,15 @@ test("Telegram's chat ID is found from the bot's last message", async () => {
   await assert.rejects(phone.telegramChat({ telegram: { token: TOKEN } }, { fetchFn: none.fetchFn }), /No messages to the bot yet/);
 });
 
+test("a Telegram token tells which bot it is, for the link to open it", async () => {
+  const r = recorder(reply(200, JSON.stringify({ ok: true, result: { id: 1, is_bot: true, first_name: "My alerts", username: "my_alerts_bot" } })));
+  assert.deepEqual(await phone.telegramBot({ telegram: { token: TOKEN } }, { fetchFn: r.fetchFn }), { username: "my_alerts_bot", name: "My alerts" });
+  assert.equal(r.calls[0].url, `https://api.telegram.org/bot${TOKEN}/getMe`);
+  const wrong = recorder(reply(401, JSON.stringify({ ok: false, error_code: 401, description: "Unauthorized" })));
+  await assert.rejects(phone.telegramBot({ telegram: { token: TOKEN } }, { fetchFn: wrong.fetchFn }), (e) => !e.message.includes(TOKEN));
+  await assert.rejects(phone.telegramBot({ telegram: { token: "nope" } }), /bot token first/);
+});
+
 test("an alert set to go to the phone sends one message with the day's move", async () => {
   const sent = [];
   const realFetch = globalThis.fetch;

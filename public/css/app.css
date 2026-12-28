@@ -2450,6 +2450,10 @@ body:has(> .main) :is(.tb, .drawbar button, .side-tabs button, .view-tabs button
 .ph-card .ph-part[hidden] { display: none; }
 .ph-card .ph-steps-list { margin: 0 0 12px; padding-left: 20px; font-size: 13px; line-height: 1.55; color: var(--text); }
 .ph-card .ph-steps-list li + li { margin-top: 3px; }
+.ph-card .ph-steps-list .ph-tg-link { margin-left: 6px; vertical-align: baseline; text-decoration: none; }
+.ph-card .ph-tg-bot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: -2px 0 12px; font-size: 13px; color: var(--text); }
+.ph-card .ph-tg-bot[hidden] { display: none; }
+.ph-card .ph-tg-bot .ph-tg-link { text-decoration: none; }
 .ph-card .hint-text { line-height: 1.5; margin: 0 0 12px; }
 .ph-card .modal-foot .spacer { flex: 1; }
 .ph-result { min-height: 1.5em; margin: 0; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }

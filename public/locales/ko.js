@@ -1,12 +1,18 @@
 // Korean interface text: the English line (as in the code) and its translation.
 // public/js/i18n.js explains the scheme; test/i18n.test.js checks this file against the code.
 export default {
+  "Open BotFather in Telegram, send /newbot and answer its two questions. It replies with a token.": "Telegram에서 BotFather를 열고 /newbot을 보낸 뒤 두 가지 질문에 답하세요. 토큰을 알려 줍니다.",
+  "Open BotFather": "BotFather 열기",
+  "Open your new bot and press Start. OpenWick finds the chat, sends a test and saves by itself.": "새 봇을 열고 시작을 누르세요. OpenWick이 채팅을 찾아 테스트를 보내고 알아서 저장합니다.",
+  "Bot found: @{name}": "봇을 찾았습니다: @{name}",
+  "Open @{name} and press Start": "@{name} 열고 시작 누르기",
+  "Waiting for you to press Start in Telegram…": "Telegram에서 시작을 누르기를 기다리는 중…",
+  "No message to the bot yet. Press Start in Telegram, then Find my chat ID.": "아직 봇에 메시지가 없습니다. Telegram에서 시작을 누른 다음 내 채팅 ID 찾기를 누르세요.",
+  "Found the chat with {name}. Sending a test…": "{name}님과의 채팅을 찾았습니다. 테스트를 보내는 중…",
+  "Connected and saved. A test message is in your Telegram.": "연결하고 저장했습니다. Telegram에 테스트 메시지가 와 있습니다.",
   "Alerts, screener alerts and the daily briefs can go to Telegram, Discord or ntfy. Telegram is the easiest: it takes about two minutes, with the steps in the window that opens.": "알림, 스크리너 알림과 매일 브리핑을 Telegram, Discord 또는 ntfy로 보낼 수 있습니다. 가장 쉬운 것은 Telegram이며, 열리는 창의 단계대로 하면 2분 정도 걸립니다.",
   "Connect Telegram": "Telegram 연결",
-  "In Telegram, open @BotFather, send /newbot and follow its two questions. It answers with a token.": "Telegram에서 @BotFather를 열고 /newbot을 보낸 뒤 두 가지 질문에 답하세요. 토큰을 알려 줍니다.",
   "Paste the token below.": "아래에 토큰을 붙여 넣으세요.",
-  "Open your new bot in Telegram and send it any message, such as hi.": "Telegram에서 새 봇을 열고 hi 같은 아무 메시지나 보내세요.",
-  "Press Find my chat ID, then Send test and Save.": "내 채팅 ID 찾기를 누른 다음 테스트 보내기와 저장을 누르세요.",
   "Telegram": "Telegram",
   "Notifications": "알림",
   "{day} · closed today ({holiday})": "{day} · 오늘 휴장({holiday})",
