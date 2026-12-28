@@ -407,7 +407,8 @@ function drawTable() {
     rows.map((r) => `<tr data-s="${esc(r.symbol)}">${sym(r)}${cols.map((k) => cell(k, r)).join("")}</tr>`).join("") ||
     `<tr><td class="l muted" colspan="${cols.length + 1}">${loc("Nothing matches these filters.")}</td></tr>`
   }</tbody>`;
-  $("#count").textContent = loc("{n} of {of}", { n: rows.length, of: sc.rows.length }) + (earnOf ? ` · ${loc("earnings dates {n} of {of}", { n: earnDone, of: earnOf })}` : "");
+  $("#count").innerHTML = loc("{n} of {of}", { n: `<b>${rows.length}</b>`, of: sc.rows.length }) + (earnOf ? ` · ${esc(loc("earnings dates {n} of {of}", { n: earnDone, of: earnOf }))}` : "");
+  $("#csv").disabled = !rows.length;
   loadEarnings();
   $("#note").textContent = NOTES[sc.universe] || "";
 }
@@ -495,7 +496,7 @@ const alertFor = (d = draftOf()) => savedAlerts.find((a) => sameScreen(a, d));
 function markAlertButton() {
   const b = $("#screenAlert"), a = alertFor();
   b.classList.toggle("on", !!a);
-  b.lastChild.textContent = a ? loc("Alert set") : loc("Alert on new matches");
+  b.querySelector("span").textContent = a ? loc("Alert set") : loc("Alert on new matches");
   b.title = a ? loc("These filters already have an alert: {name}", { name: a.name }) : loc("Get an alert when a new stock starts matching these filters");
 }
 async function drawScreenAlerts() {
