@@ -26,19 +26,49 @@
       <section class="sc-panel">
         <div class="sc-frow">
           <div class="filters" id="filters"></div>
-          <button class="pill btnlike add" id="scanToggle" aria-expanded="false" aria-controls="scanBox">Custom technical rule<span class="muted" id="scanState"></span></button>
+          <div class="sx-toggles">
+            <button class="pill btnlike add sx-toggle" id="queryToggle" aria-expanded="false" aria-controls="queryBox"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h9M5 17h5M16 15l2.5 2.5L16 20" /></svg><span>Write a query</span><span class="muted" id="queryState"></span></button>
+            <button class="pill btnlike add sx-toggle" id="scanToggle" aria-expanded="false" aria-controls="scanBox"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13h4l2.5-6 4 11 2.5-5H21" /></svg><span>Technical rule</span><span class="muted" id="scanState"></span></button>
+          </div>
         </div>
         <div class="presets" id="presets"></div>
-      <details class="scan" id="scanBox">
-        <summary>Custom technical rule</summary>
-        <div class="scan-body">
-          <div class="rules" id="scRule"></div>
-          <label class="field">On<select id="scTf"><option>1h</option><option>4h</option><option selected>1D</option><option>1W</option></select></label>
-          <button class="btn primary" id="scScan">Scan the top 100</button>
-          <button class="btn hidden" id="scClear">Clear</button>
-          <span class="hint-text">Checks the 100 largest rows that pass the filters above against the rule, using each one's candles.</span>
+        <div class="sx" id="queryBox" hidden>
+          <div class="sx-head">
+            <div class="sx-title"><b>Write a query</b><span class="muted" id="qHint"></span></div>
+            <button class="sx-x" type="button" title="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
+          </div>
+          <div class="q-grid">
+            <div class="q-main">
+              <textarea id="qText" spellcheck="false" autocomplete="off" rows="6" aria-label="Query"></textarea>
+              <div class="sx-foot">
+                <span class="q-msg" id="qMsg" aria-live="polite"></span>
+                <button class="pill btnlike" type="button" id="qClear">Clear</button>
+              </div>
+              <div class="q-examples" id="qExamples"></div>
+            </div>
+            <div class="q-fields">
+              <input id="qFind" class="q-find" placeholder="Find a field" autocomplete="off" aria-label="Find a field" />
+              <div class="q-list" id="qFields"></div>
+            </div>
+          </div>
         </div>
-      </details>
+        <div class="sx" id="scanBox" hidden>
+          <div class="sx-head">
+            <div class="sx-title"><b>Technical rule</b><span class="muted">Checks the 100 largest rows that pass the filters above against a rule on each one's candles.</span></div>
+            <button class="sx-x" type="button" title="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
+          </div>
+          <div class="tr-row">
+            <span class="tr-word">When</span>
+            <div class="rules" id="scRule"></div>
+            <span class="tr-word">on</span>
+            <div class="seg tr-tf" id="scTf"><button type="button" data-tf="1h">1h</button><button type="button" data-tf="4h">4h</button><button type="button" data-tf="1D" class="active">1D</button><button type="button" data-tf="1W">1W</button></div>
+          </div>
+          <div class="sx-foot">
+            <span class="q-msg" id="scMsg" aria-live="polite"></span>
+            <button class="pill btnlike hidden" type="button" id="scClear">Clear</button>
+            <button class="btn primary" type="button" id="scScan">Scan the top 100</button>
+          </div>
+        </div>
       </section>
 
       <div class="sc-tools">

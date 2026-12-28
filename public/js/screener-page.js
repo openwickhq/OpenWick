@@ -12,6 +12,7 @@ import { nextEarnings } from "./company-dates.js";
 import { sectorName, capName } from "./sector-names.js";
 import { HOME } from "./country.js";
 import { phoneChoice } from "./phone-setup.js";
+import { compileQuery, QueryError } from "../lib/screen-query.js";
 
 // The column views' names (VIEWS_BY_KIND keys), translated where shown.
 locx("Overview"); locx("Performance"); locx("Valuation"); locx("Profitability"); locx("Growth"); locx("Dividends"); locx("Balance sheet"); locx("Technicals"); locx("Volume"); locx("Earnings");
@@ -56,7 +57,15 @@ const M = {
   revGrowthQ: { label: locx("Revenue growth (qtr)"), fmt: "chg", unit: "%", tip: locx("Latest quarter's revenue vs the same quarter a year ago") },
   profitGrowth: { label: locx("Profit growth (yr)"), fmt: "chg", unit: "%", tip: locx("Latest financial year's net profit vs the year before") },
   profitGrowthQ: { label: locx("Profit growth (qtr)"), fmt: "chg", unit: "%", tip: locx("Latest quarter's net profit vs the same quarter a year ago") },
-  revCagr3: { label: locx("Revenue 3-yr CAGR"), fmt: "chg", unit: "%" },
+  revCagr3: { label: locx("Revenue 3-yr CAGR"), fmt: "chg", unit: "%", tip: locx("Revenue growth a year over the last 3 financial years") },
+  profitCagr3: { label: locx("Profit 3-yr CAGR"), fmt: "chg", unit: "%", tip: locx("Net profit growth a year over the last 3 financial years") },
+  roce: { label: locx("ROCE"), fmt: "pct", unit: "%", tip: locx("Return on capital employed: operating profit over equity plus debt, latest financial year") },
+  roce3: { label: locx("ROCE 3-yr avg"), fmt: "pct", unit: "%", tip: locx("Return on capital employed, averaged over the last 3 financial years") },
+  roe3: { label: locx("ROE 3-yr avg"), fmt: "pct", unit: "%", tip: locx("Return on equity, averaged over the last 3 financial years") },
+  // India: NSE shareholding filings (lib/nse-holdings.js).
+  prom: { label: locx("Promoter holding"), fmt: "pct", unit: "%", tip: locx("The promoters' share of the company, from the latest NSE shareholding filing") },
+  promChg: { label: locx("Promoter change (qtr)"), fmt: "chg", unit: "%", tip: locx("Change in the promoters' share since the quarter before, in percentage points") },
+  pledge: { label: locx("Pledged %"), fmt: "pct", unit: "%", tip: locx("How much of the promoters' holding is pledged, from NSE's filings") },
   divYield: { label: locx("Dividend yield"), fmt: "pct", unit: "%", tip: locx("Dividends paid last year over market cap") },
   payout: { label: locx("Payout ratio"), fmt: "pct", unit: "%", tip: locx("Dividends paid over net profit") },
   de: { label: locx("Debt / equity"), fmt: "x" },
@@ -90,15 +99,36 @@ const M = {
   surprise: { label: locx("Last surprise"), fmt: "chg", unit: "%", tip: locx("Last reported EPS against the analysts' average estimate before it") },
 };
 const DATE_KEYS = ["earnIn", "epsEst", "lastEps", "surprise"];
+const INDIA_ONLY = ["prom", "promChg", "pledge"];
+// More names a written query can use for a figure, beside its label (common wording on Indian
+// screening sites among them). Case, spaces and punctuation don't matter; "3 Years" = "3Yr".
+const NAMES = {
+  price: ["Current price", "CMP"], changePct: ["Return over 1day", "Change"], marketCap: ["Market Capitalization", "Mcap"],
+  pe: ["Price to earning", "Price to earnings", "PE"], pb: ["Price to book value", "Price to book", "PB"], ps: ["Price to sales"],
+  evEbitda: ["EV to EBITDA", "Enterprise value to EBITDA"], eps: ["EPS", "EPS 12M"], bvps: ["Book value"],
+  fcfYield: ["Free cash flow yield"], roe: ["Return on equity"], roa: ["Return on assets"],
+  roce: ["Return on capital employed"], roce3: ["Average return on capital employed 3Years", "Average ROCE 3Years", "ROCE 3Years"],
+  roe3: ["Average return on equity 3Years", "Average ROE 3Years", "ROE 3Years"],
+  netMargin: ["Net profit margin", "NPM"], opMargin: ["OPM", "Operating profit margin"], grossMargin: ["Gross profit margin", "GPM"],
+  revenue: ["Sales", "Sales TTM", "Revenue"], netIncome: ["Net profit", "Profit after tax", "PAT"],
+  revGrowth: ["Sales growth", "Revenue growth"], revGrowthQ: ["YOY Quarterly sales growth", "Quarterly sales growth"],
+  profitGrowth: ["Profit growth"], profitGrowthQ: ["YOY Quarterly profit growth", "Quarterly profit growth"],
+  revCagr3: ["Sales growth 3Years", "Revenue growth 3Years"], profitCagr3: ["Profit growth 3Years"],
+  divYield: ["Dividend yield"], payout: ["Dividend payout ratio", "Dividend payout", "Payout"], de: ["Debt to equity", "DE"],
+  perfW: ["Return over 1week"], perfM: ["Return over 1month"], perf3M: ["Return over 3months"], perf6M: ["Return over 6months"],
+  perfYTD: ["Return YTD"], perfY: ["Return over 1year"], rsi: ["RSI"], high52: ["High price", "52 week high"], low52: ["Low price", "52 week low"],
+  vol: ["Volume"], avgVol: ["Volume 1month average", "Average volume"], relVol: ["Relative volume"],
+  prom: ["Promoter holding", "Promoters"], promChg: ["Change in promoter holding"], pledge: ["Pledged percentage", "Pledge"],
+};
 const VIEWS_BY_KIND = {
   nse: {
     Overview: ["price", "changePct", "marketCap", "pe", "eps", "roe", "divYield", "revGrowth", "sector"],
     Performance: ["price", "changePct", "perfW", "perfM", "perf3M", "perf6M", "perfYTD", "perfY", "volatility"],
     Valuation: ["price", "marketCap", "pe", "pb", "ps", "evEbitda", "eps", "bvps", "fcfYield"],
-    Profitability: ["roe", "roa", "netMargin", "opMargin", "grossMargin", "revenue", "netIncome"],
-    Growth: ["revGrowth", "revGrowthQ", "profitGrowth", "profitGrowthQ", "revCagr3", "revenue", "netIncome"],
+    Profitability: ["roe", "roe3", "roce", "roce3", "roa", "netMargin", "opMargin", "grossMargin", "netIncome"],
+    Growth: ["revGrowth", "revGrowthQ", "profitGrowth", "profitGrowthQ", "revCagr3", "profitCagr3", "revenue", "netIncome"],
     Dividends: ["price", "divYield", "payout", "eps", "pe", "fcfYield"],
-    "Balance sheet": ["marketCap", "de", "currentRatio", "bvps", "pb", "roe"],
+    "Balance sheet": ["marketCap", "de", "currentRatio", "bvps", "pb", "roe", "prom", "promChg", "pledge"],
     Technicals: ["price", "changePct", "rsi", "vsSma50", "vsSma200", "fromHigh", "fromLow", "high52", "low52", "volatility"],
     Volume: ["price", "changePct", "vol", "avgVol", "relVol", "valueTraded", "marketCap"],
     Earnings: ["price", "changePct", "marketCap", "earnIn", "epsEst", "lastEps", "surprise"],
@@ -138,7 +168,13 @@ const NOTES_BY_KIND = {
   crypto: locx("Every Binance USDT pair; volume in USDT over 24 hours."),
 };
 
-const VIEWS = new Proxy({}, { get: (_, u) => VIEWS_BY_KIND[kind(u)] });
+// Promoter holding and pledges are Indian filings: other countries' lists leave them out.
+const VIEWS = new Proxy({}, {
+  get: (_, u) => {
+    const v = VIEWS_BY_KIND[kind(u)];
+    return kind(u) !== "nse" || countryOfU(u) === "IN" ? v : Object.fromEntries(Object.entries(v).map(([n, ks]) => [n, ks.filter((k) => !INDIA_ONLY.includes(k))]));
+  },
+});
 const PRESETS = new Proxy({}, { get: (_, u) => PRESETS_BY_KIND[kind(u)] });
 const NOTES = new Proxy({}, {
   get: (_, u) => countryOfU(u) && countryOfU(u) !== "IN"
@@ -175,9 +211,11 @@ const sc = {
   preset: qSector ? "" : saved.preset || "",
   rows: [],
   scan: null,
+  query: qSector ? "" : saved.query || "", // the written query's text
+  qtest: null, // its compiled test, while it reads without errors
 };
 const save = () =>
-  localStorage.setItem("ow-screener", JSON.stringify({ universe: sc.universe, view: sc.view, sort: sc.sort, dir: sc.dir, metrics: sc.metrics, preset: sc.preset }));
+  localStorage.setItem("ow-screener", JSON.stringify({ universe: sc.universe, view: sc.view, sort: sc.sort, dir: sc.dir, metrics: sc.metrics, preset: sc.preset, query: sc.query }));
 const views = () => VIEWS[sc.universe];
 const viewCols = () => views()[sc.view] || Object.values(views())[0];
 const scaleOf = (k) => scaleFor(k, sc.universe);
@@ -265,6 +303,7 @@ function filtered() {
       if (sc.sector && r.sector !== sc.sector) return false;
       if (sc.capClass && r.capClass !== sc.capClass) return false;
       if (sc.scan && !sc.scan[r.symbol]?.pass) return false;
+      if (sc.qtest && !sc.qtest(r)) return false;
       for (const [key, [min, max]] of active) {
         const v = r[key];
         if (min == null && max == null) continue;
@@ -339,6 +378,7 @@ function drawFilters() {
   $("#reset") && ($("#reset").onclick = () => {
     Object.assign(sc, { metrics: {}, q: "", sector: "", capClass: "", preset: "", scan: null });
     $("#scanState").textContent = "";
+    $("#scMsg").textContent = "";
     $("#scClear").classList.add("hidden");
     save();
     drawPresets();
@@ -434,12 +474,20 @@ $("#views").onclick = (e) => {
   drawViews();
   drawTable();
 };
-// The rule's settings open inside the filter panel from its button in the filter row.
-$("#scanToggle").onclick = () => ($("#scanBox").open = !$("#scanBox").open);
-$("#scanBox").ontoggle = () => {
-  $("#scanToggle").classList.toggle("on", $("#scanBox").open);
-  $("#scanToggle").setAttribute("aria-expanded", String($("#scanBox").open));
-};
+// The query and the technical rule open inside the filter panel from their buttons in the filter
+// row, one at a time.
+const SECTIONS = [["#queryToggle", "#queryBox"], ["#scanToggle", "#scanBox"]];
+function openSection(box, open) {
+  for (const [t, b] of SECTIONS) {
+    const on = b === box ? open : false;
+    $(b).hidden = !on;
+    $(t).classList.toggle("on", on);
+    $(t).setAttribute("aria-expanded", String(on));
+  }
+  if (open && box === "#queryBox") $("#qText").focus();
+}
+for (const [t, b] of SECTIONS) $(t).onclick = () => openSection(b, $(b).hidden);
+document.querySelectorAll(".sx-x").forEach((x) => (x.onclick = () => openSection(x.closest(".sx") && `#${x.closest(".sx").id}`, false)));
 $("#presets").onclick = (e) => {
   const name = e.target.closest("[data-p]")?.dataset.p;
   if (!name) return;
@@ -478,7 +526,7 @@ function screenRules() {
     .map(([k, [min, max]]) => ({ key: k, min: min == null ? null : min * scaleOf(k), max: max == null ? null : max * scaleOf(k) }));
 }
 function describeScreen(a) {
-  const parts = [capName(a.capClass), sectorName(a.sector)].filter(Boolean);
+  const parts = [capName(a.capClass), sectorName(a.sector), a.query ? a.query.replace(/\s+/g, " ") : ""].filter(Boolean);
   for (const r of a.rules) {
     const m = M[r.key] ? { label: loc(M[r.key].label) } : { label: r.key };
     const s = scaleFor(r.key, a.universe), unit = unitOf(r.key, a.universe);
@@ -489,8 +537,17 @@ function describeScreen(a) {
 }
 // The saved screener alerts, so the button can say when the filters on screen already have one.
 let savedAlerts = [];
-const draftOf = () => ({ universe: sc.universe, rules: screenRules(), sector: sc.sector || undefined, capClass: sc.capClass || undefined });
-const sameScreen = (a, d) => a.universe === d.universe && (a.sector || "") === (d.sector || "") && (a.capClass || "") === (d.capClass || "")
+// A written query goes with the alert as its text and the figures it names (with their units), so
+// the server reads it the same way (lib/screener-alerts.js).
+const draftOf = () => {
+  const query = sc.qtest ? sc.query.trim() : "";
+  const used = query ? compileQuery(query, queryFields()).keys : [];
+  return {
+    universe: sc.universe, rules: screenRules(), sector: sc.sector || undefined, capClass: sc.capClass || undefined,
+    ...(query ? { query, qfields: queryFields().filter((f) => used.includes(f.key)) } : {}),
+  };
+};
+const sameScreen = (a, d) => a.universe === d.universe && (a.sector || "") === (d.sector || "") && (a.capClass || "") === (d.capClass || "") && (a.query || "") === (d.query || "")
   && JSON.stringify((a.rules || []).map(({ key, min, max }) => [key, min ?? null, max ?? null]).sort()) === JSON.stringify(d.rules.map(({ key, min, max }) => [key, min ?? null, max ?? null]).sort());
 const alertFor = (d = draftOf()) => savedAlerts.find((a) => sameScreen(a, d));
 function markAlertButton() {
@@ -527,13 +584,13 @@ async function drawScreenAlerts() {
 }
 $("#screenAlert").onclick = () => {
   const rules = screenRules();
-  if (!rules.length && !sc.sector && !sc.capClass)
+  if (!rules.length && !sc.sector && !sc.capClass && !sc.qtest)
     return notice(loc("Set some filters first (a ready-made screen, a sector or a metric range). The alert fires when a new stock starts matching them."));
   const draft = draftOf();
   const have = alertFor(draft);
   if (have) return notice(loc("These filters already have an alert: {name}. Pause or delete it in the list above the table.", { name: have.name }));
   // What matches now on the saved filters alone (the same test the server runs).
-  const rows = sc.rows.filter((r) => (!draft.sector || r.sector === draft.sector) && (!draft.capClass || r.capClass === draft.capClass) &&
+  const rows = sc.rows.filter((r) => (!draft.sector || r.sector === draft.sector) && (!draft.capClass || r.capClass === draft.capClass) && (!sc.qtest || sc.qtest(r)) &&
     rules.every(({ key, min, max }) => r[key] != null && (min == null || r[key] >= min) && (max == null || r[key] <= max)));
   const extra = [sc.q ? loc("the name search") : "", sc.scan ? loc("the custom technical rule") : "", DATE_KEYS.some((k) => sc.metrics[k]?.some((v) => v != null)) ? loc("the earnings filters") : ""].filter(Boolean);
   document.querySelector(".pf-modal")?.remove();
@@ -596,10 +653,12 @@ function pickMarket(u) {
   document.querySelectorAll("#markets button").forEach((b) => b.classList.toggle("active", b.dataset.u === u));
   history.replaceState(null, "", `/screener?market=${u}`);
   $("#scanState").textContent = "";
+  $("#scMsg").textContent = "";
   $("#scClear").classList.add("hidden");
   save();
   drawPresets();
   drawViews();
+  refreshQuery(false);
   load();
 }
 
@@ -611,6 +670,11 @@ $("#scRule").innerHTML = ruleHtml({
 });
 $("#scRule .x")?.remove();
 bindRules($("#scRule"));
+$("#scTf").onclick = (e) => {
+  const b = e.target.closest("[data-tf]");
+  if (b) $("#scTf").querySelectorAll("button").forEach((x) => x.classList.toggle("active", x === b));
+};
+const scanTf = () => $("#scTf .active")?.dataset.tf || "1D";
 $("#scScan").onclick = async () => {
   const [rule] = readRules($("#scRule"));
   const c = compileRules({ rules: [rule] });
@@ -624,12 +688,17 @@ $("#scScan").onclick = async () => {
   $("#scScan").disabled = true;
   $("#scScan").textContent = loc("Scanning {n}…", { n: targets.length });
   try {
-    const res = await api.post("/api/scan", { symbols: targets, tf: $("#scTf").value, indicators: c.indicators, rules: c.rules });
+    const res = await api.post("/api/scan", { symbols: targets, tf: scanTf(), indicators: c.indicators, rules: c.rules });
     sc.scan = Object.fromEntries(res.map((x) => [x.symbol, x]));
-    $("#scanState").textContent = `· ${loc("{n} of {of} match", { n: res.filter((x) => x.pass).length, of: targets.length })}`;
+    const n = loc("{n} of {of} match", { n: res.filter((x) => x.pass).length, of: targets.length });
+    $("#scanState").textContent = `· ${n}`;
+    $("#scMsg").className = "q-msg ok";
+    $("#scMsg").textContent = `${n}. ${loc("Applied to the table below.")}`;
     $("#scClear").classList.remove("hidden");
   } catch (e) {
-    $("#scanState").textContent = `· ${loc("scan failed: {error}", { error: e.message })}`;
+    $("#scanState").textContent = "";
+    $("#scMsg").className = "q-msg bad";
+    $("#scMsg").textContent = loc("scan failed: {error}", { error: e.message });
   }
   $("#scScan").disabled = false;
   $("#scScan").textContent = loc("Scan the top 100");
@@ -638,9 +707,148 @@ $("#scScan").onclick = async () => {
 $("#scClear").onclick = () => {
   sc.scan = null;
   $("#scanState").textContent = "";
+  $("#scMsg").textContent = "";
   $("#scClear").classList.add("hidden");
   drawTable();
 };
+
+// ---------- written query ----------
+// The parser's messages, for the translations (public/lib/screen-query.js throws them as templates).
+locx('Unexpected "{text}"'); locx("The condition is missing a comparison, such as > 10"); locx('Expected a comparison such as > or <, not "{text}"');
+locx("The query ends too soon: a number or a field name is missing"); locx("A bracket isn't closed"); locx('Unknown field "{name}"');
+locx('Expected a number or a field name, not "{text}"'); locx("Write a condition, such as Market cap > 500");
+locx("There's a closing bracket without an opening one"); locx('Expected AND or OR before "{text}"');
+
+// The figures a query can name on this list: every column of its views but the earnings dates
+// (those load only with the Earnings view).
+function queryFields() {
+  const keys = [...new Set(Object.values(views()).flat())].filter((k) => M[k] && M[k].fmt !== "text" && !DATE_KEYS.includes(k));
+  return keys.map((k) => ({ key: k, names: [M[k].label, loc(M[k].label), ...(NAMES[k] || [])], scale: scaleOf(k) }));
+}
+const QUERY_EXAMPLES = [
+  [locx("Quality at a fair price"), "Return on equity > 15 AND\nDebt to equity < 0.5 AND\nPrice to earning < 30"],
+  [locx("Steady compounders"), "Sales growth 3Years > 15 AND\nProfit growth 3Years > 15 AND\nAverage ROCE 3Years > 20"],
+  [locx("Promoter backed"), "Promoter holding > 50 AND\nPledged percentage = 0 AND\nReturn on equity > 15", "IN"],
+  [locx("Near the high on volume"), "From 52-wk high > -5 AND\nRelative volume > 1.5"],
+];
+const qText = $("#qText");
+const lineOf = (text, at) => text.slice(0, at).split("\n").length;
+
+// Reads the box: a query that reads filters the table; one that doesn't says why (unless quiet,
+// while the user is still typing).
+function applyQuery({ quiet = false, draw = true } = {}) {
+  const text = qText.value;
+  qText.rows = Math.min(16, Math.max(6, text.split("\n").length + 1)); // grows with the query
+  sc.query = text;
+  sc.qtest = null;
+  const msg = $("#qMsg");
+  if (!text.trim()) {
+    msg.className = "q-msg";
+    msg.textContent = "";
+  } else {
+    try {
+      sc.qtest = compileQuery(text, queryFields()).test;
+      msg.className = "q-msg ok";
+      msg.textContent = loc("Applied to the table below.");
+    } catch (e) {
+      if (!(e instanceof QueryError)) throw e;
+      if (!quiet) showQueryError(e, text);
+    }
+  }
+  $("#queryState").textContent = sc.qtest ? `· ${loc("on")}` : "";
+  qText.classList.toggle("bad", !sc.qtest && !!text.trim() && !quiet);
+  save();
+  if (draw && sc.rows.length) drawTable();
+}
+function showQueryError(e, text) {
+  const msg = $("#qMsg");
+  msg.className = "q-msg bad";
+  const years = e.field && /(5|10)\s*y/i.test(e.field) ? ` ${loc("Yearly figures go back 3 years here.")}` : "";
+  msg.innerHTML = `${esc(loc("Line {n}", { n: lineOf(text, e.at) }))}: ${esc(loc(e.key, e.vars))}.${esc(years)}${e.ideas?.length
+    ? ` ${esc(loc("Did you mean"))} ${listOr(e.ideas.map((n) => `<button type="button" class="q-idea" data-at="${e.at}" data-len="${e.length}" data-name="${esc(n)}">${esc(loc(n))}</button>`))}?`
+    : ""}`;
+}
+// "A, B or C"
+const listOr = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} ${esc(loc("or"))} ${xs.at(-1)}` : xs.join(""));
+let qTimer;
+qText.oninput = () => {
+  applyQuery({ quiet: true });
+  clearTimeout(qTimer);
+  qTimer = setTimeout(() => applyQuery({ draw: false }), 700);
+};
+// Ctrl/Cmd+Enter checks at once.
+qText.onkeydown = (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+    e.preventDefault();
+    clearTimeout(qTimer);
+    applyQuery();
+  }
+};
+$("#qMsg").onclick = (e) => {
+  const b = e.target.closest(".q-idea");
+  if (!b) return;
+  const at = Number(b.dataset.at), len = Number(b.dataset.len);
+  qText.setRangeText(b.dataset.name, at, at + len, "end");
+  qText.focus();
+  applyQuery();
+};
+$("#qClear").onclick = () => {
+  qText.value = "";
+  applyQuery();
+  qText.focus();
+};
+// A field from the list goes in where the cursor is, with AND before it after a finished condition.
+function insertField(name) {
+  const at = qText.selectionStart ?? qText.value.length;
+  const before = qText.value.slice(0, at).replace(/[ \t]+$/, "");
+  const lead = !before ? "" : /[\d)%]$/.test(before) ? " AND\n" : /\n$/.test(before) ? "" : " ";
+  qText.setRangeText(`${lead}${name} `, before.length, qText.selectionEnd ?? at, "end");
+  qText.focus();
+  applyQuery({ quiet: true });
+}
+function drawQueryFields() {
+  const t = $("#qFind").value.trim().toLowerCase();
+  const by = new Map(queryFields().map((f) => [f.key, f]));
+  const seen = new Set();
+  const html = Object.entries(views()).map(([view, ks]) => {
+    const list = ks.filter((k) => by.has(k) && !seen.has(k) && seen.add(k))
+      .filter((k) => !t || by.get(k).names.some((n) => n.toLowerCase().includes(t)));
+    return list.length
+      ? `<div class="grp">${esc(loc(view))}</div>${list.map((k) => {
+        const unit = unitOf(k, sc.universe);
+        return `<button type="button" data-ins="${esc(M[k].label)}" title="${esc(M[k].tip ? loc(M[k].tip) : "")}"><span>${esc(loc(M[k].label))}</span>${unit ? `<small>${esc(loc(unit))}</small>` : ""}</button>`;
+      }).join("")}`
+      : "";
+  }).join("");
+  $("#qFields").innerHTML = html || `<p class="muted">${esc(loc("No field by that name"))}</p>`;
+}
+$("#qFind").oninput = drawQueryFields;
+$("#qFields").onclick = (e) => {
+  const b = e.target.closest("[data-ins]");
+  if (b) insertField(b.dataset.ins);
+};
+$("#qExamples").onclick = async (e) => {
+  const b = e.target.closest("[data-ex]");
+  if (!b) return;
+  const ex = QUERY_EXAMPLES[Number(b.dataset.ex)][1];
+  if (qText.value.trim() && qText.value.trim() !== ex && !(await ask(loc("Replace your query with this example?"), { ok: loc("Replace") }))) return;
+  qText.value = ex;
+  applyQuery();
+};
+// What the box offers on this list: the unit hint, the examples and the field list.
+function refreshQuery(draw = true) {
+  const stocks = kind(sc.universe) === "nse";
+  const money = unitOf("marketCap", sc.universe);
+  $("#qHint").textContent = loc("One condition per line, joined by AND or OR. Money in {unit}, percentages as plain numbers (15 for 15%).", { unit: loc(money) });
+  const ex = stocks ? QUERY_EXAMPLES.map((x, i) => [x, i]).filter(([x]) => !x[2] || x[2] === countryOfU(sc.universe)) : [];
+  $("#qExamples").innerHTML = ex.length ? `<span class="muted">${esc(loc("Examples:"))}</span>${ex.map(([[name], i]) => `<button type="button" class="chip" data-ex="${i}">${esc(loc(name))}</button>`).join("")}` : "";
+  qText.placeholder = stocks ? "Market cap > 500 AND\nReturn on equity > 15 AND\nDebt to equity < 0.5" : "Change % > 5 AND\n1 week > 10";
+  drawQueryFields();
+  applyQuery({ draw });
+}
+qText.value = sc.query;
+refreshQuery(false);
+if (sc.query.trim()) openSection("#queryBox", true);
 
 await mountSite("screener");
 {

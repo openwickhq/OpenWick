@@ -51,3 +51,13 @@ test('a screen needs a filter and a known market', () => {
   assert.throws(() => sa.add({ universe: 'mars', rules: [{ key: 'pe', max: 10 }] }), /Pick a market/);
   assert.ok(sa.add({ universe: 'us', name: 'Cheap US', rules: [{ key: 'pe', max: 10 }] }).id);
 });
+
+test('a written query is checked on the server with the units the page sent', () => {
+  const qfields = [{ key: 'marketCap', names: ['Market cap'], scale: 1e7 }, { key: 'pe', names: ['P/E', 'Price to earning'] }];
+  const s = sa.add({ name: 'Query', universe: 'nse', query: 'Market cap > 500 AND\nPrice to earning < 20', qfields });
+  assert.equal(s.query, 'Market cap > 500 AND\nPrice to earning < 20');
+  const rows = [{ symbol: 'A', marketCap: 600e7, pe: 15 }, { symbol: 'B', marketCap: 400e7, pe: 15 }, { symbol: 'C', marketCap: 600e7, pe: null }];
+  assert.deepEqual(sa.matches(rows, sa.list().find((x) => x.id === s.id)).map((r) => r.symbol), ['A']);
+  assert.throws(() => sa.add({ universe: 'nse', query: 'Market cap >', qfields }), /query doesn't read/);
+  sa.remove(s.id);
+});
