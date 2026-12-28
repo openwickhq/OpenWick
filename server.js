@@ -54,6 +54,7 @@ import * as mcp from "./lib/mcp.js";
 import * as markets from "./lib/markets-data.js";
 import * as dividends from "./lib/dividends.js";
 import * as companyDates from "./lib/company-dates.js";
+import * as brief from "./lib/brief.js";
 import * as options from "./lib/options.js";
 import * as community from "./lib/community.js";
 import * as learn from "./lib/learn.js";
@@ -61,6 +62,28 @@ import { stockId, COUNTRIES, countryOf } from "./public/lib/markets.js";
 import { screenerUniverse, pickPeers } from "./public/lib/peers.js";
 import * as phoneWifi from "./lib/phone-wifi.js";
 import { viewsFor as phoneViews } from "./lib/phone-data.js";
+
+// A market's calendar. India's events are worked out locally; for US, GB, JP, DE and HK, that
+// country's rows from the world feed (this week only), plus its central-bank decisions and
+// expiries worked out locally (lib/world-calendar.js), so it isn't empty at a weekend or when the
+// feed is down.
+const CAL_CUR = { US: ["USD"], GB: ["GBP"], JP: ["JPY"], DE: ["EUR"], HK: ["CNY", "HKD"] };
+async function calendarOf(c) {
+  if (!CAL_CUR[c]) return indiaEvents();
+  const feed = await data.economicCalendar(CAL_CUR[c]).catch(() => []);
+  return feed.length ? mergeCalendar(c, feed) : scheduledEvents(c);
+}
+// The brief's home market is the one picked at setup (Settings → General → Markets).
+const briefHome = () => store.read("setup", {})?.home || "IN";
+const briefDeps = {
+  quotes: (symbols) => data.getQuotes(symbols),
+  dates: (symbols) => companyDates.forSymbols(symbols),
+  calendar: calendarOf,
+  state: () => store.read("state", {}),
+  portfolio: () => ledger.portfolioView(store.read("portfolio", { holdings: [] })),
+  alerts: () => alerts.list(),
+  log: () => alerts.history(),
+};
 
 // Every request to the internet from here on goes through the proxy set in Settings → Network.
 proxy.installProxy();
@@ -479,6 +502,7 @@ async function handle(req, res) {
     if (p === "/notes") return serveStatic(res, PUBLIC, "notes.html");
     if (p === "/net-worth") return serveStatic(res, PUBLIC, "net-worth.html");
     if (p === "/review") return serveStatic(res, PUBLIC, "review.html");
+    if (p === "/today") return serveStatic(res, PUBLIC, "today.html");
     if (p === "/whats-new") return serveStatic(res, PUBLIC, "whats-new.html");
     if (p === "/journal") return serveStatic(res, PUBLIC, "journal.html");
     if (p === "/calculators") return serveStatic(res, PUBLIC, "calculators.html");
@@ -600,18 +624,12 @@ async function handle(req, res) {
           (q.symbols || "").split(",").filter(Boolean).slice(0, 600),
         ),
       );
-    // India's events are worked out locally; ?region=world is the whole week's world feed.
-    // ?country=US (GB, JP, DE, HK): that country's rows from the world feed (this week only), plus
-    // its central-bank decisions and expiries worked out locally (lib/world-calendar.js), so it
-    // isn't empty at a weekend or when the feed is down.
-    const CAL_CUR = { US: ["USD"], GB: ["GBP"], JP: ["JPY"], DE: ["EUR"], HK: ["CNY", "HKD"] };
-    if (p === "/api/calendar") {
-      const c = String(q.country || "").toUpperCase();
-      if (CAL_CUR[c]) {
-        const feed = await data.economicCalendar(CAL_CUR[c]).catch(() => []);
-        return send(res, 200, feed.length ? mergeCalendar(c, feed) : scheduledEvents(c));
-      }
-      return send(res, 200, q.region === "world" ? await data.economicCalendar() : indiaEvents());
+    // ?region=world is the whole week's world feed; ?country= one market's events (calendarOf).
+    if (p === "/api/calendar") return send(res, 200, q.region === "world" ? await data.economicCalendar() : await calendarOf(String(q.country || "").toUpperCase()));
+    // The morning brief or evening recap (lib/brief.js), for ?home= or the home market you picked.
+    if (p === "/api/brief") {
+      const home = COUNTRIES.some((c) => c.ex && c.code === q.home) ? q.home : briefHome();
+      return send(res, 200, await brief.build({ kind: q.kind, home, deps: briefDeps }));
     }
     if (p === "/api/news") {
       const r = await info.news(q.symbol);

@@ -105,7 +105,7 @@ export const sessionsOf = (key, ext = false) => (ext && EXTENDED[key]?.sessions)
 
 // The sessions an exchange trades on one local date ("YYYY-MM-DD", `day` 0 = Sunday): its
 // calendar's special session or closure first, then the regular weekday hours.
-function sessionsOn(key, { date, day }, ext = false) {
+export function sessionsOn(key, { date, day }, ext = false) {
   const cal = CALENDARS[key];
   if (cal?.special[date]) return (ext && cal.extended?.[date]) || cal.special[date];
   if (cal?.holidays[date]) return [];

@@ -1,0 +1,94 @@
+// The morning brief and evening recap (lib/brief.js) on made-up quotes, lists, dates and alerts.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
+process.env.OW_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "ow-brief-"));
+const brief = await import("../lib/brief.js");
+
+// 29 Dec 2026, 08:30 in India (03:00 UTC), before NSE opens at 09:15; and 16:30, after it closes.
+const MORNING = Date.parse("2026-12-29T03:00:00Z"), EVENING = Date.parse("2026-12-29T11:00:00Z");
+const QUOTES = {
+  "YAHOO:^NSEI": { price: 26000, changePct: -0.4, kind: "index", label: "NIFTY 50" },
+  "YAHOO:^GSPC": { price: 7400, changePct: 0.8, kind: "index", label: "S&P 500" },
+  "BINANCE:BTCUSDT": { price: 90000, changePct: -3.2, kind: "crypto", label: "BTCUSDT" },
+  "YAHOO:RELIANCE.NS": { price: 1250, changePct: 2.5, kind: "stock", label: "RELIANCE" },
+  "YAHOO:TCS.NS": { price: 3000, changePct: -0.3, kind: "stock", label: "TCS" },
+  "YAHOO:INFY.NS": { price: 1600, changePct: -1.8, kind: "stock", label: "INFY" },
+};
+const deps = (over = {}) => ({
+  quotes: async (syms) => Object.fromEntries(syms.filter((s) => QUOTES[s]).map((s) => [s, QUOTES[s]])),
+  dates: async () => ({ "YAHOO:TCS.NS": { earnings: { from: "2026-12-29", estimate: false } }, "YAHOO:INFY.NS": { earnings: { from: "2026-12-30", estimate: true } } }),
+  calendar: async () => [
+    { date: "2026-12-29T15:30:00+05:30", title: "Monthly F&O expiry (NSE)", impact: "Low", kind: "expiry" },
+    { date: "2026-12-29T10:00:00+05:30", title: "Minor data", impact: "Low" },
+    { date: "2026-12-30T10:00:00+05:30", title: "RBI minutes", impact: "Medium" },
+  ],
+  state: () => ({ watchlists: { Main: ["YAHOO:^NSEI", "###Banks", "YAHOO:RELIANCE.NS", "YAHOO:TCS.NS", "YAHOO:INFY.NS", "BINANCE:BTCUSDT"] } }),
+  portfolio: () => ({ holdings: [{ symbol: "YAHOO:RELIANCE.NS", qty: 10, avg: 1000 }] }),
+  alerts: () => [
+    { id: "a", active: true, symbol: "YAHOO:RELIANCE.NS", left: "close", op: "crossesAbove", right: 1270 },
+    { id: "b", active: true, symbol: "YAHOO:TCS.NS", left: "close", op: "crossesBelow", right: 2000 },
+    { id: "c", active: false, symbol: "YAHOO:INFY.NS", left: "close", op: "crossesAbove", right: 1610 },
+    { id: "d", active: true, watchlist: "Main", left: "close", op: ">", right: 1 },
+  ],
+  log: () => [{ symbol: "YAHOO:RELIANCE.NS", text: "Alert: RELIANCE crosses 1250", at: "2026-12-29T07:00:00Z" }, { symbol: "X", text: "old", at: "2026-12-27T07:00:00Z" }],
+  ...over,
+});
+
+test("the hour picks the brief: morning before the open, the recap after it", () => {
+  assert.equal(brief.dayOf("IN", MORNING).kind, "morning");
+  assert.equal(brief.dayOf("IN", EVENING).kind, "evening");
+  assert.equal(brief.dayOf("IN", EVENING).next, "2026-12-30");
+  assert.equal(brief.dayOf("IN", Date.parse("2027-01-02T05:00:00Z")).trading, false); // a Saturday
+});
+
+test("morning brief: the world, your moves, what's due today and alerts close to firing", async () => {
+  const b = await brief.build({ home: "IN", now: MORNING, deps: deps() });
+  assert.equal(b.kind, "morning");
+  assert.equal(b.target, "2026-12-29");
+  assert.deepEqual(b.world.map((w) => w.code), ["IN", "US", "CRYPTO"]); // home first, Bitcoin last
+  assert.deepEqual(b.movers.map((m) => m.label), ["BTCUSDT", "RELIANCE", "INFY"]); // 1% and up, biggest first
+  assert.deepEqual(b.earnings.map((e) => e.label), ["TCS"]);
+  assert.deepEqual(b.events.map((e) => e.title), ["Monthly F&O expiry (NSE)"]);
+  assert.deepEqual(b.near.map((n) => n.id), ["a"]); // 1.6% away; TCS's is far, INFY's is off, d is a list alert
+  assert.ok(Math.abs(b.near[0].awayPct - 1.6) < 1e-9);
+  assert.deepEqual(b.fired, []);
+});
+
+test("evening recap: alerts fired today, the holdings' day and the next day's dates", async () => {
+  const b = await brief.build({ home: "IN", now: EVENING, deps: deps() });
+  assert.equal(b.kind, "evening");
+  assert.equal(b.target, "2026-12-30");
+  assert.deepEqual(b.earnings.map((e) => e.label), ["INFY"]);
+  assert.deepEqual(b.events.map((e) => e.title), ["RBI minutes"]);
+  assert.deepEqual(b.fired.map((e) => e.text), ["Alert: RELIANCE crosses 1250"]);
+  const [t] = b.holdings.totals;
+  assert.equal(t.currency, "INR");
+  assert.ok(Math.abs(t.changePct - 2.5) < 1e-9);
+  assert.ok(Math.abs(t.change - (12500 - 12500 / 1.025)) < 1e-6);
+});
+
+test("a source that fails leaves its part empty", async () => {
+  const fail = async () => { throw new Error("down"); };
+  const b = await brief.build({ home: "US", now: MORNING, deps: deps({ quotes: fail, dates: fail, calendar: fail }) });
+  assert.deepEqual([b.world, b.movers, b.earnings, b.events, b.near], [[], [], [], [], []]);
+  assert.equal(b.holdings, null);
+});
+
+test("the brief's sentences, the same on the page and the phone", async () => {
+  const { briefLines, briefMessage } = await import("../public/js/brief-text.js");
+  const b = await brief.build({ home: "IN", now: MORNING, deps: deps() });
+  const lines = briefLines(b);
+  assert.equal(lines[0], "NSE opens at 09:15 IST.");
+  assert.ok(lines.includes("Last moves elsewhere: S&P 500 +0.80%, Bitcoin -3.20%."), lines.join("\n"));
+  assert.ok(lines.includes("Reporting today: TCS."));
+  assert.ok(lines.includes("1 alert is close to firing: RELIANCE at 1,270, 1.6% away."));
+  assert.ok(lines.some((l) => l.startsWith("Your holdings, last session: +₹")));
+  const m = briefMessage(await brief.build({ home: "IN", now: EVENING, deps: deps() }));
+  assert.equal(m.title, "Evening recap · NSE");
+  assert.match(m.body, /^NSE closed at 15:30 IST\.\nNIFTY 50 today: -0\.40%\./);
+  assert.match(m.body, /1 alert fired today\./);
+});

@@ -9,7 +9,7 @@ import { lang } from "./i18n.js";
 
 const W = 360, H = 120;
 const VIEW = { globe: [178, 0, 144, 120], funnel: [164, 0, 172, 120], paper: [170, 2, 192, 116], notebook: [180, 0, 182, 120], keypad: [184, 0, 178, 120],
-  ring: [176, 0, 180, 120], stacks: [176, 0, 180, 120], cards: [178, 0, 180, 120], week: [174, 4, 184, 112], book: [186, 12, 132, 96] };
+  ring: [176, 0, 180, 120], stacks: [176, 0, 180, 120], cards: [178, 0, 180, 120], week: [174, 4, 184, 112], book: [186, 12, 132, 96], sun: [176, 0, 180, 120] };
 const ms = (v) => `style="--d:${Math.round(v)}ms"`;
 
 // The header goes in front of `before`; the page's own title there is then hidden (.has-ph).
@@ -22,12 +22,24 @@ export function mountHero(before, title, text, kind) {
   drawArt(box.querySelector(".ph-art"), kind);
 }
 export function drawArt(fig, kind) {
-  const scene = { globe, funnel, paper, notebook, keypad, ring, stacks, cards, week, book }[kind];
+  const scene = { globe, funnel, paper, notebook, keypad, ring, stacks, cards, week, book, sun }[kind];
   if (!scene) return (fig.hidden = true);
   // Each scene is drawn on the right of a 360 by 120 sheet; the view crops to it so it fills its space.
   const [x, y, w, h] = VIEW[kind];
   fig.innerHTML = `<svg viewBox="${x} ${y} ${w} ${h}" style="aspect-ratio:${w} / ${h}" class="ph-${kind}">${scene()}</svg>`;
   fig.classList.add("on");
+}
+
+// Today: a sun rising over the horizon, its rays drawn in, and the day's line walking along.
+function sun() {
+  const cx = 266, hy = 84, r = 26;
+  const rays = [-150, -120, -90, -60, -30].map((a, i) => {
+    const t = (a * Math.PI) / 180, x1 = cx + Math.cos(t) * (r + 7), y1 = hy + Math.sin(t) * (r + 7), x2 = cx + Math.cos(t) * (r + 17), y2 = hy + Math.sin(t) * (r + 17);
+    return `<path class="ph-arc" pathLength="1" ${ms(500 + i * 160)} d="M${x1.toFixed(1)} ${y1.toFixed(1)} L${x2.toFixed(1)} ${y2.toFixed(1)}" />`;
+  }).join("");
+  const pts = [[186, 104], [204, 100], [220, 106], [238, 98], [256, 102], [274, 94], [292, 99], [310, 90], [328, 95], [350, 86]];
+  return `<path class="ph-rim" d="M${cx - r} ${hy} A${r} ${r} 0 0 1 ${cx + r} ${hy}" /><line class="ph-ln" x1="180" x2="356" y1="${hy}" y2="${hy}" />${rays}`
+    + `<path class="ph-arc" pathLength="1" ${ms(1400)} d="M${pts.map((p) => p.join(" ")).join(" L")}" />`;
 }
 
 // Markets: a globe turning slowly, six market cities pulsing on it and arcs drawn between them.
