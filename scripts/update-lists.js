@@ -6,6 +6,7 @@
 //   node scripts/update-lists.js                 update both lists and the watchlists
 //   node scripts/update-lists.js --no-watchlists update the lists only
 //   node scripts/update-lists.js --shares        only refresh share counts, index sizes and company fundamentals
+//   node scripts/update-lists.js --holdings      only refresh promoter holding and pledges (NSE filings)
 // Restart the app afterwards (node scripts/stop.js, then node scripts/launch.js) and refresh the tab.
 import fs from "node:fs";
 import path from "node:path";
@@ -14,6 +15,7 @@ import * as store from "../lib/store.js";
 import { LISTS_OUT, listPath } from "../lib/list-files.js";
 
 import { FUND_TYPES, pickFundamentals } from "../lib/fund-fetch.js";
+import { addHoldings } from "../lib/nse-holdings.js";
 import { installProxy } from "../lib/proxy.js";
 
 installProxy(); // Settings → Network (passed on by the server when it starts this script)
@@ -272,7 +274,13 @@ async function nseFundamentals(items) {
   }
   for (const [s, f] of Object.entries(out)) if (f.cur && f.cur !== "INR") delete out[s];
   if (foreign.length) console.log(`  converted to rupees: ${foreign.map((c) => `${c} at ${rates[`${c}INR=X`]?.toFixed(2)}`).join(", ")}`);
-  fs.writeFileSync(file, JSON.stringify({ updated: new Date().toISOString().slice(0, 10), source: "Yahoo fundamentals-timeseries", items: out }));
+  // Promoter holding and pledges, from NSE's shareholding filings.
+  try {
+    console.log(`  shareholding: found for ${await addHoldings(out, old, console.log)} companies`);
+  } catch (e) {
+    console.log(`  shareholding: not updated (${e.message})`);
+  }
+  fs.writeFileSync(file, JSON.stringify({ updated: new Date().toISOString().slice(0, 10), source: "Yahoo fundamentals-timeseries, NSE shareholding filings", items: out }));
   return found;
 }
 
@@ -343,6 +351,14 @@ async function crypto500() {
 fs.mkdirSync(outDir, { recursive: true });
 const updated = new Date().toISOString().slice(0, 10);
 const result = {};
+// Only the shareholding figures, added to the saved company figures.
+if (process.argv.includes("--holdings")) {
+  const saved = JSON.parse(fs.readFileSync(listPath("nse-fundamentals.json"), "utf8"));
+  const found = await addHoldings(saved.items, saved.items, console.log);
+  fs.writeFileSync(path.join(outDir, "nse-fundamentals.json"), JSON.stringify({ ...saved, source: "Yahoo fundamentals-timeseries, NSE shareholding filings" }));
+  console.log(`Shareholding: found for ${found} of ${Object.keys(saved.items).length} companies.`);
+  process.exit(0);
+}
 if ((process.argv.includes("--shares") || process.argv.includes("--fundamentals"))) {
   const file = path.join(outDir, "nse500.json");
   const data = JSON.parse(fs.readFileSync(listPath("nse500.json"), "utf8"));
