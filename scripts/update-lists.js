@@ -7,6 +7,7 @@
 //   node scripts/update-lists.js --no-watchlists update the lists only
 //   node scripts/update-lists.js --shares        only refresh share counts, index sizes and company fundamentals
 //   node scripts/update-lists.js --holdings      only refresh promoter holding and pledges (NSE filings)
+//   node scripts/update-lists.js --nse-all       only rebuild lib/universe/nse-all.json, every NSE main-board stock
 // Restart the app afterwards (node scripts/stop.js, then node scripts/launch.js) and refresh the tab.
 import fs from "node:fs";
 import path from "node:path";
@@ -16,6 +17,7 @@ import { LISTS_OUT, listPath } from "../lib/list-files.js";
 
 import { FUND_TYPES, pickFundamentals } from "../lib/fund-fetch.js";
 import { addHoldings } from "../lib/nse-holdings.js";
+import { nseSector } from "../lib/nse-sectors.js";
 import { installProxy } from "../lib/proxy.js";
 
 installProxy(); // Settings → Network (passed on by the server when it starts this script)
@@ -75,6 +77,66 @@ async function nifty500() {
     .filter((x) => /^[A-Z0-9&-]{1,20}$/.test(x.s) && !/^DUMMY/.test(x.s)); // DUMMY*: NSE placeholders for demergers
   if (items.length < 450) throw new Error(`NSE's file only had ${items.length} companies`);
   return items;
+}
+
+// ---------- all NSE stocks ----------
+// Every main-board equity (EQ and BE series; BZ, suspended, left out): the NIFTY 500 first, in its own
+// order (so the screener's price requests for those match the NIFTY 500's), then the rest, biggest
+// first once share counts are in. Industries from NSE's NIFTY Total Market list (750 companies), the
+// others from Yahoo's sector and industry put into NSE's names (lib/nse-sectors.js).
+async function nseAll(nifty) {
+  const base = ["https://nsearchives.nseindia.com/content", "https://archives.nseindia.com/content"];
+  const csv = await firstOk(base.map((b) => `${b}/equities/EQUITY_L.csv`), { text: true });
+  const [head, ...rows] = parseCsv(csv);
+  const col = (name) => head.findIndex((h) => h.trim().toLowerCase() === name);
+  const [cs, cn, cser] = [col("symbol"), col("name of company"), col("series")];
+  if (cs < 0 || cser < 0) throw new Error("NSE's equity list changed shape");
+  const all = rows.filter((r) => ["EQ", "BE"].includes((r[cser] || "").trim()) && /^[A-Z0-9&-]{1,20}$/.test((r[cs] || "").trim()) && !/^DUMMY/.test(r[cs]));
+  if (all.length < 1500) throw new Error(`NSE's equity list only had ${all.length} companies`);
+  const industry = new Map();
+  try {
+    const t = parseCsv(await firstOk(base.map((b) => `${b}/indices/ind_niftytotalmarket_list.csv`), { text: true }));
+    const ci = t[0].findIndex((h) => h.toLowerCase() === "industry"), cy = t[0].findIndex((h) => h.toLowerCase() === "symbol");
+    for (const r of t.slice(1)) if (r[cy]) industry.set(r[cy], r[ci]);
+  } catch (e) {
+    console.log(`  NIFTY Total Market list not read (${e.message}); sectors from Yahoo only`);
+  }
+  let old = {};
+  try { old = Object.fromEntries(JSON.parse(fs.readFileSync(listPath("nse-all.json"), "utf8")).items.map((x) => [x.s, x])); } catch { /* first run */ }
+  const inNifty = new Map(nifty.map((x) => [x.s, x]));
+  const rest = all.map((r) => r[cs].trim()).filter((s) => !inNifty.has(s)).map((s) => {
+    const r = all.find((x) => x[cs].trim() === s);
+    return { s, n: (r[cn] || "").trim(), i: industry.get(s) || old[s]?.i || "" };
+  });
+  // Yahoo's sector for those NSE doesn't classify (kept from the last run when Yahoo doesn't answer).
+  const unknown = rest.filter((x) => !x.i);
+  let next = 0, got = 0;
+  await Promise.all(Array.from({ length: 4 }, async () => {
+    while (next < unknown.length) {
+      const x = unknown[next++];
+      try {
+        // The short user agent: Yahoo's search refuses the full browser one (HTTP 429).
+        let j = null;
+        for (let t = 0; t < 2 && !j; t++) {
+          const r = await fetch(`https://query2.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(x.s)}.NS&quotesCount=1&newsCount=0`, { headers: { "User-Agent": "Mozilla/5.0" }, signal: AbortSignal.timeout(10000) }).catch(() => null);
+          if (r?.ok) j = await r.json();
+          else if (r?.status === 429) await sleep(3000);
+        }
+        if (!j) continue;
+        const q = (j.quotes || []).find((v) => v.symbol === `${x.s}.NS`);
+        if (q) { x.i = nseSector(q.sector, q.industry); if (x.i) got++; }
+      } catch { /* left without a sector */ }
+      if (next % 200 === 0) console.log(`  sectors: ${next} of ${unknown.length} looked up`);
+    }
+  }));
+  console.log(`  all NSE: ${all.length} stocks, ${rest.length} outside the NIFTY 500; sectors from Yahoo for ${got} of ${unknown.length}`);
+  await addShares(rest, Object.fromEntries(Object.values(old).map((x) => [x.s, x.sh])));
+  // Without a share count there's no market cap: still listed, at the end.
+  rest.sort((a, b) => (b.sh || 0) - (a.sh || 0));
+  const items = [...nifty.map(({ s, n, i, sh }) => ({ s, n, i, sh })), ...rest];
+  fs.writeFileSync(path.join(outDir, "nse-all.json"), JSON.stringify({ updated: new Date().toISOString().slice(0, 10), source: "NSE EQUITY_L.csv, NIFTY Total Market, Yahoo", nifty: nifty.length, items }));
+  console.log(`All NSE: ${items.length} stocks saved (${rest.filter((x) => x.sh).length} of the others with a share count).`);
+  return items.length;
 }
 
 // Shares outstanding for each company, from Yahoo's free fundamentals series. Market cap is
@@ -351,6 +413,11 @@ async function crypto500() {
 fs.mkdirSync(outDir, { recursive: true });
 const updated = new Date().toISOString().slice(0, 10);
 const result = {};
+// Only the list of all NSE stocks.
+if (process.argv.includes("--nse-all")) {
+  await nseAll(JSON.parse(fs.readFileSync(listPath("nse500.json"), "utf8")).items);
+  process.exit(0);
+}
 // Only the shareholding figures, added to the saved company figures.
 if (process.argv.includes("--holdings")) {
   const saved = JSON.parse(fs.readFileSync(listPath("nse-fundamentals.json"), "utf8"));
@@ -379,6 +446,11 @@ try {
   console.log(`NIFTY 500: ${items.length} companies saved.`);
 } catch (e) {
   console.log(`NIFTY 500: not updated (${e.message}). The old list stays.`);
+}
+try {
+  if (result.nse) await nseAll(result.nse);
+} catch (e) {
+  console.log(`All NSE: not updated (${e.message}). The old list stays.`);
 }
 try {
   if (result.nse) console.log(`Fundamentals: found for ${await nseFundamentals(result.nse)} companies.`);
