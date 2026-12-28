@@ -28,7 +28,7 @@ export function notifySettings({ redraw, alive }) {
   const note = (t) => `<p class="st-note">${esc(t)}</p>`;
   const head = (t) => `<div class="st-head">${esc(t)}</div>`;
   const row = (label, controls) => `<div class="st-row"><div class="st-label">${label}</div><div class="st-ctrls">${controls}</div></div>`;
-  const minutes = (k, ok) => `<select class="st-select" data-nt-min="${k}" ${ok ? "" : "disabled"}>${MINUTES.map((n) => `<option value="${n}" ${cfg[k] === n ? "selected" : ""}>${esc(loc("{n} min", { n }))}</option>`).join("")}</select>`;
+  const minutes = (k) => `<select class="st-select" data-nt-min="${k}">${MINUTES.map((n) => `<option value="${n}" ${cfg[k] === n ? "selected" : ""}>${esc(loc("{n} min", { n }))}</option>`).join("")}</select>`;
   const tick = (k, text, ok) => `<label class="st-check"><input type="checkbox" data-nt-on="${k}" ${cfg[k] && ok ? "checked" : ""} ${ok && !busy ? "" : "disabled"}><span class="box"></span><span>${esc(text)}</span></label>`;
 
   function build() {
@@ -46,8 +46,8 @@ export function notifySettings({ redraw, alive }) {
         : row(`<span>${esc(where)}</span>`, `<button class="btn primary" data-nt-setup="telegram">${esc(loc("Connect Telegram"))}</button><button class="btn" data-nt-setup="discord">Discord</button><button class="btn" data-nt-setup="ntfy">ntfy</button>`)) +
       head(loc("Daily briefs")) +
       note(loc("A short message on each trading day of {exchange}, your home market: the other markets, your holdings, the biggest moves on your lists, what's due, and your alerts.", { exchange: ex })) +
-      row(tick("morning", loc("Morning brief"), ok), `${minutes("before", ok)}<span class="st-unit">${esc(loc("before the open"))}</span>`) +
-      row(tick("evening", loc("Evening recap"), ok), `${minutes("after", ok)}<span class="st-unit">${esc(loc("after the close"))}</span>`) +
+      row(tick("morning", loc("Morning brief"), ok), `${minutes("before")}<span class="st-unit">${esc(loc("before the open"))}</span>`) +
+      row(tick("evening", loc("Evening recap"), ok), `${minutes("after")}<span class="st-unit">${esc(loc("after the close"))}</span>`) +
       `<div class="st-desk"><button class="btn" data-nt-send="morning" ${ok && !busy ? "" : "disabled"}>${esc(loc("Send a morning brief now"))}</button><button class="btn" data-nt-send="evening" ${ok && !busy ? "" : "disabled"}>${esc(loc("Send an evening recap now"))}</button></div>` +
       (msg ? note(msg) : "") +
       note(ok ? loc("Sent while OpenWick is running on this computer. Change the home market under General, Markets.") : loc("Connect an app above to turn these on."));
