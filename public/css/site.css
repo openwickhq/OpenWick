@@ -477,7 +477,7 @@ button.h-btn { border: 0; cursor: pointer; font: inherit; font-weight: 600; }
 
 /* ---------- screener alerts ---------- */
 /* the screener's tools beside its views: how many match, the alert and the CSV, one height, centred on the tabs */
-.sc-tools { flex: none; display: flex; align-items: center; gap: 8px; padding: 4px 0; align-self: flex-end; }
+.sc-tools { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin: 14px 0 -6px; }
 .sc-tools .sc-count { margin-right: 4px; }
 .sc-tools .sc-count { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .sc-tools .sc-count b { color: var(--text); font-weight: 600; }
@@ -493,7 +493,7 @@ button.h-btn { border: 0; cursor: pointer; font: inherit; font-weight: 600; }
 [data-theme="dark"] #screenAlert.on { --sc-bg: rgba(72, 190, 128, 0.13); --sc-line: rgba(72, 190, 128, 0.32); --sc-ink: #8fd8ae; }
 .sc-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .sc-btn:disabled { opacity: 0.45; cursor: default; }
-@media (max-width: 760px) { .sc-tools { width: 100%; } .sc-tools .sc-count { margin-right: auto; } }
+@media (max-width: 760px) { .sc-tools .sc-count { margin-right: auto; } }
 /* the phone box inside the screener alert dialog: a checkbox beside its words, not a form field */
 .pf-form .ph-choice { flex-direction: row; align-items: center; gap: 8px; font-size: 13px; color: var(--text); cursor: pointer; }
 .pf-form .ph-choice input { width: 16px; height: 16px; padding: 0; margin: 0; accent-color: var(--accent); }
