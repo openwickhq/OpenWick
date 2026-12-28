@@ -1,6 +1,7 @@
 // Japanese interface text: the English line (as in the code) and its translation.
 // public/js/i18n.js explains the scheme; test/i18n.test.js checks this file against the code.
 export default {
+  "{where}, opens the Telegram app": "{where}、Telegram アプリが開きます",
   "Open BotFather in Telegram, send /newbot and answer its two questions. It replies with a token.": "Telegram で BotFather を開き、/newbot を送って2つの質問に答えます。トークンが返ってきます。",
   "Open BotFather": "BotFather を開く",
   "Open your new bot and press Start. OpenWick finds the chat, sends a test and saves by itself.": "新しいボットを開いて「開始」を押します。OpenWick がチャットを見つけ、テストを送って自動で保存します。",

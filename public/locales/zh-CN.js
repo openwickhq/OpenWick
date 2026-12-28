@@ -1,6 +1,7 @@
 // Simplified Chinese interface text: the English line (as in the code) and its translation.
 // public/js/i18n.js explains the scheme; test/i18n.test.js checks this file against the code.
 export default {
+  "{where}, opens the Telegram app": "{where}，打开 Telegram 应用",
   "Open BotFather in Telegram, send /newbot and answer its two questions. It replies with a token.": "在 Telegram 中打开 BotFather，发送 /newbot 并回答它的两个问题。它会回复一个令牌。",
   "Open BotFather": "打开 BotFather",
   "Open your new bot and press Start. OpenWick finds the chat, sends a test and saves by itself.": "打开你的新机器人并点“开始”。OpenWick 会自动找到聊天、发送测试并保存。",

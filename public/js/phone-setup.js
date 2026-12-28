@@ -13,6 +13,10 @@ export const phoneStatus = () => api.get("/api/phone").catch(() => null);
 const newTopic = () => `openwick-${Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => (b % 36).toString(36)).join("")}`;
 
 // `service`: open with that one picked ("telegram"), as Settings → Notifications' Connect buttons do.
+// A link that opens Telegram: a paper plane, what it opens, where, and an arrow.
+const tgButton = (href, label, where) =>
+  `<a class="ph-tg-open" href="${esc(href)}" target="_blank" rel="noopener"><svg class="ph-tg-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 4 3 11.2l6.3 2.4M21 4l-3.2 15.6-8.5-6M21 4 9.3 13.6v5.4l3.3-3.4" /></svg><span class="ph-tg-txt"><b>${esc(label)}</b><small>${esc(loc("{where}, opens the Telegram app", { where }))}</small></span><svg class="ph-tg-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M12.5 6.5 18 12l-5.5 5.5" /></svg></a>`;
+
 export async function openPhoneSetup({ onSaved, service } = {}) {
   document.querySelector(".ph-modal")?.remove();
   const st = (await phoneStatus()) || { service: "", ntfy: { server: "https://ntfy.sh", topic: "" }, telegram: { chat: "", token: "" }, discord: { url: "" } };
@@ -31,7 +35,7 @@ export async function openPhoneSetup({ onSaved, service } = {}) {
       </div>
       <div class="ph-part" data-for="telegram">
         <ol class="ph-steps-list">
-          <li>${esc(loc("Open BotFather in Telegram, send /newbot and answer its two questions. It replies with a token."))} <a class="btn small ph-tg-link" href="https://t.me/BotFather" target="_blank" rel="noopener">${esc(loc("Open BotFather"))}</a></li>
+          <li>${esc(loc("Open BotFather in Telegram, send /newbot and answer its two questions. It replies with a token."))} ${tgButton("https://t.me/BotFather", loc("Open BotFather"), "t.me/BotFather")}</li>
           <li>${esc(loc("Paste the token below."))}</li>
           <li>${esc(loc("Open your new bot and press Start. OpenWick finds the chat, sends a test and saves by itself."))}</li>
         </ol>
@@ -113,7 +117,7 @@ export async function openPhoneSetup({ onSaved, service } = {}) {
       const b = await api.post("/api/phone/telegram-bot", setup());
       if ($("#phToken").value.trim() !== token) return;
       bot.hidden = false;
-      bot.innerHTML = `<span>${esc(loc("Bot found: @{name}", { name: b.username }))}</span><a class="btn small primary ph-tg-link" href="https://t.me/${encodeURIComponent(b.username)}?start=openwick" target="_blank" rel="noopener">${esc(loc("Open @{name} and press Start", { name: b.username }))}</a>`;
+      bot.innerHTML = `<span>${esc(loc("Bot found: @{name}", { name: b.username }))}</span>${tgButton(`https://t.me/${encodeURIComponent(b.username)}?start=openwick`, loc("Open @{name} and press Start", { name: b.username }), `t.me/${b.username}`)}`;
       if (!$("#phChat").value.trim()) {
         say(loc("Waiting for you to press Start in Telegram…"));
         waitUntil = Date.now() + 5 * 60e3;

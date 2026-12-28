@@ -1,6 +1,7 @@
 // Spanish interface text: the English line (as in the code) and its translation.
 // public/js/i18n.js explains the scheme; test/i18n.test.js checks this file against the code.
 export default {
+  "{where}, opens the Telegram app": "{where}, abre la app de Telegram",
   "Open BotFather in Telegram, send /newbot and answer its two questions. It replies with a token.": "Abre BotFather en Telegram, envía /newbot y responde sus dos preguntas. Te contesta con un token.",
   "Open BotFather": "Abrir BotFather",
   "Open your new bot and press Start. OpenWick finds the chat, sends a test and saves by itself.": "Abre tu nuevo bot y pulsa Iniciar. OpenWick encuentra el chat, envía una prueba y guarda por sí solo.",
