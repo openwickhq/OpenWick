@@ -3,7 +3,7 @@
 What changed in each version of OpenWick. The section for a version is also the text of its
 release on GitHub.
 
-## Unreleased
+## v0.8.0
 
 ### Added
 
@@ -25,13 +25,14 @@ release on GitHub.
 - **Paintings for the home page.** Settings → Appearance → Home page picture now offers ten more public-domain paintings beside the tulips, from Hokusai's Great Wave to Van Gogh's Starry Night, each with a short card, or a photo of your own.
 - **Volume in the screener.** A Volume view shows each stock's shares traded today, its average over the 20 sessions before, relative volume and value traded, for all six markets. Relative volume works as a filter and in screener alerts, and a Volume shockers screen finds stocks trading 3 times their usual volume or more.
 - **Most active and volume shockers.** Markets → Movers has Most active (by value traded today) and Volume shockers tabs, for the whole list or any index, and the home page's Movers card has a Volume tab with both.
-- **Daily briefs on your phone.** Settings → Notifications sends a morning brief before your home market opens and an evening recap after it closes to Telegram, Discord or ntfy: the other markets, your holdings' day, the biggest moves on your lists, earnings and events due, alerts close to firing and the alerts that fired. On Telegram the figures sit in neat columns.
+- **Daily briefs on your phone.** Settings → Notifications sends a morning brief before your home market opens and an evening recap after it closes to Telegram, Discord or ntfy: the other markets, your holdings' day, the biggest moves on your lists, earnings and events due, alerts close to firing and the alerts that fired. On Telegram the figures sit in neat columns, and connecting takes one press of Start in your own bot.
 - **Write a screen as a query.** Screener → Write a query takes conditions in plain words, one per line, such as `Market cap > 500 AND Return on equity > 15 AND Debt to equity < 0.5`, with OR, NOT, brackets and sums between figures. It filters the table as you type and runs the conditions that read even when one doesn't, listing the skipped lines with the field you probably meant. It knows the wording of Indian screening sites (Market Capitalization, Price to earning, DMA 200, Net profit latest quarter, Pledged percentage…), reads 5-year figures as the 3-year ones and says so, has a list of fields to click in and a few examples, and works with Alert on new matches.
 - **More figures in the screener.** ROCE, ROCE and ROE averaged over 3 years, profit growth a year over 3 years, PEG, the sector's median P/E, earnings yield, the Graham number, the 50- and 200-day averages as prices, and the latest and previous quarter's revenue and profit, for all six markets. Yahoo's free figures go back 4 years, so 3 years is the longest span.
 - **Technical scans of the whole list.** The screener's Technical rule checks every row that passes the filters, not only the 100 largest, with progress, matches showing as they're found and a Stop button. It takes several conditions, matched all or any, can look back over the last 3 to 20 bars, so a golden cross a few days ago still counts, and has ready-made setups: RSI oversold and overbought, golden and death cross, MACD crossing up, 20-day and Bollinger breakouts, and a strong uptrend.
 - **All NSE stocks in the screener.** Beside the NIFTY 500, a list of every NSE main-board stock, about 2,600, with the same views, queries, technical scans and alerts. Figures for the companies outside the NIFTY 500 download from Yahoo the first time you open it, with promoter holding and pledges from NSE, and refresh weekly; small companies' figures can be incomplete.
 - **Numbered rows and pages in the screener.** Each row shows its place in the list, and long lists come in pages of 100 (1–100, 101–200…) instead of one long scroll. CSV export still takes the whole list.
 - **Promoter holding and pledges.** For NIFTY 500 stocks, the screener's Balance sheet view shows the promoters' share, how it changed since the quarter before, and how much of it is pledged, from NSE's shareholding filings, refreshed with the weekly figures.
+- **Marks for symbols without a logo.** Indices, volatility indices, currency pairs, gold and silver get a small drawing in the watchlist, search and home lists, in the same circle as company logos.
 - **Sharing scripts.** Publish in the Script editor checks a script and opens GitHub with the community library's form filled in. Make it mine copies a library script into your own scripts, where it can be changed and used in alerts.
 
 ### Changed
@@ -39,6 +40,8 @@ release on GitHub.
 - Coins in the Binance pairs list now have their logos too, not only the top 500, and futures quoted per 1,000 coins (1000PEPE) use the coin's logo.
 - Pages load faster, most of all on the phone over Wi-Fi: the app's files are sent compressed, files that haven't changed aren't sent again, and the chart page loads the code for its tabs, the script editor, the indicator picker and the share card only when you first open them.
 - The Journal shows a month calendar right under the summary, each day green or red by its result, with the month's best, worst and average day beside it and the year as 12 months above it. Click a day for its trades, how it went and a note. Captured and Mistakes cost now have plain explanations too. Each day with a result is tinted one shade of green or red with its figure in strong green or red, and the Journal's sample data (/journal?demo=1) keeps the app's own menu bar.
+- **A new home page layout.** The market ticker runs across the top, recently viewed holds up to two lines, a World indices box sits under the side column, and news lists show five headlines. The paintings are recropped to the frame, with one chosen to suit light or dark themes.
+- **The Paper theme is lighter**, a softer cream for the page, panels and chart.
 - **Light mode by default.** OpenWick now starts in the Chalk theme until you pick another, instead of following the computer's light or dark setting. A theme you already picked stays as it is, and Settings → Appearance or the moon button in the top bar switch to Dark or any other theme.
 - **A simpler first chart.** A new install's first chart opens with Volume and a 21-period EMA, without the RSI pane. Indicators adds it back.
 - **Slimmer page headers.** The title at the top of Markets, Screener, News, Journal and the other main pages takes about half the space, so what you came for starts higher.
@@ -48,6 +51,7 @@ release on GitHub.
 ### Fixed
 
 - Logos for companies in your holdings and watchlists from the US, UK, Japan, Germany and Hong Kong are now downloaded even if you never open that market's pages, and are kept while you hold or watch them.
+- **Return on assets for fast-growing companies.** Total assets now come from the same report as equity, the newest quarter when there is one, instead of the last yearly report. Before, a company whose equity had grown since its last annual report could show a return on assets above its return on equity. Figures already saved correct themselves at the weekly refresh.
 - **Pane resizing under dialogs.** The strip for resizing indicator panes showed through Settings and other dialogs and could be dragged there. It now stays under them.
 - **The chart after a share card.** Making a share card left the chart at the card's height, empty below it, until the window was resized, and a window made bigger later could cut the chart off. The chart now keeps its size.
 
