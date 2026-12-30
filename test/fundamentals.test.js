@@ -78,6 +78,20 @@ test("revenue comes from Yahoo's OperatingRevenue when the TotalRevenue series a
   assert.deepEqual(f.qtr.rev, [25, 26]);
 });
 
+test("total assets come from the same report as equity when a quarter is newer", async () => {
+  const { pickFundamentals } = await import("../lib/fund-fetch.js");
+  const row = (d, v) => ({ asOfDate: d, currencyCode: "USD", reportedValue: { raw: v } });
+  const ts = (type, rows) => ({ meta: { type: [type] }, [type]: rows });
+  const f = pickFundamentals({ timeseries: { result: [
+    ts("annualStockholdersEquity", [row("2026-01-31", 160)]),
+    ts("quarterlyStockholdersEquity", [row("2026-07-31", 229)]),
+    ts("annualTotalAssets", [row("2026-01-31", 207)]),
+    ts("quarterlyTotalAssets", [row("2026-07-31", 320)]),
+  ] } });
+  assert.equal(f.eq, 229);
+  assert.equal(f.assets, 320);
+});
+
 test("saved figures without any revenue count as out of date", async () => {
   const { lacksRevenue } = await import("../lib/fund-fetch.js");
   assert.equal(lacksRevenue({ A: { rev: [], ni: [1] }, B: { ni: [2] } }), true);
