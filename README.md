@@ -37,6 +37,7 @@ There is no paid version and nothing is locked. What you get:
 | | |
 |---|---|
 | **Markets** | US, UK, Germany, Japan, Hong Kong and India, each with its own screener, heatmap, movers, trading hours and holidays. Plus live crypto and forex |
+| **Screener** | Filter by any figure, or write the screen as a query in plain words. Technical scans of the whole list, and alerts on new matches |
 | **Charts in one layout** | Up to 16, sharing a symbol and a crosshair |
 | **Indicators** | 96, with no limit per chart. Write your own in JavaScript |
 | **Drawing tools** | 25, on the price chart and on indicator panes |
@@ -84,14 +85,16 @@ The installer and the AppImage update themselves after a restart. The portable a
 
 ### Find what to trade
 
-For each market: a screener with ready-made screens, a heatmap, today's gainers, losers and sectors, market breadth, news, an economic calendar, and a page for every company with its financials, peers and next earnings date.
+For each market: a screener with ready-made screens, a heatmap, today's gainers, losers, most active stocks and volume shockers, sectors, market breadth, news, an economic calendar, and a page for every company with its financials, peers and next earnings date.
+
+Write a screen the way you'd say it, one condition per line, such as `Market cap > 50000 AND Return on capital employed > 25 AND Debt to equity < 0.5`, with 3-year averages, PEG, the sector's median P/E and, for Indian stocks, promoter holding and pledges. Then scan everything that passes with technical rules such as a golden cross or a 20-day breakout. India's screener also covers every NSE main-board stock, about 2,600.
 
 | | |
 |---|---|
-| ![Screener](docs/screenshots/screener.png) | ![Heatmap](docs/screenshots/heatmap.png) |
-| **Screener:** filter any market by value, growth, dividends or technicals (here the FTSE 350) | **Heatmap:** a whole market at a glance |
+| ![The screener with a written query: US stocks over $50 billion with a return on capital above 25%, low debt and sales growing more than 10% a year](docs/screenshots/screener.png) | ![Heatmap](docs/screenshots/heatmap.png) |
+| **Screener:** filter any market by value, growth, dividends or technicals, or write a query (here the S&P 500 and Nasdaq-100) | **Heatmap:** a whole market at a glance |
 | ![A company page](docs/screenshots/symbol.png) | ![Markets](docs/screenshots/markets.png) |
-| **Company pages:** price, key stats, financials, peers and news (here Toyota) | **Markets:** today's gainers, losers, sectors and breadth (here the DAX and MDAX) |
+| **Company pages:** price, key stats, financials, peers and news (here Toyota) | **Markets:** today's gainers, losers, most active stocks, volume shockers and sectors (here the DAX and MDAX) |
 
 ### Trade options
 
@@ -118,7 +121,7 @@ A chart game on real charts from all six markets and the top 100 coins, with the
 
 ### Never miss a move
 
-Alerts with up to five price or indicator conditions, or a trend line being crossed, on one symbol or a whole watchlist. As a pop-up and sound, or a message to your phone (ntfy), Discord, Slack or Telegram. Earnings reminders too.
+Alerts with up to five price or indicator conditions, or a trend line being crossed, on one symbol or a whole watchlist. As a pop-up and sound, or a message to your phone (ntfy), Discord, Slack or Telegram. Earnings reminders too, and a morning brief before your market opens and an evening recap after it closes: the other markets, your holdings' day, the biggest moves on your lists and the alerts that fired.
 
 ### Build and share your own tools
 

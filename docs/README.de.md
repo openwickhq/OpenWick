@@ -5,7 +5,8 @@
 <h1 align="center">OpenWick</h1>
 
 <p align="center">
-  <b>Professionelle Charts für Aktien und Krypto. Kostenlos, auf deinem eigenen Computer.</b>
+  <b>Charts, Screener, Optionen und ein Trading-Journal für sechs Aktienmärkte und Krypto.</b><br />
+  Kostenlos und quelloffen. Läuft auf deinem eigenen Computer: kein Konto, keine API-Schlüssel, keine Werbung, kein Bezahl-Abo.
 </p>
 
 <p align="center">
@@ -16,6 +17,7 @@
 
 <p align="center">
   <a href="https://openwick.netlify.app/download"><b>Herunterladen</b></a> ·
+  <a href="https://openwick.netlify.app/demo/">Das Journal im Browser ausprobieren</a> ·
   <a href="https://openwick.netlify.app">Website</a> ·
   <a href="../CHANGELOG.md">Neuigkeiten</a>
 </p>
@@ -26,12 +28,12 @@
 
 > Diese Seite ist eine Übersetzung der englischen README und kann ihr etwas hinterherhinken. Bei Abweichungen gilt die englische Fassung.
 
-![OpenWick im Einsatz: vier Märkte in synchronisierten Charts, ein Chart mit Indikatoren, eine Markt-Heatmap, der Screener und das Trading-Journal](screenshots/demo.gif)
+![OpenWick im Einsatz: vier Märkte in synchronisierten Charts, ein Chart mit Indikatoren, eine Optionskette mit ihrem Volatilitäts-Smile, eine Markt-Heatmap, der Screener und das Trading-Journal](screenshots/demo.gif)
 
-OpenWick ist eine Chart-App für Trader und Anleger. Sie deckt **die USA, Großbritannien, Deutschland, Japan, Hongkong und Indien** ab, dazu Krypto.
+OpenWick deckt **die USA, Großbritannien, Deutschland, Japan, Hongkong und Indien** ab, dazu Krypto und Devisen. Es gibt keine Bezahlversion, und nichts ist gesperrt.
 
 - **Kostenlos.** Kein Konto, kein Abo, keine Werbung.
-- **Deins.** Sie läuft auf deinem Computer. Deine Watchlists, Zeichnungen und Trades verlassen ihn nie.
+- **Deins.** Es läuft auf deinem Computer. Deine Watchlists, Zeichnungen und Trades verlassen ihn nie.
 - **Offen.** Der gesamte Code ist hier, unter der MIT-Lizenz.
 
 ## Download
@@ -42,56 +44,64 @@ OpenWick ist eine Chart-App für Trader und Anleger. Sie deckt **die USA, Großb
 | Mac (Apple-Chip oder Intel) | [Disk-Image (.dmg)](https://openwick.netlify.app/download) |
 | Linux | [AppImage oder .deb](https://openwick.netlify.app/download) |
 
-Datei öffnen, fertig. Es braucht keine Administratorrechte, und es **aktualisiert sich selbst**: Wenn eine neue Version erscheint, fragt es nach einem Neustart und behält alle deine Charts und Einstellungen.
+Datei öffnen, fertig. Es braucht keine Administratorrechte, und es **aktualisiert sich selbst**: Neue Versionen behalten alle deine Charts und Einstellungen.
 
-**Portable App für Windows:** keine Installation. Starte sie aus einem beliebigen Ordner oder von einem USB-Stick; ihre Daten liegen in einem Ordner `OpenWick-data` daneben. Sie aktualisiert sich nicht selbst: Wenn eine neue Version erscheint, sagt sie Bescheid und verlinkt die neue Datei.
+**Portable App für Windows:** keine Installation. Starte sie aus einem beliebigen Ordner oder von einem USB-Stick. Wenn eine neue Version erscheint, sagt sie Bescheid und verlinkt die neue Datei.
 
-**Nur beim ersten Mal:** Die Installer sind noch nicht code-signiert, daher fragt dein System eventuell, ob du ihnen vertraust.
+**Nur beim ersten Start:** Die Downloads sind noch nicht code-signiert, daher fragt dein System eventuell, ob du der App vertraust.
 
 - **Windows:** „Der Computer wurde durch Windows geschützt“. Klicke auf **Weitere Informationen** und dann auf **Trotzdem ausführen**.
-- **Mac:** „kann nicht geöffnet werden“. Klicke im Ordner Programme mit rechts auf die App und wähle **Öffnen**.
+- **Mac:** Wenn macOS meldet, dass es die App nicht überprüfen kann, klicke auf **Fertig** (nicht In den Papierkorb), öffne **Systemeinstellungen → Datenschutz & Sicherheit**, scrolle nach unten und klicke auf **Dennoch öffnen**.
 - **Linux:** Mach das AppImage zuerst ausführbar: `chmod +x OpenWick-*.AppImage`.
 
 ## Was du damit machen kannst
 
-**Alles charten.** Aktien, Indizes, Krypto und Devisen, in jedem Zeitrahmen. 96 Indikatoren ohne Limit pro Chart, 25 Zeichenwerkzeuge, bis zu 16 Charts gleichzeitig und Kerzen-Replay zum Üben.
+**Jeden Markt charten.** 15 Chartarten von Kerzen und Heikin Ashi bis Renko, in jedem Zeitrahmen. 96 Indikatoren ohne Limit pro Chart, 25 Zeichenwerkzeuge, auch auf Indikatorfenstern, bis zu 16 Charts gleichzeitig und Kerzen-Replay mit Papierhandel. Quartalszahlen sind im Chart markiert.
 
-**Chancen finden.** Ein Screener mit fertigen Screens, eine Heatmap für jeden Markt, die größten Bewegungen des Tages und eine Seite für jedes Unternehmen mit seinen Finanzdaten.
+**Finden, was du handeln willst.** Für jeden Markt ein Screener mit fertigen Screens, eine Heatmap, die Gewinner, Verlierer, meistgehandelten Aktien und Volumen-Ausreißer des Tages, Marktbreite, Nachrichten, ein Wirtschaftskalender und eine Seite für jedes Unternehmen mit Finanzdaten, Vergleichsunternehmen und nächstem Berichtstermin.
 
-**Keine Bewegung verpassen.** Alarme auf Kurse, Indikatoren oder deine eigenen Trendlinien, als Pop-up oder als Nachricht an Discord, Slack oder Telegram.
+**Screens als Abfrage schreiben.** Eine Bedingung pro Zeile, etwa `Market cap > 50000 AND Return on capital employed > 25 AND Debt to equity < 0.5`, mit 3-Jahres-Durchschnitten, PEG und dem Median-KGV der Branche. Danach prüfst du alles, was durchkommt, mit technischen Regeln wie einem Golden Cross oder einem 20-Tage-Ausbruch. Der Screener für Indien umfasst auch jede Aktie am NSE-Hauptmarkt, etwa 2.600, mit Promoter-Anteil und Verpfändungen.
 
-**Aus deinen Trades lernen.** Lade die Trade-Datei deines Brokers und sieh jeden Trade in seinem Chart. Finde heraus, wie hoch deine Trefferquote ist, welche Setups funktionieren und was dich deine Fehler kosten. [Im Browser ausprobieren →](https://openwick.netlify.app/demo/)
+**Optionen handeln.** Die Optionskette eines Verfalls mit Open Interest, impliziter Volatilität und Greeks, der eingepreisten Bewegung, dem Put/Call-Verhältnis und Max Pain. Klicke auf Geld- oder Briefkurse, um eine Strategie zu bauen und ihre Auszahlung zu sehen. Für US-Aktien und -Indizes, NSE-Indizes und -Aktien sowie Bitcoin und Ether.
 
-![Das Trading-Journal](screenshots/journal.png)
+**Keine Bewegung verpassen.** Alarme mit bis zu fünf Kurs- oder Indikatorbedingungen oder auf eine durchbrochene Trendlinie, für ein Symbol oder eine ganze Watchlist, als Pop-up oder als Nachricht an dein Handy (ntfy), Discord, Slack oder Telegram. Dazu Erinnerungen vor Quartalszahlen sowie ein Morgenbericht vor der Eröffnung und ein Abendrückblick nach dem Schluss deines Marktes.
 
-**Auf dem Laufenden bleiben.** Markt- und Krypto-Nachrichten, Wirtschaftskalender und eine Portfolio-Seite für deine Bestände.
+**Aus deinen Trades lernen.** Importiere die Trade-Datei von 11 Brokern oder jede CSV, oder trage Trades von Hand ein. Sieh jeden Trade in seinem Chart, einen Kalender grüner und roter Tage, Trefferquote, Erwartungswert und R, welche Setups funktionieren und was dich deine Fehler kosten. [Im Browser mit Beispiel-Trades ausprobieren →](https://openwick.netlify.app/demo/)
+
+![Ein Gewinn-Trade in seinem Chart, mit Einstieg, Ausstieg, Stopp, R und Setup](screenshots/journal-trade.png)
+
+**Charts lesen üben.** Ein Spiel mit echten Charts aus allen sechs Märkten und den 100 größten Coins, ohne Namen, Daten und Kurse. Sag voraus, ob der Kurs ein paar Kerzen später höher oder tiefer steht, handle einen verdeckten Chart Kerze für Kerze, oder spiele die tägliche Challenge. Es ist Übung im Chartlesen, keine Kursprognose.
+
+![Das Übungsspiel: Schnelles Üben wählen, auf einem verdeckten Chart Steigt tippen und die Bewegung und das Unternehmen sehen](screenshots/practice.gif)
+
+**Eigene Werkzeuge bauen und teilen.** Schreibe Indikatoren und Strategien in JavaScript im eingebauten Editor, teste sie und veröffentliche sie in der [Community-Bibliothek](https://github.com/openwickhq/community-scripts), wo andere sie mit einem Klick hinzufügen. Community-Skripte laufen in einer Sandbox ohne Internet und ohne Zugriff auf deine Daten.
 
 | | |
 |---|---|
-| ![Screener](screenshots/screener.png) | ![Heatmap](screenshots/heatmap.png) |
-| **Screener:** jeden Markt nach Bewertung, Wachstum, Dividenden oder Technik filtern | **Heatmap:** einen ganzen Markt auf einen Blick |
-| ![Unternehmensseite](screenshots/symbol.png) | ![Märkte](screenshots/markets.png) |
-| **Unternehmensseiten:** Kurs, Kennzahlen, Finanzdaten und Nachrichten | **Märkte:** die Gewinner, Verlierer und Sektoren des Tages |
+| ![Der Screener mit einer geschriebenen Abfrage](screenshots/screener.png) | ![Heatmap](screenshots/heatmap.png) |
+| **Screener:** jeden Markt nach Bewertung, Wachstum, Dividenden oder Technik filtern, oder eine Abfrage schreiben (hier S&P 500 und Nasdaq-100) | **Heatmap:** einen ganzen Markt auf einen Blick |
+| ![Eine Unternehmensseite](screenshots/symbol.png) | ![Märkte](screenshots/markets.png) |
+| **Unternehmensseiten:** Kurs, Kennzahlen, Finanzdaten, Vergleichsunternehmen und Nachrichten (hier Toyota) | **Märkte:** Gewinner, Verlierer, meistgehandelte Aktien, Volumen-Ausreißer und Sektoren des Tages (hier DAX und MDAX) |
 
 [Alles, was OpenWick kann (auf Englisch) →](features.md)
 
 ## Deine Daten gehören dir
 
-Es gibt kein OpenWick-Konto und keinen OpenWick-Server. Kurse und Nachrichten kommen aus kostenlosen, öffentlichen Quellen: Krypto ist live; Aktienkurse können verzögert sein, an manchen Börsen um bis zu etwa 20 Minuten. Alles, was du erstellst, wird als normale Dateien in einem Ordner auf deinem Computer gespeichert. OpenWick ist kein Broker und sendet nie echte Orders.
+Es gibt kein OpenWick-Konto und keinen OpenWick-Server. Alles, was du erstellst, wird als normale Dateien in einem Ordner auf deinem Computer gespeichert; Einstellungen → Sicherung kopiert sie, wohin du willst. Es gibt keine Analyse und kein Tracking: OpenWick kontaktiert nur die Dienste in [`lib/hosts.js`](../lib/hosts.js). Kurse und Nachrichten kommen aus kostenlosen, öffentlichen Quellen: Krypto ist live, Aktienkurse können verzögert sein, an manchen Börsen um bis zu etwa 20 Minuten. OpenWick ist kein Broker und sendet nie echte Orders.
 
 ## Gut zu wissen
 
-- Alarme funktionieren nur, solange OpenWick geöffnet ist.
-- Marktstatus und Bar-Countdown kennen die Feiertage und verkürzten Handelstage der Börsen in den USA und London für 2026 und 2027 sowie von NSE und BSE für 2026. Andere Börsen, etwa Tokio, Frankfurt und Hongkong, erscheinen an ihren Feiertagen als geöffnet.
-- Es gibt noch keine Handy-App und keine Cloud-Synchronisierung.
+- Alarme und tägliche Berichte funktionieren nur, solange OpenWick geöffnet ist.
+- Marktstatus und Bar-Countdown kennen die Feiertage und verkürzten Handelstage der Börsen in den USA und London für 2026 und 2027 sowie von NSE und BSE für 2026. Tokio, Frankfurt und Hongkong erscheinen an ihren Feiertagen vorerst als geöffnet.
+- Es gibt noch keine Handy-App und keine Cloud-Synchronisierung. Mit Einstellungen → Handy im WLAN sieht ein Handy in deinem Heim-WLAN deine Watchlists, einen kleinen Chart und deine Alarme im Browser.
 - Nichts in OpenWick ist eine Anlageberatung.
 
 ## Für Entwickler
 
-OpenWick ist eine kleine Node.js-App ohne Abhängigkeiten. Starte sie aus dem Quellcode mit `npm start`, schreibe eigene Indikatoren in JavaScript, teste Strategien oder steuere sie über ihre lokale API aus Python oder Rust. [Den Entwicklerleitfaden lesen (auf Englisch) →](developers.md)
+OpenWick ist eine kleine Node.js-App ohne Abhängigkeiten. Starte sie aus dem Quellcode mit `npm start`, schreibe eigene Indikatoren in JavaScript, teste Strategien oder steuere sie über ihre lokale API aus Python oder Rust. KI-Apps auf deinem Computer können über ihren MCP-Server Kurse und Kerzen lesen (nur lesend). [Den Entwicklerleitfaden lesen (auf Englisch) →](developers.md)
 
 ## Mitwirkende
 
-Erstellt von **Sourav Chakraborty** und den [Mitwirkenden](../AUTHORS). Basiert auf Quant Terminal von Lewis Jackson (MIT). Die Charts werden mit [Lightweight Charts](https://github.com/tradingview/lightweight-charts) (Apache 2.0) gezeichnet. Das Gemälde auf der Startseite ist Hans Bollongiers Blumenstillleben (1639, Rijksmuseum), gemeinfrei. Details stehen in [`NOTICE`](../NOTICE) und [`LICENSE`](../LICENSE).
+Erstellt von **Sourav Chakraborty** und den [Mitwirkenden](../AUTHORS). Basiert auf Quant Terminal von Lewis Jackson (MIT). Die Charts werden mit [Lightweight Charts](https://github.com/tradingview/lightweight-charts) (Apache 2.0) gezeichnet. Die Gemälde auf der Startseite sind gemeinfrei. Details stehen in [`NOTICE`](../NOTICE) und [`LICENSE`](../LICENSE).
 
 Wenn dir OpenWick nützlich ist, hilft ein Stern auf GitHub anderen, es zu finden.

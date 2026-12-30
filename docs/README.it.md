@@ -5,7 +5,8 @@
 <h1 align="center">OpenWick</h1>
 
 <p align="center">
-  <b>Grafici professionali per azioni e cripto. Gratis, sul tuo computer.</b>
+  <b>Grafici, screener, opzioni e un diario di trading per sei mercati azionari e le cripto.</b><br />
+  Gratuito e open source. Funziona sul tuo computer: niente account, niente chiavi API, niente pubblicità, niente piani a pagamento.
 </p>
 
 <p align="center">
@@ -16,6 +17,7 @@
 
 <p align="center">
   <a href="https://openwick.netlify.app/download"><b>Scarica</b></a> ·
+  <a href="https://openwick.netlify.app/demo/">Prova il diario nel browser</a> ·
   <a href="https://openwick.netlify.app">Sito web</a> ·
   <a href="../CHANGELOG.md">Novità</a>
 </p>
@@ -26,72 +28,80 @@
 
 > Questa pagina è una traduzione del README in inglese e potrebbe essere un po' indietro. In caso di differenze vale la versione inglese.
 
-![OpenWick in uso: quattro mercati in grafici sincronizzati, un grafico con i suoi indicatori, una heatmap del mercato, lo screener e il diario di trading](screenshots/demo.gif)
+![OpenWick in uso: quattro mercati su grafici sincronizzati, un grafico con i suoi indicatori, una catena di opzioni con il suo smile di volatilità, una heatmap del mercato, lo screener e il diario di trading](screenshots/demo.gif)
 
-OpenWick è un'app di grafici per trader e investitori. Copre **Stati Uniti, Regno Unito, Germania, Giappone, Hong Kong e India**, oltre alle cripto.
+OpenWick copre **Stati Uniti, Regno Unito, Germania, Giappone, Hong Kong e India**, più cripto e forex. Non esiste una versione a pagamento e niente è bloccato.
 
-- **Gratis.** Niente account, niente abbonamento, niente pubblicità.
-- **Tuo.** Gira sul tuo computer. Le tue watchlist, i disegni e le operazioni non lo lasciano mai.
+- **Gratuito.** Niente account, abbonamenti o pubblicità.
+- **Tuo.** Funziona sul tuo computer. Le tue liste, i disegni e le operazioni non lo lasciano mai.
 - **Aperto.** Tutto il codice è qui, con licenza MIT.
 
 ## Download
 
 | Il tuo computer | Download |
 |---|---|
-| Windows 10 o 11 | [Programma di installazione (.exe)](https://openwick.netlify.app/download) o [app portatile (.exe)](https://openwick.netlify.app/download) |
+| Windows 10 o 11 | [Installer (.exe)](https://openwick.netlify.app/download) o [app portatile (.exe)](https://openwick.netlify.app/download) |
 | Mac (chip Apple o Intel) | [Immagine disco (.dmg)](https://openwick.netlify.app/download) |
 | Linux | [AppImage o .deb](https://openwick.netlify.app/download) |
 
-Apri il file ed è fatta. Non servono permessi di amministratore e **si aggiorna da solo**: quando esce una nuova versione ti chiede di riavviare e conserva tutti i tuoi grafici e le impostazioni.
+Apri il file e hai finito. Non servono permessi di amministratore e **si aggiorna da solo**: le nuove versioni conservano tutti i tuoi grafici e le impostazioni.
 
-**App portatile per Windows:** niente da installare. Avviala da qualsiasi cartella o da una chiavetta USB; tiene i suoi dati in una cartella `OpenWick-data` accanto a sé. Non si aggiorna da sola: quando esce una nuova versione te lo dice e mostra il link al nuovo file.
+**App portatile per Windows:** nessuna installazione. Avviala da qualsiasi cartella o da una chiavetta USB. Quando esce una nuova versione te lo dice e collega il nuovo file.
 
-**Solo la prima volta:** i programmi di installazione non hanno ancora la firma del codice, quindi il sistema potrebbe chiederti se ti fidi.
+**Solo al primo avvio:** i download non sono ancora firmati, quindi il sistema potrebbe chiederti se ti fidi dell'app.
 
 - **Windows:** "PC protetto da Windows". Fai clic su **Ulteriori informazioni** e poi su **Esegui comunque**.
-- **Mac:** "impossibile aprire". Fai clic destro sull'app nella cartella Applicazioni e scegli **Apri**.
+- **Mac:** quando macOS dice di non poter verificare l'app, fai clic su **Fine** (non Sposta nel Cestino), poi apri **Impostazioni di Sistema → Privacy e sicurezza**, scorri in basso e fai clic su **Apri comunque**.
 - **Linux:** prima rendi eseguibile l'AppImage: `chmod +x OpenWick-*.AppImage`.
 
 ## Cosa puoi fare
 
-**Metti in grafico qualsiasi cosa.** Azioni, indici, cripto e valute, su qualsiasi timeframe. 96 indicatori senza limite per grafico, 25 strumenti di disegno, fino a 16 grafici insieme e il replay delle barre per esercitarti.
+**Grafici di ogni mercato.** 15 tipi di grafico, dalle candele e Heikin Ashi al Renko, su ogni timeframe. 96 indicatori senza limiti per grafico, 25 strumenti di disegno, anche sui pannelli degli indicatori, fino a 16 grafici insieme e il replay delle barre con trading simulato. I risultati trimestrali sono segnati sul grafico.
 
-**Trova opportunità.** Uno screener con filtri pronti, una heatmap per ogni mercato, i maggiori movimenti del giorno e una pagina per ogni azienda con i suoi dati finanziari.
+**Trova cosa fare trading.** Per ogni mercato: uno screener con filtri pronti, una heatmap, i maggiori rialzi, ribassi, titoli più scambiati e picchi di volume del giorno, l'ampiezza del mercato, le notizie, un calendario economico e una pagina per ogni società con bilanci, concorrenti e prossima data dei risultati.
 
-**Non perdere nessun movimento.** Avvisi su prezzi, indicatori o le tue linee di tendenza, come pop-up o come messaggio su Discord, Slack o Telegram.
+**Scrivi un filtro come una query.** Una condizione per riga, come `Market cap > 50000 AND Return on capital employed > 25 AND Debt to equity < 0.5`, con medie a 3 anni, PEG e il P/E mediano del settore. Poi passa tutto ciò che resta al vaglio di regole tecniche come un golden cross o una rottura a 20 giorni. Lo screener dell'India copre anche tutte le azioni del mercato principale della NSE, circa 2.600, con la quota dei promotori e i pegni.
 
-**Impara dalle tue operazioni.** Carica il file delle operazioni del tuo broker e vedi ogni operazione sul suo grafico. Scopri la tua percentuale di successo, quali setup funzionano e quanto ti costano gli errori. [Provalo nel browser →](https://openwick.netlify.app/demo/)
+**Fai trading di opzioni.** La catena di una scadenza con open interest, volatilità implicita e greche, il movimento atteso dal mercato, il rapporto put/call e il max pain. Fai clic su un bid o un ask per costruire una strategia e vedere quanto rende alla scadenza. Per azioni e indici USA, indici e azioni della NSE, bitcoin ed ether.
 
-![Il diario di trading](screenshots/journal.png)
+**Non perdere nessun movimento.** Avvisi con fino a cinque condizioni di prezzo o di indicatore, o sul superamento di una trendline, per un simbolo o un'intera lista, come popup o messaggio al telefono (ntfy), Discord, Slack o Telegram. In più promemoria prima dei risultati, un riepilogo del mattino prima dell'apertura del tuo mercato e uno della sera dopo la chiusura.
 
-**Resta aggiornato.** Notizie sui mercati e sulle cripto, calendari economici e una pagina portafoglio per le tue posizioni.
+**Impara dalle tue operazioni.** Importa il file di 11 broker o un CSV qualsiasi, oppure aggiungi le operazioni a mano. Guarda ogni operazione sul suo grafico, un calendario di giorni verdi e rossi, la percentuale di successo, l'aspettativa e l'R, quali setup funzionano e quanto ti costano gli errori. [Provalo nel browser con operazioni di esempio →](https://openwick.netlify.app/demo/)
+
+![Un'operazione vincente sul suo grafico, con entrata, uscita, stop, R e setup](screenshots/journal-trade.png)
+
+**Esercitati a leggere i grafici.** Un gioco su grafici veri dei sei mercati e delle prime 100 cripto, senza nomi, date né prezzi. Indovina se il prezzo sarà più alto o più basso qualche barra dopo, opera su un grafico nascosto barra per barra o affronta la sfida del giorno. È esercizio di lettura dei grafici, non un modo per prevedere i prezzi.
+
+![Il gioco di allenamento: scegliere Pratica veloce, puntare su Su in un grafico nascosto e vedere il movimento e la società](screenshots/practice.gif)
+
+**Crea e condividi i tuoi strumenti.** Scrivi indicatori e strategie in JavaScript nell'editor integrato, provali e pubblicali nella [libreria della comunità](https://github.com/openwickhq/community-scripts), dove altri li aggiungono con un clic. Gli script della comunità girano in una sandbox, senza internet né accesso ai tuoi dati.
 
 | | |
 |---|---|
-| ![Screener](screenshots/screener.png) | ![Heatmap](screenshots/heatmap.png) |
-| **Screener:** filtra qualsiasi mercato per valutazione, crescita, dividendi o analisi tecnica | **Heatmap:** un intero mercato a colpo d'occhio |
-| ![Pagina di un'azienda](screenshots/symbol.png) | ![Mercati](screenshots/markets.png) |
-| **Pagine aziendali:** prezzo, dati chiave, bilanci e notizie | **Mercati:** i rialzi, i ribassi e i settori del giorno |
+| ![Lo screener con una query scritta](screenshots/screener.png) | ![Heatmap](screenshots/heatmap.png) |
+| **Screener:** filtra ogni mercato per valutazione, crescita, dividendi o tecnica, oppure scrivi una query (qui l'S&P 500 e il Nasdaq-100) | **Heatmap:** un intero mercato a colpo d'occhio |
+| ![Una pagina di società](screenshots/symbol.png) | ![Mercati](screenshots/markets.png) |
+| **Pagine delle società:** prezzo, dati chiave, bilanci, concorrenti e notizie (qui Toyota) | **Mercati:** rialzi, ribassi, titoli più scambiati, picchi di volume e settori del giorno (qui il DAX e l'MDAX) |
 
-[Tutto quello che fa OpenWick (in inglese) →](features.md)
+[Tutto ciò che fa OpenWick (in inglese) →](features.md)
 
 ## I tuoi dati sono tuoi
 
-Non c'è un account OpenWick né un server OpenWick. Prezzi e notizie arrivano da fonti pubbliche e gratuite: le cripto sono in tempo reale; i prezzi delle azioni possono essere in ritardo, fino a circa 20 minuti su alcune borse. Tutto ciò che crei viene salvato come normali file in una cartella del tuo computer. OpenWick non è un broker e non invia mai ordini reali.
+Non esiste un account né un server di OpenWick. Tutto ciò che crei è salvato come normali file in una cartella del tuo computer; Impostazioni → Backup li copia dove vuoi. Nessuna analisi né tracciamento: OpenWick contatta solo i servizi elencati in [`lib/hosts.js`](../lib/hosts.js). Prezzi e notizie arrivano da fonti pubbliche gratuite: le cripto sono in tempo reale, i prezzi delle azioni possono essere in ritardo, fino a circa 20 minuti su alcune borse. OpenWick non è un broker e non invia mai ordini reali.
 
 ## Buono a sapersi
 
-- Gli avvisi funzionano solo mentre OpenWick è aperto.
-- Lo stato del mercato e il conto alla rovescia della candela conoscono le festività e le chiusure anticipate delle borse statunitensi e di Londra per il 2026 e il 2027, e di NSE e BSE per il 2026. Le altre borse, come Tokyo, Francoforte e Hong Kong, risultano aperte nei loro giorni festivi.
-- Non c'è ancora un'app per il telefono né la sincronizzazione nel cloud.
-- Niente in OpenWick è un consiglio d'investimento.
+- Avvisi e riepiloghi quotidiani funzionano solo mentre OpenWick è aperto.
+- Lo stato del mercato e il conto alla rovescia della barra conoscono festività e chiusure anticipate delle borse USA e di Londra per il 2026 e il 2027, e di NSE e BSE per il 2026. Tokyo, Francoforte e Hong Kong risultano aperte nei loro giorni festivi, per ora.
+- Non c'è ancora un'app per telefono né la sincronizzazione nel cloud. Con Impostazioni → Telefono via Wi-Fi, un telefono sul Wi-Fi di casa vede le tue liste, un piccolo grafico e i tuoi avvisi nel browser.
+- Niente in OpenWick è una consulenza finanziaria.
 
 ## Per gli sviluppatori
 
-OpenWick è una piccola app Node.js senza dipendenze. Avviala dal codice sorgente con `npm start`, scrivi i tuoi indicatori in JavaScript, testa strategie o controllala da Python o Rust tramite la sua API locale. [Leggi la guida per sviluppatori (in inglese) →](developers.md)
+OpenWick è una piccola app Node.js senza dipendenze. Avviala dal codice con `npm start`, scrivi i tuoi indicatori in JavaScript, prova strategie o controllala con la sua API locale da Python o Rust. Le app di IA sul tuo computer possono leggere quotazioni e candele dal suo server MCP (sola lettura). [Leggi la guida per sviluppatori (in inglese) →](developers.md)
 
 ## Riconoscimenti
 
-Creato da **Sourav Chakraborty** e dai [contributori](../AUTHORS). Basato su Quant Terminal di Lewis Jackson (MIT). I grafici sono disegnati con [Lightweight Charts](https://github.com/tradingview/lightweight-charts) (Apache 2.0). Il dipinto della home è la Natura morta con fiori di Hans Bollongier (1639, Rijksmuseum), di pubblico dominio. I dettagli sono in [`NOTICE`](../NOTICE) e [`LICENSE`](../LICENSE).
+Creato da **Sourav Chakraborty** e dai [contributori](../AUTHORS). Basato su Quant Terminal di Lewis Jackson (MIT). I grafici sono disegnati con [Lightweight Charts](https://github.com/tradingview/lightweight-charts) (Apache 2.0). I dipinti della pagina iniziale sono di pubblico dominio. I dettagli sono in [`NOTICE`](../NOTICE) e [`LICENSE`](../LICENSE).
 
 Se OpenWick ti è utile, una stella su GitHub aiuta altre persone a trovarlo.
